@@ -87,3 +87,10 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 - res/raw/sal_2.ogg: "Muhammad Peace be Upon Him-ar.wav" by باسم, Wikimedia Commons, CC BY 4.0. Re-encoded, normalised, verified by transcription.
 - res/raw/sal_1.ogg (already bundled): "الصلاة الإبراهيمية.mp3" by أحمد ناجي, CC BY-SA 4.0, verified by transcription to recite the full Ibrahimiya.
 - Not bundled, offered to the user as wordings to record himself: see docs/salawat-wordings.md (text from Sahih al-Bukhari, Sahih Muslim and Jami' at-Tirmidhi).
+
+## v17
+- Qibla compass redrawn: the dial no longer rotates. The ring, its ticks and the marker at the top are fixed (the top marker is the way the phone's top edge points); only the needle turns, showing the qibla relative to the phone, with a small Kaaba at its tip. Within 3 degrees the needle and Kaaba turn green, the line reads "أنت على القبلة" and one short vibration fires (the vibration switch still applies).
+- Two more basmala clips:
+  - res/raw/bas_4.ogg: first 3.5 s of "Al Fatiha in Hamzah al-Kufi qiraat style or harf.ogg" by PeaceSeekers (own recording), Wikimedia Commons, CC0 1.0. Verified by transcription to be the basmala.
+  - res/raw/bas_5.ogg: 9.3-15.6 s of "سورة الفاتحة الكتاب.ogg" by Anasskoko (own recording), Wikimedia Commons, CC BY-SA 4.0. Verified by transcription to be the basmala.
+- Rejected after checking: Maher al-Muaiqly Fatiha (uploaded from YouTube, uploader is not the rights holder), Sultan al-Eid Fatiha (same problem, SoundCloud), 001Fatiha.ogg (CC0 claim points to an Internet Archive item with no metadata), Surah Al fatiha104.ogg (a sung chant, not a recitation), Atcovi Murattal (could not be verified by transcription), Dalail al-Khayrat full recitation (PD mark, but the chant has no gaps, so no single salawat could be cut and verified), Freesound (one CC0 bismillah sound exists but downloads need an account), Internet Archive salawat items (all lectures or naats, or NC/ND).

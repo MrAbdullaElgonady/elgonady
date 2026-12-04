@@ -156,34 +156,53 @@ public class QiblaView extends View implements SensorEventListener {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 10;
+        float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 12;
         int ring = (txt & 0x00FFFFFF) | 0x55000000;
+
+        // ---- the dial never moves: it is the phone itself
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3); p.setColor(ring);
         c.drawCircle(cx, cy, R, p);
-
-        c.save();
-        c.rotate(-heading, cx, cy);                      // dial turns so N is real north
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(ring);
-        for (int deg = 0; deg < 360; deg += 30) {
+        p.setStrokeWidth(2);
+        for (int deg = 0; deg < 360; deg += 15) {
+            boolean big = deg % 90 == 0;
             c.save(); c.rotate(deg, cx, cy);
-            c.drawLine(cx, cy - R, cx, cy - R + (deg % 90 == 0 ? 18 : 10), p);
+            p.setColor(big ? ((txt & 0x00FFFFFF) | 0x88000000) : ring);
+            c.drawLine(cx, cy - R, cx, cy - R + (big ? 18 : 9), p);
             c.restore();
         }
-        p.setStyle(Paint.Style.FILL); p.setTextSize(R * 0.16f); p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(0xFFC0392B); c.drawText("N", cx, cy - R + R * 0.22f, p);
-        p.setColor(ring); c.drawText("S", cx, cy + R - R * 0.08f, p);
-        c.drawText("E", cx + R - R * 0.12f, cy + R * 0.06f, p);
-        c.drawText("W", cx - R + R * 0.12f, cy + R * 0.06f, p);
 
-        c.rotate((float) qibla, cx, cy);                  // needle towards the qibla
+        // ---- the marker at the top: the way the top of the phone is pointing
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(aligned ? green : (acc & 0x00FFFFFF) | 0xAA000000);
         path.reset();
-        path.moveTo(cx, cy - R + 26);
-        path.lineTo(cx - R * 0.10f, cy);
-        path.lineTo(cx + R * 0.10f, cy);
+        path.moveTo(cx - R * 0.055f, cy - R);
+        path.lineTo(cx + R * 0.055f, cy - R);
+        path.lineTo(cx, cy - R + R * 0.075f);
         path.close();
+        c.drawPath(path, p);
+
+        // ---- only the needle moves: the qibla relative to the phone
+        float rel = have ? diff((float) qibla, heading) : 0f;
+        c.save();
+        c.rotate(rel, cx, cy);
+        float tipY = cy - R + R * 0.30f;
         p.setStyle(Paint.Style.FILL);
         p.setColor(aligned ? green : 0xFFC9A646);
+        path.reset();
+        path.moveTo(cx, tipY);
+        path.lineTo(cx - R * 0.09f, cy);
+        path.lineTo(cx + R * 0.09f, cy);
+        path.close();
         c.drawPath(path, p);
+        // the Kaaba at the tip
+        float ks = R * 0.17f, kx = cx, ky = tipY - ks * 0.55f;
+        p.setColor(aligned ? green : 0xFF2E2E2E);
+        c.drawRoundRect(kx - ks / 2f, ky - ks / 2f, kx + ks / 2f, ky + ks / 2f, ks * 0.12f, ks * 0.12f, p);
+        p.setColor(0xFFE8D9A8);
+        c.drawRect(kx - ks / 2f, ky - ks * 0.16f, kx + ks / 2f, ky + ks * 0.02f, p);
+        p.setColor(0xFFF3F1E4);
+        c.drawRect(kx - ks * 0.10f, ky + ks * 0.10f, kx + ks * 0.10f, ky + ks / 2f, p);
+        // hub
         p.setColor(aligned ? green : (acc & 0x00FFFFFF) | 0xCC000000);
         c.drawCircle(cx, cy, R * 0.05f, p);
         c.restore();

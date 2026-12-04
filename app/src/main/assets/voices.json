@@ -1,11 +1,41 @@
 {
   "basmala": [
-    {"raw": "bas_1", "title": "بسملة بصوت هادي", "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Bismillah_Al-Rahman_Al-Rahim-ar.wav)"},
-    {"raw": "bas_2", "title": "بسملة بصوت تاني", "credit": "تسجيل: Fenakhay، مشروع Lingua Libre على ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:LL-Q13955_(ara)-Fenakhay-بسم_الله_الرحمن_الرحيم.wav)"},
-    {"raw": "bas_3", "title": "بسملة بتلاوة", "credit": "مقتطع من تلاوة سورة الفاتحة للقارئ Atcovi، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3)"}
+    {
+      "raw": "bas_1",
+      "title": "بسملة بصوت هادي",
+      "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Bismillah_Al-Rahman_Al-Rahim-ar.wav)"
+    },
+    {
+      "raw": "bas_2",
+      "title": "بسملة بصوت تاني",
+      "credit": "تسجيل: Fenakhay، مشروع Lingua Libre على ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:LL-Q13955_(ara)-Fenakhay-بسم_الله_الرحمن_الرحيم.wav)"
+    },
+    {
+      "raw": "bas_3",
+      "title": "بسملة بتلاوة",
+      "credit": "مقتطع من تلاوة سورة الفاتحة للقارئ Atcovi، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3)"
+    },
+    {
+      "raw": "bas_4",
+      "title": "بسملة بترتيل",
+      "credit": "تسجيل: PeaceSeekers (تسجيله هو)، ويكيميديا كومنز، رخصة CC0 1.0 (commons.wikimedia.org/wiki/File:Al_Fatiha_in_Hamzah_al-Kufi_qiraat_style_or_harf.ogg) — مقتطع من تلاوة سورة الفاتحة"
+    },
+    {
+      "raw": "bas_5",
+      "title": "بسملة بصوت واضح",
+      "credit": "تسجيل: Anasskoko (تسجيله هو)، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:سورة_الفاتحة_الكتاب.ogg) — مقتطع من تلاوة سورة الفاتحة"
+    }
   ],
   "salawat": [
-    {"raw": "sal_1", "title": "الصلاة الإبراهيمية كاملة", "credit": "تسجيل: أحمد ناجي، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:الصلاة_الإبراهيمية.mp3)"},
-    {"raw": "sal_2", "title": "صيغة قصيرة: محمد ﷺ", "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Muhammad_Peace_be_Upon_Him-ar.wav)"}
+    {
+      "raw": "sal_1",
+      "title": "الصلاة الإبراهيمية كاملة",
+      "credit": "تسجيل: أحمد ناجي، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:الصلاة_الإبراهيمية.mp3)"
+    },
+    {
+      "raw": "sal_2",
+      "title": "صيغة قصيرة: محمد ﷺ",
+      "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Muhammad_Peace_be_Upon_Him-ar.wav)"
+    }
   ]
 }
