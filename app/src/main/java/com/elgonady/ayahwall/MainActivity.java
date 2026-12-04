@@ -693,7 +693,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 14.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 15.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));

@@ -72,3 +72,9 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 ## v14 fixes
 - Floating reminder card was clipped on the right: the overlay window asked for MATCH_PARENT width with FLAG_LAYOUT_NO_LIMITS, so the window was allowed to lay out wider than the visible screen and the card's right rounded corner and margin fell outside the display. The window no longer uses FLAG_LAYOUT_NO_LIMITS; the card now sits inside a wrapper with 16dp side margins, so its width is always screen width minus 32dp, with all four corners rounded and an 8dp shadow.
 - The card now starts below the status bar using the system status-bar height, and asks not to draw under a display cutout (API 28+).
+
+## v15 (reading mode)
+- The reader has a reading mode: tap the blank part of the page, or the corner-brackets button in the top bar, and the top bar, the bottom bar and the system bars all hide, so only the page is left with a faint page number at the foot.
+- Tap the blank page again, or press back, to bring the bars back. Back leaves reading mode before it leaves the reader.
+- Swiping between pages and tapping an ayah still work while the bars are hidden.
+- The choice is remembered on the device, so the reader opens the same way next time.

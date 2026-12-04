@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Small vector glyphs drawn in code (hamburger, bookmark star) so they never depend on a font or on fallback glyphs. */
 public class Glyph extends View {
-    public static final int MENU = 0, STAR = 1, STAR_ON = 2;
+    public static final int MENU = 0, STAR = 1, STAR_ON = 2, FULL = 3, FULL_EXIT = 4;
 
     int kind;
     int color = Color.WHITE;
@@ -49,6 +49,18 @@ public class Glyph extends View {
             float bw = s, bh = Math.max(dp(2), s * 0.10f), gap = s * 0.28f;
             float x0 = cx - bw / 2f, y0 = cy - gap - bh / 2f;
             for (int i = 0; i < 3; i++) cv.drawRoundRect(x0, y0 + i * gap, x0 + bw, y0 + i * gap + bh, bh / 2f, bh / 2f, p);
+        } else if (kind == FULL || kind == FULL_EXIT) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(dp(1.8f), s * 0.09f)); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            float m2 = s * 0.06f, arm = s * 0.30f;
+            if (kind == FULL_EXIT) { m2 = s * 0.22f; arm = s * 0.24f; }
+            float x0 = l + m2, y0 = t + m2, x1 = r - m2, y1 = b - m2;
+            path.reset();
+            path.moveTo(x0, y0 + arm); path.lineTo(x0, y0); path.lineTo(x0 + arm, y0);
+            path.moveTo(x1 - arm, y0); path.lineTo(x1, y0); path.lineTo(x1, y0 + arm);
+            path.moveTo(x0, y1 - arm); path.lineTo(x0, y1); path.lineTo(x0 + arm, y1);
+            path.moveTo(x1 - arm, y1); path.lineTo(x1, y1); path.lineTo(x1, y1 - arm);
+            cv.drawPath(path, p);
         } else {
             star(cx, cy, s * 0.5f, s * 0.22f);
             if (kind == STAR_ON) { p.setStyle(Paint.Style.FILL); cv.drawPath(path, p); }

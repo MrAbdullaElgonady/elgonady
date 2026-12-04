@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
@@ -27,6 +28,9 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.*;
 
@@ -38,7 +42,8 @@ import java.util.List;
 public class MushafActivity extends Activity {
     int page = 1, sel = -1;
     boolean dark; int BG, TXT, SUB, ACC = 0xFF4F6F3A, GOLD;
-    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star;
+    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star, fsBtn;
+    LinearLayout topBar, botBar; boolean full;
     LinearLayout rootLl; GestureDetector gd;
     static final String[] MODES = {"نهاري", "ليلي", "سيبيا"};
 
@@ -63,6 +68,8 @@ public class MushafActivity extends Activity {
         int ayahIdx = getIntent().getIntExtra("ayah", -1);
         if (ayahIdx >= 0) { page = MushafData.pageOf(ayahIdx); sel = ayahIdx; }
         build();
+        full = MushafData.sp(this).getBoolean("full", false);
+        applyFull();
         gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) {
                 if (a == null || e == null) return false;
@@ -102,7 +109,7 @@ public class MushafActivity extends Activity {
 
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF2F4A24); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
+        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF2F4A24); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
         Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> menu());
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
@@ -112,6 +119,9 @@ public class MushafActivity extends Activity {
         star = new Glyph(this, Glyph.STAR, Color.WHITE);
         star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setKind(on ? Glyph.STAR_ON : Glyph.STAR); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
         top.addView(star, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        fsBtn = new Glyph(this, full ? Glyph.FULL_EXIT : Glyph.FULL, Color.WHITE);
+        fsBtn.setOnClickListener(v -> setFull(!full));
+        top.addView(fsBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         top.setMinimumHeight(dp(52));
         rootLl.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
@@ -124,7 +134,7 @@ public class MushafActivity extends Activity {
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
         rootLl.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        LinearLayout bot = new LinearLayout(this); bot.setGravity(Gravity.CENTER_VERTICAL); bot.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD); bot.setPadding(dp(8), dp(6), dp(8), dp(6));
+        LinearLayout bot = new LinearLayout(this); botBar = bot; bot.setGravity(Gravity.CENTER_VERTICAL); bot.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD); bot.setPadding(dp(8), dp(6), dp(8), dp(6));
         TextView prev = chip("السابقة", 15, TXT, false); prev.setBackground(pill(dark ? 0xFF2A3D2A : 0xFFD8E4C2));
         prev.setOnClickListener(v -> go(page - 1));
         TextView next = chip("التالية", 15, TXT, false); next.setBackground(pill(dark ? 0xFF2A3D2A : 0xFFD8E4C2));
@@ -139,6 +149,48 @@ public class MushafActivity extends Activity {
         if (keepOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    /** Reading mode: the page alone, no bars. Remembered across sessions. */
+    void setFull(boolean v) {
+        full = v;
+        MushafData.sp(this).edit().putBoolean("full", v).apply();
+        applyFull();
+    }
+
+    void applyFull() {
+        if (topBar != null) topBar.setVisibility(full ? View.GONE : View.VISIBLE);
+        if (botBar != null) botBar.setVisibility(full ? View.GONE : View.VISIBLE);
+        if (fsBtn != null) fsBtn.setKind(full ? Glyph.FULL_EXIT : Glyph.FULL);
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController ctl = w.getInsetsController();
+            if (ctl != null) {
+                if (full) {
+                    ctl.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    ctl.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                } else {
+                    ctl.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                }
+            }
+        } else {
+            View dv = w.getDecorView();
+            dv.setSystemUiVisibility(full
+                ? (View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                   | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+                : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+        if (pv != null) { pv.requestLayout(); pv.invalidate(); }
+    }
+
+    @Override public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has && full) applyFull();
+    }
+
+    @Override public void onBackPressed() {
+        if (full) { setFull(false); return; }
+        super.onBackPressed();
+    }
     void size(int d) { int s = Math.max(16, Math.min(40, fontSize() + d)); MushafData.sp(this).edit().putInt("size", s).apply(); show(); }
 
     void go(int p) {
@@ -251,7 +303,9 @@ public class MushafActivity extends Activity {
             cv.drawLine(dp(26), dp(52), w - dp(26), dp(52), p);
             cv.drawLine(dp(26), h - dp(40), w - dp(26), h - dp(40), p);
             tx.setTextAlign(Paint.Align.CENTER); tx.setTextSize(13 * sc);
+            tx.setAlpha(full ? 120 : 255);
             cv.drawText(MushafData.ar(pg), w / 2f, h - dp(22), tx);
+            tx.setAlpha(255);
             if (bm) {
                 Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG); rp.setColor(0xFFB5462F);
                 Path rb = new Path(); float rx = w - dp(56), ry = dp(14), rw = dp(16), rh = dp(52);
@@ -263,13 +317,16 @@ public class MushafActivity extends Activity {
 
         @Override public boolean onTouchEvent(MotionEvent ev) {
             if (ev.getAction() == MotionEvent.ACTION_DOWN) { downX = ev.getX(); downY = ev.getY(); return true; }
-            if (ev.getAction() == MotionEvent.ACTION_UP && lay != null && Math.abs(ev.getX() - downX) < dp(10) && Math.abs(ev.getY() - downY) < dp(10)) {
-                float top = PADT + Math.max(0, (getHeight() - PADT - PADB - lay.getHeight()) / 2f);
-                float y = ev.getY() - top, x = ev.getX() - PADX;
-                if (y >= 0 && y <= lay.getHeight()) {
-                    int off = lay.getOffsetForHorizontal(lay.getLineForVertical((int) y), x);
-                    for (int[] r : ranges) if (off >= r[0] && off < r[1]) { ayahDialog(r[2]); return true; }
+            if (ev.getAction() == MotionEvent.ACTION_UP && Math.abs(ev.getX() - downX) < dp(10) && Math.abs(ev.getY() - downY) < dp(10)) {
+                if (lay != null) {
+                    float top = PADT + Math.max(0, (getHeight() - PADT - PADB - lay.getHeight()) / 2f);
+                    float y = ev.getY() - top, x = ev.getX() - PADX;
+                    if (y >= 0 && y <= lay.getHeight() && x >= 0 && x <= lay.getWidth()) {
+                        int off = lay.getOffsetForHorizontal(lay.getLineForVertical((int) y), x);
+                        for (int[] r : ranges) if (off >= r[0] && off < r[1]) { ayahDialog(r[2]); return true; }
+                    }
                 }
+                setFull(!full); // tapped the blank page: show or hide the bars
             }
             return true;
         }
