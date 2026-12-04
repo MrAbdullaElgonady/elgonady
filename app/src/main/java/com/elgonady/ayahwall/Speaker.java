@@ -67,6 +67,18 @@ public class Speaker {
         playSalawat(c, cb);
     }
 
+    /** Settings: play one clip right now, whatever is saved. */
+    public static void preview(Context ctx, final int rawId, final Cb cb) {
+        final Context c = ctx.getApplicationContext();
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) { if (cb != null) cb.done("صوت الميديا في الموبايل مقفول. ارفعه وحاول تاني"); return; }
+        H.post(() -> {
+            if (busy && System.currentTimeMillis() - busySince > 70_000L) busy = false;
+            if (busy) { if (cb != null) cb.done("استنى لحظة، فيه صوت شغّال"); return; }
+            if (!playClip(c, rawId, null, cb) && cb != null) cb.done("الصوت مشتغلش. جرّب تاني");
+        });
+    }
+
     /** A recorded clip when we have one (your own file first, then the bundled ones); the phone's voice only as a last resort. */
     static void playSalawat(final Context c, final Cb cb) {
         H.post(() -> {
@@ -74,10 +86,13 @@ public class Speaker {
             if (busy) { if (cb != null) cb.done("استنى لحظة، فيه صوت شغّال"); return; }
             try {
                 File cu = customFile(c);
-                java.util.List<Integer> ids = new java.util.ArrayList<>();
-                for (int i = 1; i <= 30; i++) { int id = c.getResources().getIdentifier((Prefs.rVoice(c) == 1 ? "bas_" : "sal_") + i, "raw", c.getPackageName()); if (id != 0) ids.add(id); }
                 if (cu.exists() && cu.length() > 0) { if (playClip(c, null, cu, cb)) return; }
-                if (!ids.isEmpty()) { if (playClip(c, ids.get(new java.util.Random().nextInt(ids.size())), null, cb)) return; }
+                java.util.List<Voices.V> vs = Voices.list(c, Prefs.rVoice(c));
+                if (!vs.isEmpty()) {
+                    Voices.V v = Voices.byIndex(c, Prefs.rVoice(c), Prefs.rVar(c));
+                    if (v == null) v = vs.get(new java.util.Random().nextInt(vs.size()));
+                    if (playClip(c, v.id, null, cb)) return;
+                }
             } catch (Throwable e) { log(c, "تشغيل التسجيل فشل (" + e.getClass().getSimpleName() + ")، هنجرّب صوت الموبايل"); }
             Remembrance.Item it = Prefs.rVoice(c) == 1 ? null : Remembrance.pickType(c, 0);
             String t = Prefs.rVoice(c) == 1 ? Remembrance.BASMALA : (it != null ? it.text : "اللهم صل وسلم على نبينا محمد");

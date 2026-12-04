@@ -28,12 +28,15 @@ public class AboutPage {
         Button site = a.button("زيارة منصة الجنيدي التعليمية", true);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, a.dp(46)); t.addView(site, sl);
         site.setOnClickListener(v -> open("https://elgonady.com"));
+        Button wa = a.button("تواصل معنا على واتساب", false);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, a.dp(46)); wl.topMargin = a.dp(8); t.addView(wa, wl);
+        wa.setOnClickListener(v -> open("https://wa.me/201507952002"));
         root.addView(t);
 
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        TextView ver = a.text("نور الجنيدي  •  الإصدار 15.0", 16, a.TXT, true);
+        TextView ver = a.text("نور الجنيدي  •  الإصدار 16.0", 16, a.TXT, true);
         ver.setOnLongClickListener(v -> { showCrash(a); return true; });
         p.addView(ver);
         String[] feats = {

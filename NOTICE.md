@@ -78,3 +78,12 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 - Tap the blank page again, or press back, to bring the bars back. Back leaves reading mode before it leaves the reader.
 - Swiping between pages and tapping an ayah still work while the bars are hidden.
 - The choice is remembered on the device, so the reader opens the same way next time.
+
+## v16 (voice choices)
+- The unlock voice now has a kind (basmala / salawat) and then a list of clips, each with a play button, plus a random option. Titles and credits live in assets/voices.json; the list is built from res/raw names (bas_N, sal_N), so a new clip only needs the file and, optionally, a manifest line.
+- res/raw/bas_1.ogg: "Bismillah Al-Rahman Al-Rahim-ar.wav" by باسم, Wikimedia Commons, CC BY 4.0. Re-encoded to mono Ogg Vorbis, loudness-normalised. Verified by listening-transcription to be the full basmala.
+- res/raw/bas_2.ogg: "LL-Q13955 (ara)-Fenakhay-بسم الله الرحمن الرحيم.wav" by Fenakhay, Lingua Libre via Wikimedia Commons, CC BY-SA 4.0. Re-encoded, normalised, verified by transcription.
+- res/raw/bas_3.ogg: first 8.65 s of "Chapter 1, Al-Fatiha (Mujawwad) - Recitation of the Holy Qur'an.mp3" by Atcovi, Wikimedia Commons, CC BY-SA 4.0 — a trim of the basmala only (verified: the clip ends before "الحمد لله"). Derivative under the same licence.
+- res/raw/sal_2.ogg: "Muhammad Peace be Upon Him-ar.wav" by باسم, Wikimedia Commons, CC BY 4.0. Re-encoded, normalised, verified by transcription.
+- res/raw/sal_1.ogg (already bundled): "الصلاة الإبراهيمية.mp3" by أحمد ناجي, CC BY-SA 4.0, verified by transcription to recite the full Ibrahimiya.
+- Not bundled, offered to the user as wordings to record himself: see docs/salawat-wordings.md (text from Sahih al-Bukhari, Sahih Muslim and Jami' at-Tirmidhi).

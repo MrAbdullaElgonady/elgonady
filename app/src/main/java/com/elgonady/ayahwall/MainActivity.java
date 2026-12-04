@@ -693,7 +693,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 15.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 16.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
@@ -1023,6 +1023,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- remembrance on unlock
 
     TextView overlayStatus;
+    LinearLayout voiceList;
 
     void buildRemember(LinearLayout root) {
         root.addView(section("تذكرة عند فتح الموبايل"));
@@ -1041,7 +1042,9 @@ public class MainActivity extends Activity {
             });
             c.addView(s);
         }
-        c.addView(pickRow("صوت الفتح", Prefs.R_VOICES, Prefs.rVoice(this), i -> { Prefs.setRVoice(this, i); pageAdhkar = null; }));
+        c.addView(pickRow("صوت الفتح", Prefs.R_VOICES, Prefs.rVoice(this), i -> { Prefs.setRVoice(this, i); Prefs.setRVar(this, -1); buildVoiceList(); }));
+        voiceList = new LinearLayout(this); voiceList.setOrientation(LinearLayout.VERTICAL); voiceList.setPadding(0, dp(2), 0, dp(2));
+        c.addView(voiceList); buildVoiceList();
         TextView spd = text("تسجيل قصير بيتسمع مع كل فتح. مبيشتغلش لو الموبايل صامت أو في مكالمة. الكارت بيظهر لوحده بآية أو ذكر.", 12, SUB, false); spd.setPadding(0, dp(6), 0, dp(6)); c.addView(spd);
         final Switch loud = new Switch(this); loud.setText("شغّل الصوت حتى لو الموبايل على الصامت"); loud.setTextColor(TXT); loud.setTextSize(14); loud.setTypeface(Fonts.get(this, 0));
         loud.setPadding(dp(14), dp(10), 0, dp(2)); loud.setChecked(Prefs.rLoud(this)); loud.setOnCheckedChangeListener((b, v) -> { Prefs.setRLoud(this, v); buildVoiceCheck(); }); c.addView(loud);
@@ -1089,6 +1092,40 @@ public class MainActivity extends Activity {
         root.addView(c);
         TextView src = text("المصادر: الأحاديث من الأربعين النووية (رقم الحديث مذكور)، والأذكار والصلاة على النبي من حصن المسلم، والآيات من المصحف الشريف.", 11, SUB, false);
         src.setPadding(dp(4), dp(8), dp(4), 0); src.setLineSpacing(0, 1.25f); root.addView(src);
+    }
+
+    void buildVoiceList() {
+        if (voiceList == null) return;
+        voiceList.removeAllViews();
+        int type = Prefs.rVoice(this);
+        if (type == 0) return;
+        java.util.List<Voices.V> vs = Voices.list(this, type);
+        if (vs.isEmpty()) return;
+        voiceList.addView(text("اختار التسجيل", 13, SUB, true));
+        voiceList.addView(voiceRow("عشوائي: يتغيّر كل مرة", -1, null));
+        for (int i = 0; i < vs.size(); i++) voiceList.addView(voiceRow(vs.get(i).title, i, vs.get(i)));
+    }
+
+    View voiceRow(final String label, final int idx, final Voices.V v) {
+        final boolean on = Prefs.rVar(this) == idx;
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        row.setBackground(round(on ? (dark ? 0xFF2A3D2A : 0xFFE7EFD8) : 0x00000000, 18, 0, 0));
+        if (on) {
+            Glyph ck = new Glyph(this, Glyph.CHECK, ACC);
+            ck.setPadding(0, 0, 0, 0);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(18), dp(18)); cl.setMarginEnd(dp(8));
+            row.addView(ck, cl);
+        }
+        TextView t = text(label, 14, on ? ACC : TXT, on);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (v != null) {
+            Glyph play = new Glyph(this, Glyph.PLAY, on ? ACC : SUB);
+            play.setOnClickListener(x -> Speaker.preview(this, v.id, m -> { if (m != null && !m.isEmpty()) Toast.makeText(this, m, Toast.LENGTH_SHORT).show(); }));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(40), dp(40)); pl.setMarginStart(dp(8));
+            row.addView(play, pl);
+        }
+        row.setOnClickListener(x -> { Prefs.setRVar(this, idx); buildVoiceList(); });
+        return row;
     }
 
     View pickRow(final String label, final String[] opts, final int cur, final Pick cb) {

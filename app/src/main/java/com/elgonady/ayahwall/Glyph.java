@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Small vector glyphs drawn in code (hamburger, bookmark star) so they never depend on a font or on fallback glyphs. */
 public class Glyph extends View {
-    public static final int MENU = 0, STAR = 1, STAR_ON = 2, FULL = 3, FULL_EXIT = 4;
+    public static final int MENU = 0, STAR = 1, STAR_ON = 2, FULL = 3, FULL_EXIT = 4, PLAY = 5, CHECK = 6;
 
     int kind;
     int color = Color.WHITE;
@@ -49,6 +49,23 @@ public class Glyph extends View {
             float bw = s, bh = Math.max(dp(2), s * 0.10f), gap = s * 0.28f;
             float x0 = cx - bw / 2f, y0 = cy - gap - bh / 2f;
             for (int i = 0; i < 3; i++) cv.drawRoundRect(x0, y0 + i * gap, x0 + bw, y0 + i * gap + bh, bh / 2f, bh / 2f, p);
+        } else if (kind == CHECK) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(dp(2f), s * 0.12f));
+            p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            path.reset();
+            path.moveTo(cx - s * 0.32f, cy + s * 0.02f);
+            path.lineTo(cx - s * 0.10f, cy + s * 0.24f);
+            path.lineTo(cx + s * 0.34f, cy - s * 0.24f);
+            cv.drawPath(path, p);
+        } else if (kind == PLAY) {
+            p.setStyle(Paint.Style.FILL);
+            float h2 = s * 0.44f, w2 = s * 0.38f;
+            path.reset();
+            path.moveTo(cx - w2 / 2f, cy - h2 / 2f);
+            path.lineTo(cx + w2 / 2f, cy);
+            path.lineTo(cx - w2 / 2f, cy + h2 / 2f);
+            path.close();
+            cv.drawPath(path, p);
         } else if (kind == FULL || kind == FULL_EXIT) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(dp(1.8f), s * 0.09f)); p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
