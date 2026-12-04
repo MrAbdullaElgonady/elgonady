@@ -8,7 +8,7 @@ import androidx.work.WorkerParameters;
 public class WallWorker extends Worker {
     public WallWorker(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
     @NonNull @Override public Result doWork() {
-        try { Applier.apply(getApplicationContext()); return Result.success(); }
+        try { Applier.applyIfDue(getApplicationContext()); return Result.success(); }
         catch (Exception e) { return Result.retry(); }
     }
 }

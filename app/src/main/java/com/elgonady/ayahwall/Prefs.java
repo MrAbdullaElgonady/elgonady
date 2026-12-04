@@ -19,4 +19,6 @@ public class Prefs {
     public static void setInterval(Context c, int v) { sp(c).edit().putInt("interval", v).apply(); }
     public static boolean auto(Context c) { return sp(c).getBoolean("auto", false); }
     public static void setAuto(Context c, boolean v) { sp(c).edit().putBoolean("auto", v).apply(); }
+    public static long last(Context c) { return sp(c).getLong("last", 0); }
+    public static void setLast(Context c, long v) { sp(c).edit().putLong("last", v).apply(); }
 }

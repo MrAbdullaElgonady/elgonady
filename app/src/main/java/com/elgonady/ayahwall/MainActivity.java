@@ -1,6 +1,13 @@
 package com.elgonady.ayahwall;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -13,18 +20,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.*;
-import androidx.work.*;
 import org.json.JSONObject;
-import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
-    static final String WORK = "ayah_wall";
     interface Pick { void on(int i); }
 
     boolean dark; int BG, CARD, TXT, SUB, ACC;
     ImageView preview; LinearLayout themeRow, targetRow, intervalRow;
     int selTheme, selTarget, selInterval; boolean auto;
-    Bitmap[] thumbs;
+    Bitmap[] thumbs; TextView batteryStatus;
 
     int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
@@ -101,7 +105,24 @@ public class MainActivity extends Activity {
         sw.setTypeface(Renderer.font(this)); sw.setChecked(auto);
         root.addView(sw);
         intervalRow = new LinearLayout(this); intervalRow.setPadding(0, dp(10), 0, 0); root.addView(intervalRow);
-        sw.setOnCheckedChangeListener((b, on) -> { auto = on; Prefs.setAuto(this, on); schedule(); });
+        sw.setOnCheckedChangeListener((b, on) -> { auto = on; Prefs.setAuto(this, on); schedule(); if (on && !ignoring()) explainBattery(); });
+
+        root.addView(section("حماية من إيقاف التطبيق"));
+        LinearLayout bcard = new LinearLayout(this);
+        bcard.setOrientation(LinearLayout.VERTICAL); bcard.setPadding(dp(16), dp(14), dp(16), dp(16));
+        bcard.setBackground(round(CARD, 18, 0, 0));
+        batteryStatus = text("", 14, TXT, true);
+        bcard.addView(batteryStatus);
+        TextView bwhy = text("الموبايل ساعات بيقفل التطبيقات في الخلفية فالخلفية بتفضل ثابتة. استثناء البطارية بيخلّي التغيير التلقائي يشتغل.", 12, SUB, false);
+        bwhy.setPadding(0, dp(6), 0, dp(10)); bcard.addView(bwhy);
+        Button b1 = new Button(this); b1.setText("استثناء من توفير البطارية"); b1.setAllCaps(false);
+        b1.setTypeface(Renderer.font(this)); b1.setOnClickListener(v -> requestExemption());
+        bcard.addView(b1);
+        TextView hintB = text(brandHint(), 12, TXT, false); hintB.setPadding(0, dp(10), 0, dp(6)); bcard.addView(hintB);
+        Button b2 = new Button(this); b2.setText("افتح إعدادات التطبيق/التشغيل التلقائي"); b2.setAllCaps(false);
+        b2.setTypeface(Renderer.font(this)); b2.setOnClickListener(v -> openBrandSettings());
+        bcard.addView(b2);
+        root.addView(bcard);
 
         Button now = new Button(this);
         now.setText("طبّق الآن"); now.setTextColor(Color.WHITE); now.setTextSize(16);
@@ -118,7 +139,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
         }).start());
 
-        TextView note = text("لو الموبايل بيقفل التطبيقات في الخلفية (شاومي/سامسونج/أوبو) خلّي بطارية التطبيق «بدون قيود».\nنص الآيات: الرسم العثماني من Tanzil عبر api.alquran.cloud • الخط: Noto Naskh Arabic", 11, SUB, false);
+        TextView note = text("نص الآيات: الرسم العثماني من Tanzil عبر api.alquran.cloud • الخط: Noto Naskh Arabic", 11, SUB, false);
         note.setPadding(0, dp(18), 0, 0);
         root.addView(note);
         setContentView(sv);
@@ -199,10 +220,74 @@ public class MainActivity extends Activity {
     }
 
     void schedule() {
-        WorkManager wm = WorkManager.getInstance(this);
-        if (!auto) { wm.cancelUniqueWork(WORK); return; }
-        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(WallWorker.class, Prefs.MINUTES[selInterval], TimeUnit.MINUTES).build();
-        wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, r);
+        if (!auto) { Scheduler.cancel(this); return; }
+        Scheduler.schedule(this);
         Toast.makeText(this, "التغيير التلقائي: كل " + Prefs.INTERVALS[selInterval], Toast.LENGTH_SHORT).show();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (auto) Scheduler.schedule(this); // self-heal if the system dropped the jobs
+        updateBattery();
+    }
+
+    boolean ignoring() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        return pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    void updateBattery() {
+        if (batteryStatus == null) return;
+        boolean ok = ignoring();
+        batteryStatus.setText(ok ? "✓ التطبيق مستثنى من توفير البطارية" : "⚠ التطبيق متقيّد بتوفير البطارية");
+        batteryStatus.setTextColor(ok ? 0xFF2F8F5B : 0xFFC77A1E);
+    }
+
+    String brandHint() {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco"))
+            return "شاومي: فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وبعدها من «توفير البطارية» اختار للتطبيق «بدون قيود».";
+        if (m.contains("samsung"))
+            return "سامسونج: الإعدادات > البطارية > حدود استخدام الخلفية > «التطبيقات التي لا تنام أبداً» وضيف التطبيق.";
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus"))
+            return "أوبو/ريلمي/ون بلس: فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» للتطبيق.";
+        if (m.contains("vivo") || m.contains("iqoo"))
+            return "فيفو: فعّل «التشغيل التلقائي» و«استهلاك عالي للطاقة في الخلفية» للتطبيق.";
+        if (m.contains("huawei") || m.contains("honor"))
+            return "هواوي/هونر: إدارة التشغيل > التطبيق > إدارة يدوية، وفعّل التشغيل التلقائي والخلفية.";
+        return "لو الخلفية بتتوقف: من إعدادات الموبايل خلّي بطارية التطبيق «بدون قيود» وفعّل التشغيل التلقائي لو موجود.";
+    }
+
+    void explainBattery() {
+        new AlertDialog.Builder(this)
+            .setTitle("عشان الخلفية تتغير فعلاً")
+            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق بالاستثناء من توفير البطارية.\n\n" + brandHint())
+            .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption())
+            .setNegativeButton("بعدين", null).show();
+    }
+
+    void requestExemption() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+            catch (Exception e2) { openAppDetails(); }
+        }
+    }
+
+    void openBrandSettings() {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
+        try {
+            if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) {
+                Intent i = new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+                startActivity(i); return;
+            }
+        } catch (Exception ignored) { }
+        openAppDetails();
+    }
+
+    void openAppDetails() {
+        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception ignored) { }
     }
 }

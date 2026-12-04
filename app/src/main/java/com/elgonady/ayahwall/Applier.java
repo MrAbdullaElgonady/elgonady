@@ -7,7 +7,14 @@ import android.util.DisplayMetrics;
 import java.util.Random;
 
 public class Applier {
-    public static void apply(Context c) throws Exception {
+    /** Used by background triggers: skips if a change already happened recently (WorkManager and alarm both fire). */
+    public static synchronized void applyIfDue(Context c) throws Exception {
+        long gap = Prefs.MINUTES[Prefs.interval(c)] * 60_000L * 8 / 10;
+        if (System.currentTimeMillis() - Prefs.last(c) < gap) return;
+        apply(c);
+    }
+
+    public static synchronized void apply(Context c) throws Exception {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         int t = Prefs.theme(c);
         if (t < 0 || t >= Themes.ALL.length) t = new Random().nextInt(Themes.ALL.length);
@@ -20,5 +27,6 @@ public class Applier {
         }
         WallpaperManager.getInstance(c).setBitmap(b, null, true, flags);
         b.recycle();
+        Prefs.setLast(c, System.currentTimeMillis());
     }
 }
