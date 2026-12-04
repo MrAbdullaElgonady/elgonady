@@ -38,7 +38,7 @@ import java.util.List;
 public class MushafActivity extends Activity {
     int page = 1, sel = -1;
     boolean dark; int BG, TXT, SUB, ACC = 0xFF4F6F3A, GOLD;
-    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah, star;
+    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star;
     LinearLayout rootLl; GestureDetector gd;
     static final String[] MODES = {"نهاري", "ليلي", "سيبيا"};
 
@@ -102,14 +102,14 @@ public class MushafActivity extends Activity {
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF2F4A24); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
-        TextView menuB = chip("\u2630", 20, Color.WHITE, false); menuB.setOnClickListener(v -> menu());
+        Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> menu());
         top.addView(menuB, new LinearLayout.LayoutParams(-2, -2));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView srch = chip("بحث", 14, Color.WHITE, false); srch.setOnClickListener(v -> search());
         top.addView(srch, new LinearLayout.LayoutParams(-2, -2));
-        star = chip("\u2606", 20, Color.WHITE, false);
-        star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setText(on ? "\u2605" : "\u2606"); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
+        star = new Glyph(this, Glyph.STAR, Color.WHITE);
+        star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setKind(on ? Glyph.STAR_ON : Glyph.STAR); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
         top.addView(star, new LinearLayout.LayoutParams(-2, -2));
         top.setMinimumHeight(dp(52));
         rootLl.addView(top, new LinearLayout.LayoutParams(-1, -2));
@@ -153,7 +153,7 @@ public class MushafActivity extends Activity {
         pageLbl.setText(MushafData.ar(page) + " من " + MushafData.ar(MushafData.pages()));
         hdrJuz.setText("الجزء " + MushafData.ar(a.juz) + (MushafData.quarterOf(s) > 0 ? "  •  الحزب " + MushafData.ar((MushafData.quarterOf(s) - 1) / 4 + 1) : ""));
         hdrSurah.setText(a.n == z.n ? "سورة " + a.s : "سورة " + a.s + " – " + z.s);
-        star.setText(MushafData.bookmarks(this).contains(s) ? "★" : "☆");
+        star.setKind(MushafData.bookmarks(this).contains(s) ? Glyph.STAR_ON : Glyph.STAR);
         pv.setPage(page, sel);
     }
 

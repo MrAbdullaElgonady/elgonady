@@ -7,8 +7,8 @@ android {
         minSdk 24
         targetSdk 34
         // CI may pass -PbuildNum=<run number>; then versionCode = 1000 + run number (matches release tag v1.<run number>)
-        versionCode (project.hasProperty('buildNum') ? 1000 + project.property('buildNum').toInteger() : 11)
-        versionName '11.0'
+        versionCode (project.hasProperty('buildNum') ? 1000 + project.property('buildNum').toInteger() : 12)
+        versionName '12.0'
     }
     signingConfigs {
         debug {

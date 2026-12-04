@@ -59,3 +59,6 @@ Three home-screen widget sizes (small, medium, large). Content from the same cit
 - Reader chrome: toolbar with hamburger, page title, بحث and the bookmark star; compact bottom row with السابقة / page label / التالية; font size moved into the menu. All chrome uses the app UI font (Noto Naskh), not the mushaf font, and grows with the system font scale.
 - Page decoration drawn by our own code: double page frame, surah name and juz inside the frame, page number in a footer strip, red bookmark ribbon at the page corner when the page holds a bookmark. Line spacing is compressed (0.85) with font padding off and the text block centred; font size is chosen per page to fill the page without overflowing.
 - Khatma page reads and writes the same local prefs as the reader (Khatma.java); reminder stays off by default.
+
+## Icons (v12)
+The hamburger and the bookmark star are drawn in code (Glyph.java) as vector paths, not font characters, so they render the same on every device and never depend on a fallback glyph.

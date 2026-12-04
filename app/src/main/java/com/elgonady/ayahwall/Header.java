@@ -18,10 +18,9 @@ public class Header extends FrameLayout {
         TextView s = new TextView(c); s.setText("آيات وأذكار هادية على شاشتك"); s.setTextColor(gold); s.setTextSize(11.5f); s.setTypeface(tf);
         android.widget.LinearLayout col = new android.widget.LinearLayout(c); col.setOrientation(android.widget.LinearLayout.VERTICAL);
         col.addView(t); col.addView(s);
-        TextView menu = new TextView(c); menu.setText("\u2630"); menu.setTextColor(Color.WHITE); menu.setTextSize(21);
-        menu.setGravity(Gravity.CENTER); menu.setPadding((int) (12 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
+        Glyph menu = new Glyph(c, Glyph.MENU, Color.WHITE);
         LayoutParams lm0 = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
-        lm0.setMarginStart((int) (8 * d)); addView(menu, lm0); menuBtn = menu;
+        lm0.setMarginStart((int) (6 * d)); addView(menu, lm0); menuBtn = menu;
         LayoutParams lp = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
         lp.setMarginStart((int) (52 * d)); addView(col, lp);
         TextView m = new TextView(c); m.setText("﷽"); m.setTextColor(gold); m.setTextSize(26);
