@@ -9,7 +9,7 @@ import android.widget.TextView;
 
 /** Deep-green app header with a faint eight-pointed-star lattice (drawn once, cached as a bitmap). */
 public class Header extends FrameLayout {
-    final int base, top; Bitmap pat; int pw, ph;
+    final int base, top; Bitmap pat; int pw, ph; public View menuBtn;
     public Header(Context c, int base, int top, int gold, Typeface tf) {
         super(c); this.base = base; this.top = top; setWillNotDraw(false);
         float d = c.getResources().getDisplayMetrics().density;
@@ -18,8 +18,12 @@ public class Header extends FrameLayout {
         TextView s = new TextView(c); s.setText("آيات وأذكار هادية على شاشتك"); s.setTextColor(gold); s.setTextSize(11.5f); s.setTypeface(tf);
         android.widget.LinearLayout col = new android.widget.LinearLayout(c); col.setOrientation(android.widget.LinearLayout.VERTICAL);
         col.addView(t); col.addView(s);
+        TextView menu = new TextView(c); menu.setText("\u2630"); menu.setTextColor(Color.WHITE); menu.setTextSize(21);
+        menu.setGravity(Gravity.CENTER); menu.setPadding((int) (12 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
+        LayoutParams lm0 = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
+        lm0.setMarginStart((int) (8 * d)); addView(menu, lm0); menuBtn = menu;
         LayoutParams lp = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
-        lp.setMarginStart((int) (22 * d)); addView(col, lp);
+        lp.setMarginStart((int) (52 * d)); addView(col, lp);
         TextView m = new TextView(c); m.setText("﷽"); m.setTextColor(gold); m.setTextSize(26);
         LayoutParams lm = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END); lm.setMarginEnd((int) (20 * d)); addView(m, lm);
     }

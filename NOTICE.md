@@ -53,3 +53,9 @@ Three home-screen widget sizes (small, medium, large). Content from the same cit
 - Rendering: each fixed page shows exactly the ayat that belong to that page, laid out by our own code with justified lines. The line breaks are NOT the printed Madinah line breaks, and the app says so nowhere that it is identical. The KFGQPC printed page artwork and the QPC per-page font are not bundled (their machine-readable page layout is not licence-confirmed).
 - Khatma tracker and reminder: local prefs only, one optional quiet notification a day, off by default.
 - Not bundled, planned only: tajweed annotations and recitation audio. Any future audio is streamed or downloaded to the device from Quran Foundation hosts under their terms (credit, no rehosting); no audio is packaged in the APK.
+
+## Navigation and khatma page (v11)
+- The bottom tab bar is replaced by a right-side drawer (RTL) opened from the header hamburger: المصحف، الآيات، الأذكار، الصلاة والأذان، الختمة، الإعدادات، عن التطبيق. Back closes the drawer first, then returns to the home screen.
+- Reader chrome: toolbar with hamburger, page title, بحث and the bookmark star; compact bottom row with السابقة / page label / التالية; font size moved into the menu. All chrome uses the app UI font (Noto Naskh), not the mushaf font, and grows with the system font scale.
+- Page decoration drawn by our own code: double page frame, surah name and juz inside the frame, page number in a footer strip, red bookmark ribbon at the page corner when the page holds a bookmark. Line spacing is compressed (0.85) with font padding off and the text block centred; font size is chosen per page to fill the page without overflowing.
+- Khatma page reads and writes the same local prefs as the reader (Khatma.java); reminder stays off by default.

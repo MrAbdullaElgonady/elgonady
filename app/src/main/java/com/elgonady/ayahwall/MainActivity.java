@@ -3,7 +3,9 @@ package com.elgonady.ayahwall;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.res.ColorStateList;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -31,6 +33,7 @@ import android.widget.*;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 public class MainActivity extends Activity {
@@ -39,6 +42,9 @@ public class MainActivity extends Activity {
     boolean dark; int BG, CARD, TXT, SUB, ACC;
     PrayerPage prayerPage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
+    View drawerPanel, drawerScrim, pageKhatma; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
+    final String[] NAV_LABELS = {"المصحف", "الآيات", "الأذكار", "الصلاة والأذان", "الختمة", "الإعدادات", "عن التطبيق"};
+    final int[] NAV_TABS = {100, 1, 2, 3, 5, 0, 4};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
     Switch photoSw;
@@ -122,17 +128,19 @@ public class MainActivity extends Activity {
 
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL); shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        shell.addView(new Header(this, dark ? 0xFF16251A : 0xFF2F4A24, dark ? 0xFF22361F : 0xFF4F6F3A, 0xFFE8D9A8, Fonts.get(this, 0)), new LinearLayout.LayoutParams(-1, dp(76)));
+        Header hd = new Header(this, dark ? 0xFF16251A : 0xFF2F4A24, dark ? 0xFF22361F : 0xFF4F6F3A, 0xFFE8D9A8, Fonts.get(this, 0));
+        shell.addView(hd, new LinearLayout.LayoutParams(-1, dp(76)));
         banner = text("", 13, Color.WHITE, true); banner.setGravity(Gravity.CENTER); banner.setVisibility(View.GONE);
         banner.setPadding(dp(12), dp(8), dp(12), dp(8));
         banner.setOnClickListener(v -> showTab(3));
         shell.addView(banner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content = new FrameLayout(this);
         shell.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        tabBar = new LinearLayout(this); tabBar.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD); tabBar.setElevation(dp(6)); tabBar.setGravity(Gravity.CENTER_VERTICAL);
-        shell.addView(tabBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)));
+        tabBar = new LinearLayout(this);
         rootFrame = new FrameLayout(this); rootFrame.addView(shell, new FrameLayout.LayoutParams(-1, -1));
         setContentView(rootFrame);
+        buildDrawer();
+        hd.menuBtn.setOnClickListener(v -> openDrawer());
 
         new Thread(() -> { try { Ayat.whole(getApplicationContext()); } catch (Throwable ignored) { } }).start(); // warm the Quran index off the UI thread
         page0 = buildWallpaperPage();
@@ -206,23 +214,13 @@ public class MainActivity extends Activity {
         else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
         else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
         else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
+        else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
         else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
         tintAll(content);
         content.setAlpha(0f); content.setTranslationY(dp(14));
         content.animate().alpha(1f).translationY(0).setDuration(240).start();
         if (banner != null && banner.getVisibility() == View.VISIBLE && i == 3) banner.setVisibility(View.GONE);
-        String[] names = {"الخلفية", "الآيات", "الأذكار", "الصلاة", "عن"};
-        tabBar.removeAllViews();
-        for (int k = 0; k < 5; k++) {
-            final int kk = k;
-            TextView t = text(names[k], 14, k == i ? ACC : SUB, k == i);
-            t.setGravity(Gravity.CENTER); t.setPadding(dp(12), 0, dp(12), 0);
-            if (k == i) t.setBackground(round(dark ? 0xFF2F4A2A : 0xFFCFE0B4, 20, 0, 0));
-            t.setOnClickListener(v -> showTab(kk));
-            FrameLayout cell = new FrameLayout(this); cell.setOnClickListener(v -> showTab(kk));
-            cell.addView(t, new FrameLayout.LayoutParams(-2, dp(38), Gravity.CENTER));
-            tabBar.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        }
+        navHighlight(i);
     }
 
     // ---------------------------------------------------------------- page 0: wallpaper
@@ -442,13 +440,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    void showTabBarOnly() { // refresh accent color of the tab bar without rebuilding page 0
-        String[] names = {"الخلفية", "الآيات", "الأذكار"};
-        for (int k = 0; k < tabBar.getChildCount(); k++) {
-            TextView t = (TextView) ((FrameLayout) tabBar.getChildAt(k)).getChildAt(0);
-            t.setTextColor(k == curTab ? ACC : SUB);
-        }
-    }
+    void showTabBarOnly() { navHighlight(curTab); }
 
     void buildSources() {
         chips(srcRow, Prefs.SOURCES, Prefs.source(this), i -> { Prefs.setSource(this, i); buildSources(); refreshPreview(null); });
@@ -663,6 +655,153 @@ public class MainActivity extends Activity {
         acts.addView(wp, new LinearLayout.LayoutParams(0, dp(36), 1f));
         c.addView(acts);
         return c;
+    }
+
+    // ---------------------------------------------------------------- drawer
+    void buildDrawer() {
+        rootFrame.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        drawerScrim = new View(this); drawerScrim.setBackgroundColor(0x88000000); drawerScrim.setAlpha(0f); drawerScrim.setVisibility(View.GONE);
+        drawerScrim.setOnClickListener(v -> closeDrawer());
+        rootFrame.addView(drawerScrim, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(dark ? 0xFF16251A : 0xFFF3F6EC); panel.setElevation(dp(14));
+        panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        panel.setPadding(dp(14), dp(22), dp(14), dp(14));
+        TextView ttl = text("نور الجنيدي", 19, TXT, true); ttl.setPadding(dp(12), 0, dp(12), dp(4)); panel.addView(ttl);
+        TextView stl = text("آيات وأذكار هادية على شاشتك", 12, SUB, false); stl.setPadding(dp(12), 0, dp(12), dp(14)); panel.addView(stl);
+        View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
+        drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
+        panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
+        TextView foot = text("الإصدار 11.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+
+        drawerPanel = panel;
+        int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, -1);
+        lp.gravity = Gravity.RIGHT | Gravity.TOP;
+        rootFrame.addView(panel, lp);
+        panel.setTranslationX(w);
+        fillDrawer();
+    }
+
+    void fillDrawer() {
+        if (drawerList == null) return;
+        drawerList.removeAllViews();
+        for (int k = 0; k < NAV_LABELS.length; k++) {
+            final int idx = k; boolean on = NAV_TABS[k] == navSel;
+            TextView t = text(NAV_LABELS[k], 16, on ? Color.WHITE : TXT, on);
+            t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); t.setPadding(dp(18), 0, dp(18), 0);
+            t.setBackground(round(on ? ACC : 0, 20, 0, 0));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50)); lp.bottomMargin = dp(4);
+            drawerList.addView(t, lp);
+            t.setOnClickListener(v -> { closeDrawer(); goNav(NAV_TABS[idx]); });
+        }
+    }
+
+    void goNav(int tab) {
+        if (tab == 100) { navSel = 100; startActivity(new Intent(MainActivity.this, MushafActivity.class)); fillDrawer(); }
+        else { navSel = tab; showTab(tab); }
+    }
+    void navHighlight(int tab) { navSel = tab; fillDrawer(); }
+
+    void openDrawer() {
+        if (drawerOpen || drawerPanel == null) return;
+        drawerOpen = true; fillDrawer();
+        drawerScrim.setVisibility(View.VISIBLE);
+        drawerPanel.animate().translationX(0f).setDuration(240).start();
+        drawerScrim.animate().alpha(1f).setDuration(240).start();
+    }
+
+    void closeDrawer() {
+        if (!drawerOpen || drawerPanel == null) return;
+        drawerOpen = false;
+        int w = drawerPanel.getWidth() > 0 ? drawerPanel.getWidth() : dp(296);
+        drawerPanel.animate().translationX(w).setDuration(200).start();
+        drawerScrim.animate().alpha(0f).setDuration(200).withEndAction(() -> drawerScrim.setVisibility(View.GONE)).start();
+    }
+
+    @Override public void onBackPressed() {
+        if (drawerOpen) { closeDrawer(); return; }
+        if (curTab != 0) { goNav(0); return; }
+        super.onBackPressed();
+    }
+
+    // ---------------------------------------------------------------- khatma page
+    View buildKhatmaPage() {
+        LinearLayout root = new LinearLayout(this);
+        ScrollView sv = scroll(root);
+        root.addView(text("الختمة", 24, TXT, true));
+        final int total = MushafData.pages();
+        final int done = Khatma.done(this);
+        if (Khatma.end(this) == 0) {
+            TextView sub = text("اختار مدة، والتطبيق هيقسّم لك الورد على الأيام. مفيش سلاسل ولا لوم لو فاتك يوم.", 13, SUB, false);
+            sub.setLineSpacing(0, 1.3f); sub.setPadding(0, dp(4), 0, dp(4)); root.addView(sub);
+            root.addView(section("اختار المدة"));
+            LinearLayout row = new LinearLayout(this);
+            for (final int d : new int[]{30, 60, 90}) {
+                TextView c = text(MushafData.ar(d) + " يوم", 14, ACC, true);
+                c.setGravity(Gravity.CENTER); c.setBackground(round(CARD, 18, 1, dark ? 0xFF3A4E37 : 0xFFC9D6B0));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f); lp.setMarginEnd(dp(8));
+                row.addView(c, lp);
+                c.setOnClickListener(v -> { Khatma.start(this, d); showTab(5); });
+            }
+            root.addView(row);
+            TextView byDate = text("أو حدّد يوم تخلّص فيه", 13, ACC, true);
+            byDate.setGravity(Gravity.CENTER); byDate.setPadding(0, dp(18), 0, dp(4));
+            byDate.setOnClickListener(v -> {
+                Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_YEAR, 30);
+                new DatePickerDialog(this, (dp1, y, mo, da) -> {
+                    Calendar e = Calendar.getInstance(); e.set(y, mo, da, 23, 59);
+                    long days = Math.max(1, (e.getTimeInMillis() - System.currentTimeMillis()) / 86400000L);
+                    Khatma.start(this, (int) days); showTab(5);
+                }, k.get(Calendar.YEAR), k.get(Calendar.MONTH), k.get(Calendar.DAY_OF_MONTH)).show();
+            });
+            root.addView(byDate);
+        } else {
+            boolean fin = done >= total;
+            int days = Khatma.daysLeft(this), portion = Khatma.portion(this);
+            TextView sub = text(fin ? "ربنا يتقبّل." : "خطة هادية، من غير ضغط.", 13, SUB, false);
+            sub.setPadding(0, dp(4), 0, dp(10)); root.addView(sub);
+
+            LinearLayout c = card();
+            c.addView(text(fin ? "خلّصت الختمة" : "باقي " + MushafData.ar(total - done) + " صفحة في " + MushafData.ar(days) + " يوم", 16, TXT, true));
+            ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            pb.setMax(total); pb.setProgress(done); pb.setProgressTintList(ColorStateList.valueOf(ACC));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, dp(12)); plp.topMargin = dp(14); c.addView(pb, plp);
+            TextView pc = text("خلصت " + MushafData.ar(done) + " من " + MushafData.ar(total) + " صفحة", 12, SUB, false);
+            pc.setPadding(0, dp(8), 0, 0); c.addView(pc);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2); clp.bottomMargin = dp(12); root.addView(c, clp);
+
+            if (!fin) {
+                LinearLayout t = card();
+                t.addView(text("ورد النهاردة", 15, TXT, true));
+                TextView q = text(MushafData.ar(portion) + " صفحة، من صفحة " + MushafData.ar(done + 1) + " لصفحة " + MushafData.ar(Math.min(total, done + portion)), 14, SUB, false);
+                q.setPadding(0, dp(6), 0, dp(12)); t.addView(q);
+                boolean marked = Khatma.markedToday(this);
+                Button b = button(marked ? "خلصت ورد النهاردة ✔" : "خلصت ورد النهاردة", true);
+                b.setEnabled(!marked);
+                t.addView(b, new LinearLayout.LayoutParams(-1, dp(46)));
+                b.setOnClickListener(v -> { Khatma.markDone(this, Khatma.portion(this)); showTab(5); });
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2); tlp.bottomMargin = dp(12); root.addView(t, tlp);
+                Button open = button("افتح المصحف واقرأ", false);
+                root.addView(open, new LinearLayout.LayoutParams(-1, dp(46)));
+                open.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, MushafActivity.class)));
+            }
+
+            root.addView(section("تنبيه هادي"));
+            Switch sw = new Switch(this); sw.setText("فكّرني كل يوم الساعة ٨ بالليل"); sw.setTextSize(14); sw.setChecked(Khatma.remind(this));
+            sw.setOnCheckedChangeListener((v, on) -> Khatma.setRemind(this, on));
+            root.addView(sw);
+            TextView note = text("تنبيه واحد بس، وبيقف لوحده أول ما تعلّم ورد النهاردة.", 11, SUB, false);
+            note.setPadding(0, dp(2), 0, dp(10)); root.addView(note);
+
+            TextView re = text("ابدأ ختمة جديدة", 13, SUB, true);
+            re.setGravity(Gravity.CENTER); re.setPadding(0, dp(18), 0, 0);
+            re.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("نبدأ ختمة جديدة من الأول؟")
+                .setPositiveButton("أيوة", (d2, w2) -> { Khatma.clear(this); showTab(5); }).setNegativeButton("لأ", null).show());
+            root.addView(re);
+        }
+        return sv;
     }
 
     // ---------------------------------------------------------------- page 2: adhkar
