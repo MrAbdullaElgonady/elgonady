@@ -35,7 +35,7 @@ public class MushafData {
         catch (Exception e) { return new int[0]; }
     }
 
-    public static int pages() { return pageFirst.length; }
+    public static int pages() { return pageFirst == null ? 604 : pageFirst.length; }
     public static int pageEnd(int p) { return p >= pageFirst.length ? all.size() : pageFirst[p]; } // exclusive end for 1-based page p
     public static int pageOf(int idx) {
         int lo = 0, hi = pageFirst.length - 1;

@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
+        Crash.install(getApplicationContext());
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         BG = dark ? 0xFF0F1610 : 0xFFF3F6EC; CARD = dark ? 0xFF1A261B : 0xFFE6EDD8;
         TXT = dark ? 0xFFE9EFE4 : 0xFF1F2B1B; SUB = dark ? 0xFFA9B8A2 : 0xFF64715C;
@@ -142,7 +143,7 @@ public class MainActivity extends Activity {
         buildDrawer();
         hd.menuBtn.setOnClickListener(v -> openDrawer());
 
-        new Thread(() -> { try { Ayat.whole(getApplicationContext()); } catch (Throwable ignored) { } }).start(); // warm the Quran index off the UI thread
+        new Thread(() -> { try { Ayat.whole(getApplicationContext()); MushafData.load(getApplicationContext()); } catch (Throwable ignored) { } }).start(); // warm the Quran index off the UI thread
         page0 = buildWallpaperPage();
         showTab(getIntent().getIntExtra("tab", 0));
         autoCheckUpdate();
@@ -210,17 +211,36 @@ public class MainActivity extends Activity {
     void showTab(int i) {
         curTab = i;
         content.removeAllViews();
-        if (i == 0) content.addView(page0);
-        else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
-        else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
-        else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
-        else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
-        else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
-        tintAll(content);
+        try {
+            if (i == 0) content.addView(page0);
+            else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
+            else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
+            else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
+            else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
+            else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
+        } catch (Throwable t) {
+            Crash.save(this, t);
+            content.removeAllViews();
+            content.addView(errorPage());
+        }
+        try { tintAll(content); } catch (Throwable ignored) { }
         content.setAlpha(0f); content.setTranslationY(dp(14));
         content.animate().alpha(1f).translationY(0).setDuration(240).start();
         if (banner != null && banner.getVisibility() == View.VISIBLE && i == 3) banner.setVisibility(View.GONE);
         navHighlight(i);
+    }
+
+    /** Shown instead of a page that failed to build, so a bug never closes the app. */
+    View errorPage() {
+        LinearLayout root = new LinearLayout(this);
+        ScrollView sv = scroll(root);
+        root.addView(text("حصلت مشكلة في الصفحة دي", 20, TXT, true));
+        TextView d = text("جرّب تفتحها تاني، أو ابعت التفاصيل من صفحة «عن التطبيق».", 13, SUB, false);
+        d.setPadding(0, dp(6), 0, dp(16)); d.setLineSpacing(0, 1.3f); root.addView(d);
+        Button b = button("رجّعني للرئيسية", true);
+        b.setOnClickListener(v -> showTab(0));
+        root.addView(b, new LinearLayout.LayoutParams(-1, dp(46)));
+        return sv;
     }
 
     // ---------------------------------------------------------------- page 0: wallpaper
@@ -673,7 +693,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 12.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 13.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));

@@ -20,7 +20,7 @@ public class Glyph extends View {
         super(c);
         this.kind = kind;
         this.color = color;
-        int pad = dp(11);
+        int pad = dp(10);
         setPadding(pad, pad, pad, pad);
         setMinimumWidth(dp(44));
         setMinimumHeight(dp(44));
@@ -32,6 +32,12 @@ public class Glyph extends View {
 
     int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
+    /** A plain View measures to the whole parent under wrap_content; force a fixed 44dp touch box. */
+    @Override protected void onMeasure(int wSpec, int hSpec) {
+        int size = dp(44);
+        setMeasuredDimension(resolveSize(size, wSpec), resolveSize(size, hSpec));
+    }
+
     @Override protected void onDraw(Canvas cv) {
         int l = getPaddingLeft(), t = getPaddingTop(), r = getWidth() - getPaddingRight(), b = getHeight() - getPaddingBottom();
         float cx = (l + r) / 2f, cy = (t + b) / 2f;
@@ -40,7 +46,7 @@ public class Glyph extends View {
         p.setColor(color);
         if (kind == MENU) {
             p.setStyle(Paint.Style.FILL);
-            float bw = s, bh = Math.max(dp(2), s * 0.11f), gap = s * 0.27f;
+            float bw = s, bh = Math.max(dp(2), s * 0.10f), gap = s * 0.28f;
             float x0 = cx - bw / 2f, y0 = cy - gap - bh / 2f;
             for (int i = 0; i < 3; i++) cv.drawRoundRect(x0, y0 + i * gap, x0 + bw, y0 + i * gap + bh, bh / 2f, bh / 2f, p);
         } else {

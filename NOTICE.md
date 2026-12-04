@@ -62,3 +62,9 @@ Three home-screen widget sizes (small, medium, large). Content from the same cit
 
 ## Icons (v12)
 The hamburger and the bookmark star are drawn in code (Glyph.java) as vector paths, not font characters, so they render the same on every device and never depend on a fallback glyph.
+
+## v13 fixes
+- Khatma page crashed the main app: MushafData.pages() read the page table before it was loaded (NullPointerException). pages() is now null-safe and the main app warms the mushaf data in the background. Every drawer page is built inside a try/catch that shows a small "something went wrong" card instead of closing the app.
+- Crash log: the last uncaught exception is stored on the device and can be read by long-pressing the version line in عن التطبيق.
+- Hamburger and bookmark star: drawn as vector paths (Glyph.java) with a fixed 44dp measure and fixed dp layout size, so they can never expand to fill a parent.
+- Qibla compass: rotation-vector sensor with accelerometer + magnetometer fallback, low-pass smoothing, magnetic declination from the device location, dial rotating so N tracks true north, green needle plus one short vibration within 3 degrees (re-armed after leaving 8 degrees), calibration hint when the sensor accuracy is low. Vibration switch in the qibla card (on by default) and the VIBRATE permission.

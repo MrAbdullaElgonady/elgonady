@@ -49,6 +49,7 @@ public class MushafActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Crash.install(getApplicationContext());
         MushafData.load(this);
         tf = Typeface.createFromAsset(getAssets(), "fonts/amiriquran.ttf");
         ui = Fonts.get(this, 0);
@@ -103,14 +104,14 @@ public class MushafActivity extends Activity {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF2F4A24); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
         Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> menu());
-        top.addView(menuB, new LinearLayout.LayoutParams(-2, -2));
+        top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView srch = chip("بحث", 14, Color.WHITE, false); srch.setOnClickListener(v -> search());
         top.addView(srch, new LinearLayout.LayoutParams(-2, -2));
         star = new Glyph(this, Glyph.STAR, Color.WHITE);
         star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setKind(on ? Glyph.STAR_ON : Glyph.STAR); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
-        top.addView(star, new LinearLayout.LayoutParams(-2, -2));
+        top.addView(star, new LinearLayout.LayoutParams(dp(44), dp(44)));
         top.setMinimumHeight(dp(52));
         rootLl.addView(top, new LinearLayout.LayoutParams(-1, -2));
 

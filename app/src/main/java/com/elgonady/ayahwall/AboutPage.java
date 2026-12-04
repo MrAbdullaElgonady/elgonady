@@ -33,7 +33,9 @@ public class AboutPage {
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        p.addView(a.text("نور الجنيدي  •  الإصدار 12.0", 16, a.TXT, true));
+        TextView ver = a.text("نور الجنيدي  •  الإصدار 13.0", 16, a.TXT, true);
+        ver.setOnLongClickListener(v -> { showCrash(a); return true; });
+        p.addView(ver);
         String[] feats = {
             "خلفية وشاشة قفل بآيات من القرآن كله (٦٢٣٦ آية) بتتغيّر هادي.",
             "ودجات للشاشة الرئيسية بأحجام مختلفة وألوان، وبتتبدّل لوحدها بهدوء.",
@@ -82,5 +84,21 @@ public class AboutPage {
             java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int k;
             while ((k = in.read(b)) > 0) o.write(b, 0, k); return o.toString("UTF-8");
         } catch (Exception e) { return ""; }
+    }
+
+    /** Hidden: long-press the version line to read the last crash. */
+    void showCrash(final MainActivity a) {
+        String c = Crash.last(a);
+        if (c == null || c.isEmpty()) {
+            new android.app.AlertDialog.Builder(a).setTitle("مفيش أخطاء مسجّلة").setMessage("آخر مرة اتقفل فيها التطبيق بشكل مفاجئ هتتسجل هنا.").setPositiveButton("تمام", null).show();
+            return;
+        }
+        android.widget.TextView t = new android.widget.TextView(a);
+        t.setText(c); t.setTextSize(10); t.setTypeface(android.graphics.Typeface.MONOSPACE);
+        t.setTextIsSelectable(true); t.setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(8));
+        android.widget.ScrollView s = new android.widget.ScrollView(a); s.addView(t);
+        new android.app.AlertDialog.Builder(a).setTitle("آخر خطأ").setView(s)
+            .setPositiveButton("امسح", (d, w) -> Crash.clear(a))
+            .setNegativeButton("إغلاق", null).show();
     }
 }

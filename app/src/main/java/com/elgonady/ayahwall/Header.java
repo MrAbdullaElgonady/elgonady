@@ -19,7 +19,8 @@ public class Header extends FrameLayout {
         android.widget.LinearLayout col = new android.widget.LinearLayout(c); col.setOrientation(android.widget.LinearLayout.VERTICAL);
         col.addView(t); col.addView(s);
         Glyph menu = new Glyph(c, Glyph.MENU, Color.WHITE);
-        LayoutParams lm0 = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
+        int gs = (int) (44 * d);
+        LayoutParams lm0 = new LayoutParams(gs, gs, Gravity.CENTER_VERTICAL | Gravity.START);
         lm0.setMarginStart((int) (6 * d)); addView(menu, lm0); menuBtn = menu;
         LayoutParams lp = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
         lp.setMarginStart((int) (52 * d)); addView(col, lp);

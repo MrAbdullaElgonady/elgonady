@@ -164,7 +164,14 @@ public class PrayerPage {
         boolean ok = qibla.start();
         if (ok) {
             qc.addView(qibla, new LinearLayout.LayoutParams(a.dp(240), a.dp(240)));
-            qc.addView(a.text("السهم الدهبي بيشاور على القبلة. امسك الموبايل أفقي وابعد عن المعادن والمغناطيس، وحرّك الموبايل على شكل 8 لو القراءة مش مظبوطة.", 12, a.SUB, false));
+            TextView qs = a.text("ثبّت الموبايل أفقي لحظة...", 15, a.TXT, true);
+            qs.setGravity(Gravity.CENTER); qs.setPadding(0, a.dp(8), 0, a.dp(4));
+            qc.addView(qs);
+            qibla.setStatus(qs);
+            qc.addView(a.text("لف الموبايل لحد ما السهم يبقى أخضر. امسك الموبايل أفقي وابعد عن المعادن والمغناطيس.", 12, a.SUB, false));
+            Switch bz = sw("اهتزاز لما تبقى على القبلة", QiblaView.buzzOn(a));
+            bz.setOnCheckedChangeListener((v, on) -> QiblaView.setBuzz(a, on));
+            qc.addView(bz);
         } else {
             qc.addView(a.text("الموبايل مفيهوش حساس بوصلة. اتجاه القبلة بالدرجات فوق من الشمال الحقيقي.", 12, a.SUB, false));
         }
@@ -233,7 +240,7 @@ public class PrayerPage {
         }
     }
 
-    void onResume() { updateExact(); PrayerManager.schedule(a); }
+    void onResume() { updateExact(); PrayerManager.schedule(a); if (qibla != null) qibla.start(); }
 
     // ---- GPS
     void requestFix() {
