@@ -18,3 +18,5 @@ Compare against your local mosque / official timetable and use the minute adjust
 Adhan audio: 7 recordings under CC0 / CC BY plus a generated soft chime, and a picker for your own audio file. Details in NOTICE.md.
 Whole Quran offline (6236 ayat) with pools: curated, whole Quran, surah, juz, favorites; long ayat are split into readable parts.
 Package id stays com.elgonady.ayahwall so updates install over earlier versions.
+
+v6: olive-green identity; remembrance card after unlock (opt-in; types: salat on the Prophet, ayah, hadith, dhikr, basmala; frequency; optional repeat; overlay with a quiet heads-up notification fallback); basmala wallpaper source.

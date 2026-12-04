@@ -39,6 +39,7 @@ public class Themes {
         new T("زهر الليل",    0xFF1F1030, 0xFF4B2A6B, 0xFFE3B8FF, 0xFFFFFFFF, 0xFFFFE3F0, PETALS,   false), // 19
         new T("نور",          0xFF14213D, 0xFF2D4A8A, 0xFFFFE08A, 0xFFFFFFFF, 0xFFFFE08A, RAYS,     false), // 20
         new T("زمردي",        0xFF06352A, 0xFF0F6B55, 0xFF9FF0D0, 0xFFFFFFFF, 0xFFE8D9A8, HEX,      false), // 21
+        new T("زيتوني",        0xFF2B3F1E, 0xFF5E7C3E, 0xFFDDE8C8, 0xFFFFFFFF, 0xFFE8D9A8, LATTICE,  false), // olive default
     };
 
     /** Theme for the current hour: fajr, morning, noon, sunset, night. */

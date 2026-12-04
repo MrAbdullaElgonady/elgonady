@@ -17,6 +17,7 @@ public class Applier {
             String t = Prefs.customText(c).trim();
             if (!t.isEmpty()) return new Renderer.Content(t, "", null);
         }
+        if (src == 3) return new Renderer.Content(Remembrance.BASMALA, "", null);
         List<Ayat.A> list;
         if (src == 1) {
             list = new ArrayList<>();

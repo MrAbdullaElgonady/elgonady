@@ -24,3 +24,11 @@ Note: the Internet Archive license fields are set by the uploaders and not indep
 
 ## Prayer time calculation
 Own code. Method angles from the public PrayTimes.org method table (https://praytimes.org/docs/calculation).
+
+## Remembrance on unlock (assets/remember.json)
+- Hadith: Forty Hadith of an-Nawawi. Text from fawazahmed0/hadith-api (edition ara-nawawi, https://github.com/fawazahmed0/hadith-api) and checked against AhmedBaset/hadith-json (db/by_book/forties/nawawi40.json, https://github.com/AhmedBaset/hadith-json). Only hadith whose text matches in both datasets (after removing diacritics) and are short enough for a card are included: Nawawi hadith numbers 7, 12, 13, 16, 20, 21, 34, 39, 41. Each card cites "الأربعون النووية، حديث رقم N". The takhrij line (Bukhari/Muslim etc.) is not shown; the datasets are not an independent scholarly edition, so check against a printed copy if you need it.
+- Salawat: from Hisn al-Muslim (rn0x/Adhkar-json): the Ibrahimic salat after tashahhud (Bukhari and Muslim), the form for the Prophet's wives and descendants, and the hadith on the reward of sending salat (Muslim).
+- Dhikr: the same 24 morning/evening adhkar. Ayah: the curated ayat. Basmala: Quran 1:1 from the Tanzil text.
+
+## Colors and identity
+Olive/zaytoun green palette with a light gold accent. Icon is vector artwork made for this project.

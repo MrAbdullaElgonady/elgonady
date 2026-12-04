@@ -25,10 +25,25 @@ public class UnlockService extends Service {
     final BroadcastReceiver rec = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
+            if (Intent.ACTION_USER_PRESENT.equals(a)) { Remembrance.maybeShow(c); armRepeat(); }
+            if (Intent.ACTION_SCREEN_OFF.equals(a)) { rh.removeCallbacks(repeat); Remembrance.dismiss(c); }
+            if (!Prefs.unlockOn(c)) return;
             int ev = Prefs.unlockEvent(c);
             if ((ev == 0 && Intent.ACTION_SCREEN_OFF.equals(a)) || (ev == 1 && Intent.ACTION_USER_PRESENT.equals(a))) change();
         }
     };
+
+    final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable repeat = new Runnable() { @Override public void run() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (Prefs.rOn(UnlockService.this) && pm.isInteractive()) { Remembrance.show(UnlockService.this, true); armRepeat(); }
+    } };
+
+    void armRepeat() {
+        rh.removeCallbacks(repeat);
+        int m = Prefs.R_REP_MIN[Prefs.rRepeat(this)];
+        if (Prefs.rOn(this) && m > 0) rh.postDelayed(repeat, m * 60_000L);
+    }
 
     public static void start(Context c) {
         Intent i = new Intent(c, UnlockService.class);
@@ -43,7 +58,7 @@ public class UnlockService extends Service {
         PendingIntent tap = PendingIntent.getActivity(this, 5, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new NotificationCompat.Builder(this, Notifier.CH_SERVICE)
             .setSmallIcon(android.R.drawable.ic_menu_gallery)
-            .setContentTitle("آيات: تغيير الخلفية مع القفل شغّال")
+            .setContentTitle(Prefs.unlockOn(this) ? "نور: تغيير الخلفية مع القفل شغّال" : "نور: التذكرة عند فتح الموبايل شغّالة")
             .setContentIntent(tap).setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(7, n);
@@ -52,7 +67,7 @@ public class UnlockService extends Service {
             registerReceiver(rec, f);
             registered = true;
         }
-        prepare();
+        if (Prefs.unlockOn(this)) prepare();
         return START_STICKY;
     }
 
@@ -64,6 +79,7 @@ public class UnlockService extends Service {
     }
 
     void change() {
+        if (!Prefs.unlockOn(this)) return;
         final long gapMs = Prefs.GAP_SECONDS[Prefs.unlockGap(this)] * 1000L;
         ex.execute(() -> {
             if (System.currentTimeMillis() - Prefs.last(this) < gapMs) return;
@@ -78,6 +94,7 @@ public class UnlockService extends Service {
     }
 
     @Override public void onDestroy() {
+        rh.removeCallbacks(repeat);
         if (registered) { try { unregisterReceiver(rec); } catch (Exception ignored) { } registered = false; }
         ex.shutdownNow();
         super.onDestroy();

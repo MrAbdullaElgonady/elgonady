@@ -9,7 +9,7 @@ public class Prefs {
     public static final String[] TARGETS = {"الرئيسية", "القفل", "الاتنين"};
     public static final int[] MINUTES = {15, 60, 360, 1440};
     public static final String[] INTERVALS = {"15 دقيقة", "ساعة", "6 ساعات", "يوم"};
-    public static final String[] SOURCES = {"آيات", "مفضلتي", "نصي"};
+    public static final String[] SOURCES = {"آيات", "مفضلتي", "نصي", "البسملة"};
     public static final String[] UNLOCK_EVENTS = {"عند القفل", "عند الفتح"};
     public static final int[] GAP_SECONDS = {10, 60, 300, 1800};
     public static final String[] GAPS = {"10 ثواني", "دقيقة", "5 دقايق", "30 دقيقة"};
@@ -17,7 +17,7 @@ public class Prefs {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("ayahwall", Context.MODE_PRIVATE); }
 
     /** -2 = by time of day, -1 = random, else index into Themes.ALL */
-    public static int theme(Context c) { return sp(c).getInt("theme", 0); }
+    public static int theme(Context c) { return sp(c).getInt("theme", Themes.ALL.length - 1); }
     public static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).apply(); }
     /** 0 home, 1 lock, 2 both */
     public static int target(Context c) { return sp(c).getInt("target", 1); }
@@ -42,6 +42,26 @@ public class Prefs {
     public static int poolValue(Context c) { return sp(c).getInt("poolValue", 1); }
     public static void setPoolValue(Context c, int v) { sp(c).edit().putInt("poolValue", v).apply(); }
     public static final String[] POOLS = {"آيات مختارة", "المصحف كله", "سورة", "جزء"};
+    // remembrance on unlock (all opt-in)
+    public static final int[] R_GAP_MIN = {0, 5, 15, 60};
+    public static final String[] R_GAPS = {"كل مرة", "كل ٥ دقايق", "كل ١٥ دقيقة", "كل ساعة"};
+    public static final int[] R_SECS = {4, 6, 10};
+    public static final String[] R_SECS_L = {"٤ ثواني", "٦ ثواني", "١٠ ثواني"};
+    public static boolean rOn(Context c) { return sp(c).getBoolean("rOn", false); }
+    public static void setROn(Context c, boolean v) { sp(c).edit().putBoolean("rOn", v).apply(); }
+    public static int rTypes(Context c) { return sp(c).getInt("rTypes", 31); }
+    public static void setRTypes(Context c, int v) { sp(c).edit().putInt("rTypes", v).apply(); }
+    public static int rGap(Context c) { return sp(c).getInt("rGap", 2); }
+    public static void setRGap(Context c, int v) { sp(c).edit().putInt("rGap", v).apply(); }
+    public static int rSecs(Context c) { return sp(c).getInt("rSecs", 1); }
+    public static void setRSecs(Context c, int v) { sp(c).edit().putInt("rSecs", v).apply(); }
+    public static long rLast(Context c) { return sp(c).getLong("rLast", 0); }
+    public static void setRLast(Context c, long v) { sp(c).edit().putLong("rLast", v).apply(); }
+    public static final int[] R_REP_MIN = {0, 10, 20, 30, 60};
+    public static final String[] R_REPS = {"مرة واحدة بس", "كل ١٠ دقايق", "كل ٢٠ دقيقة", "كل ٣٠ دقيقة", "كل ساعة"};
+    public static int rRepeat(Context c) { return sp(c).getInt("rRepeat", 0); }
+    public static void setRRepeat(Context c, int v) { sp(c).edit().putInt("rRepeat", v).apply(); }
+    public static boolean needService(Context c) { return unlockOn(c) || rOn(c); }
     public static int font(Context c) { return sp(c).getInt("font", 0); }
     public static void setFont(Context c, int v) { sp(c).edit().putInt("font", v).apply(); }
     public static boolean photoOn(Context c) { return sp(c).getBoolean("photoOn", false); }

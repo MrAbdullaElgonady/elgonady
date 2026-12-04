@@ -115,10 +115,10 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        BG = dark ? 0xFF0E1512 : 0xFFFBF8F1; CARD = dark ? 0xFF1A2621 : 0xFFF1EEE5;
-        TXT = dark ? 0xFFE6EEE9 : 0xFF1B2A23; SUB = dark ? 0xFFA3B8AE : 0xFF5F7168;
+        BG = dark ? 0xFF10150F : 0xFFF8F7F0; CARD = dark ? 0xFF1B231A : 0xFFEFEFE3;
+        TXT = dark ? 0xFFE9EFE4 : 0xFF1F2B1B; SUB = dark ? 0xFFA9B8A2 : 0xFF64715C;
         ACC = accent();
-        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(dark ? 0xFF16201B : 0xFFF4F1E9);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(dark ? 0xFF161D15 : 0xFFF1F0E4);
         if (!dark) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         LinearLayout shell = new LinearLayout(this);
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         shell.addView(banner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content = new FrameLayout(this);
         shell.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        tabBar = new LinearLayout(this); tabBar.setBackgroundColor(dark ? 0xFF16201B : 0xFFF4F1E9); tabBar.setGravity(Gravity.CENTER_VERTICAL);
+        tabBar = new LinearLayout(this); tabBar.setBackgroundColor(dark ? 0xFF161D15 : 0xFFF1F0E4); tabBar.setGravity(Gravity.CENTER_VERTICAL);
         shell.addView(tabBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(68)));
         rootFrame = new FrameLayout(this); rootFrame.addView(shell, new FrameLayout.LayoutParams(-1, -1));
         setContentView(rootFrame);
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
         Notifier.schedule(this);
         PrayerManager.channels(this);
         if (PPrefs.on(this)) { PrayerManager.refreshLocation(this); PrayerManager.schedule(this); }
-        if (Prefs.unlockOn(this)) UnlockService.start(this);
+        if (Prefs.needService(this)) UnlockService.start(this);
         renderThumbs();
         if (!PPrefs.onboarded(this)) showOnboarding();
     }
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 0)); }
 
     @Override protected void onResume() {
-        super.onResume(); updateBattery(); refreshPerms();
+        super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus();
         if (prayerPage != null) prayerPage.onResume();
         tick = () -> { updateBanner(); hnd.postDelayed(tick, 1000); };
         hnd.post(tick);
@@ -158,12 +158,12 @@ public class MainActivity extends Activity {
     void updateBanner() {
         if (banner == null) return;
         PrayerManager.Next n = PrayerManager.next(this, false);
-        if (n == null) { banner.setVisibility(View.GONE); return; }
+        if (n == null || !PPrefs.on(this)) { banner.setVisibility(View.GONE); return; }
         long s = Math.max(0, (n.at - System.currentTimeMillis()) / 1000);
         String left = String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
         banner.setText("الصلاة الجاية: " + PPrefs.PRAYERS[n.prayer] + "  " + PrayerManager.fmt(n.at) + "  •  باقي " + left);
         banner.setBackgroundColor(ACC);
-        banner.setVisibility(curTab == 3 ? View.GONE : View.VISIBLE);
+        banner.setVisibility(curTab == 3 || !PPrefs.on(this) ? View.GONE : View.VISIBLE);
         if (prayerPage != null && curTab == 3) prayerPage.tick(n, s, left);
     }
 
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
     int accent() {
         int t = Prefs.theme(this);
         if (t == -2) t = Themes.byHour();
-        return t >= 0 && t < Themes.ALL.length && !Themes.ALL[t].light ? darken(Themes.ALL[t].bottom) : 0xFF2F6B57;
+        return dark ? 0xFF6B8F4B : 0xFF4F6F3A;
     }
     int darken(int c) { return Color.rgb((int) (Color.red(c) * 0.72f), (int) (Color.green(c) * 0.72f), (int) (Color.blue(c) * 0.72f)); }
 
@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
         un.setPadding(0, dp(10), 0, 0); uc.addView(un);
         usw.setOnCheckedChangeListener((b, on) -> {
             Prefs.setUnlockOn(this, on);
-            if (on) { askNotif(); UnlockService.start(this); if (!ignoring()) explainBattery(); } else UnlockService.stop(this);
+            if (on) { askNotif(); UnlockService.start(this); } else if (!Prefs.needService(this)) UnlockService.stop(this); else UnlockService.start(this);
         });
         root.addView(uc);
 
@@ -310,10 +310,10 @@ public class MainActivity extends Activity {
         LinearLayout ab = card(); ab.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.splash_bg);
         logo.setImageDrawable(getResources().getDrawable(R.drawable.ic_fg, null));
-        logo.setBackground(round(0xFF14463A, 28, 0, 0));
+        logo.setBackground(round(0xFF3A5428, 28, 0, 0));
         ab.addView(logo, new LinearLayout.LayoutParams(dp(84), dp(84)));
         TextView an = text("نور الجنيدي", 22, TXT, true); an.setPadding(0, dp(12), 0, dp(2)); ab.addView(an);
-        ab.addView(text("الإصدار 5.0  •  بدون إنترنت  •  بدون حسابات", 12, SUB, false));
+        ab.addView(text("الإصدار 6.0  •  بدون إنترنت  •  بدون حسابات", 12, SUB, false));
         TextView as = text("آيات القرآن (تنزيل)، التفسير الميسر (مجمع الملك فهد)، الأذكار (حصن المسلم)، أصوات الأذان بتراخيص حرة. كل المصادر والتراخيص في ملف NOTICE.md داخل المشروع.", 12, SUB, false);
         as.setGravity(Gravity.CENTER); as.setLineSpacing(0, 1.25f); as.setPadding(0, dp(10), 0, 0); ab.addView(as);
         root.addView(ab);
@@ -610,6 +610,7 @@ public class MainActivity extends Activity {
         TextView nn = text("الإشعار بيظهر قريب من الوقت (ممكن يتأخر دقايق بحسب نظام الموبايل) وفيه ذكر قصير. اضغط عليه يفتح القائمة كاملة.", 12, SUB, false); nn.setPadding(0, dp(8), 0, 0);
         nc.addView(nn); root.addView(nc);
 
+        buildRemember(root);
         root.addView(section("الأذكار"));
         for (Adhkar.D d : Adhkar.all(this)) {
             LinearLayout c = card();
@@ -715,11 +716,11 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL); col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         col.setPadding(dp(24), dp(56), dp(24), dp(28));
         col.addView(text("أهلاً بيك", 34, TXT, true));
-        TextView sub = text("كام إذن بسيط عشان كل حاجة تشتغل زي ما تتمنى. كلها اختيارية، وتقدر تعدّلها بعدين من إعدادات الموبايل.", 15, SUB, false);
+        TextView sub = text("كل ده اختياري ومش لازم تسمح بحاجة دلوقتي. التطبيق بيطلب كل إذن لما تفعّل الميزة اللي محتاجاه بس.", 15, SUB, false);
         sub.setLineSpacing(0, 1.3f); sub.setPadding(0, dp(8), 0, dp(20)); col.addView(sub);
         permRows = new LinearLayout(this); permRows.setOrientation(LinearLayout.VERTICAL); col.addView(permRows);
         View sp = new View(this); col.addView(sp, new LinearLayout.LayoutParams(1, 0, 1f));
-        Button go = button("يلا نبدأ", true);
+        Button go = button("تمام", true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, dp(56)); gl.topMargin = dp(24);
         col.addView(go, gl);
         go.setOnClickListener(v -> {
@@ -759,5 +760,73 @@ public class MainActivity extends Activity {
         else { Button b = button("اسمح", true); b.setOnClickListener(v -> act.run()); c.addView(b, new LinearLayout.LayoutParams(dp(84), dp(44))); }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10);
         permRows.addView(c, lp);
+    }
+
+    // ---------------------------------------------------------------- remembrance on unlock
+
+    TextView overlayStatus;
+
+    void buildRemember(LinearLayout root) {
+        root.addView(section("تذكرة عند فتح الموبايل"));
+        LinearLayout c = card();
+        final Switch on = new Switch(this); on.setText("اعرض كارت صغير بعد الفتح"); on.setTextColor(TXT); on.setTextSize(15);
+        on.setTypeface(Fonts.get(this, 0)); on.setChecked(Prefs.rOn(this)); c.addView(on);
+        TextView d = text("مغلق افتراضياً. كارت هادي بيختفي لوحده، واضغط عليه عشان يتقفل.", 12, SUB, false); d.setPadding(0, dp(4), 0, dp(8)); c.addView(d);
+        for (int i = 0; i < Remembrance.TYPES.length; i++) {
+            final int bit = 1 << i;
+            Switch s = new Switch(this); s.setText(Remembrance.TYPES[i]); s.setTextColor(TXT); s.setTextSize(14); s.setTypeface(Fonts.get(this, 0));
+            s.setPadding(dp(14), dp(6), 0, dp(2)); s.setChecked((Prefs.rTypes(this) & bit) != 0);
+            s.setOnCheckedChangeListener((b, v) -> {
+                int m = Prefs.rTypes(this);
+                if (!v && (m & ~bit) == 0) { b.setChecked(true); Toast.makeText(this, "اختار نوع واحد على الأقل", Toast.LENGTH_SHORT).show(); return; }
+                Prefs.setRTypes(this, v ? (m | bit) : (m & ~bit));
+            });
+            c.addView(s);
+        }
+        c.addView(pickRow("كل قد إيه", Prefs.R_GAPS, Prefs.rGap(this), i -> Prefs.setRGap(this, i)));
+        c.addView(pickRow("تكرار وانت شغّال على الموبايل", Prefs.R_REPS, Prefs.rRepeat(this), i -> { Prefs.setRRepeat(this, i); if (Prefs.rOn(this)) UnlockService.start(this); }));
+        c.addView(pickRow("مدة الظهور", Prefs.R_SECS_L, Prefs.rSecs(this), i -> Prefs.setRSecs(this, i)));
+        overlayStatus = text("", 12, SUB, false); overlayStatus.setPadding(0, dp(12), 0, 0); overlayStatus.setLineSpacing(0, 1.25f);
+        c.addView(overlayStatus); updateOverlayStatus();
+        Button test = button("جرّب دلوقتي", false);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, dp(46)); tl.topMargin = dp(10);
+        c.addView(test, tl);
+        test.setOnClickListener(v -> { Remembrance.Item it = Remembrance.pick(this); if (it != null && !Remembrance.showOverlay(this, it)) { askNotif(); Remembrance.notifyQuiet(this, it); } });
+        on.setOnCheckedChangeListener((b, v) -> {
+            Prefs.setROn(this, v);
+            if (v) {
+                askNotif(); UnlockService.start(this);
+                if (!Remembrance.canOverlay(this)) askOverlay();
+            } else if (!Prefs.needService(this)) UnlockService.stop(this);
+            updateOverlayStatus();
+        });
+        root.addView(c);
+        TextView src = text("المصادر: الأحاديث من الأربعين النووية (رقم الحديث مذكور)، والأذكار والصلاة على النبي من حصن المسلم، والآيات من المصحف (تنزيل).", 11, SUB, false);
+        src.setPadding(dp(4), dp(8), dp(4), 0); src.setLineSpacing(0, 1.25f); root.addView(src);
+    }
+
+    View pickRow(final String label, final String[] opts, final int cur, final Pick cb) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(0, dp(10), 0, 0);
+        row.addView(text(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        final Button b = button(opts[cur] + " ▾", false); b.setMinWidth(dp(120));
+        row.addView(b, new LinearLayout.LayoutParams(-2, dp(42)));
+        b.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(label).setItems(opts, (dd, w) -> { cb.on(w); b.setText(opts[w] + " ▾"); }).show());
+        return row;
+    }
+
+    void updateOverlayStatus() {
+        if (overlayStatus == null) return;
+        boolean ok = Remembrance.canOverlay(this);
+        overlayStatus.setText(ok ? "✓ العرض فوق الشاشة مسموح" : "العرض فوق الشاشة غير مسموح. هيجيلك إشعار هادي بدل الكارت. اضغط هنا لو عايز تسمح.");
+        overlayStatus.setTextColor(ok ? 0xFF4F8F4B : SUB);
+        overlayStatus.setOnClickListener(ok ? null : v -> askOverlay());
+    }
+
+    void askOverlay() {
+        new AlertDialog.Builder(this).setTitle("العرض فوق التطبيقات")
+            .setMessage("عشان الكارت يظهر فوق الشاشة بعد الفتح محتاج إذن «العرض فوق التطبيقات الأخرى». الإذن بيستخدم للكارت ده بس. لو مش عايز تسمح هيظهر إشعار هادي بدل الكارت.")
+            .setPositiveButton("افتح الإعدادات", (dd, w) -> {
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { openAppDetails(); }
+            }).setNegativeButton("لا، شكراً", null).show();
     }
 }

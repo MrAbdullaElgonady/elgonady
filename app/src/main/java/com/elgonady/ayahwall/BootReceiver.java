@@ -9,6 +9,6 @@ public class BootReceiver extends BroadcastReceiver {
         if (Prefs.auto(c)) Scheduler.schedule(c);
         Notifier.schedule(c);
         PrayerManager.schedule(c);
-        if (Prefs.unlockOn(c)) UnlockService.start(c);
+        if (Prefs.needService(c)) UnlockService.start(c);
     }
 }
