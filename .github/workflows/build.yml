@@ -19,12 +19,12 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9', cache-disabled: true }
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk AyahWall.apk
-          gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "Debug-signed APK"
+          gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "النسخة 7: ويدجتات جديدة، تذكرة صوتية عند فتح الموبايل، تصميم أخضر، تحديث من داخل التطبيق، صفحات عن وسياسات."
       - name: Keep only the latest 2 releases
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

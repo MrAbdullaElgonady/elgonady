@@ -25,7 +25,7 @@ public class UnlockService extends Service {
     final BroadcastReceiver rec = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
-            if (Intent.ACTION_USER_PRESENT.equals(a)) { Remembrance.maybeShow(c); armRepeat(); }
+            if (Intent.ACTION_USER_PRESENT.equals(a)) { Remembrance.maybeShow(c); armRepeat(); try { ((android.app.NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).notify(7, quietNotif()); } catch (Throwable ignored) { } }
             if (Intent.ACTION_SCREEN_OFF.equals(a)) { rh.removeCallbacks(repeat); Remembrance.dismiss(c); }
             if (!Prefs.unlockOn(c)) return;
             int ev = Prefs.unlockEvent(c);
@@ -54,12 +54,7 @@ public class UnlockService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         Notifier.channels(this);
-        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent tap = PendingIntent.getActivity(this, 5, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new NotificationCompat.Builder(this, Notifier.CH_SERVICE)
-            .setSmallIcon(android.R.drawable.ic_menu_gallery)
-            .setContentTitle(Prefs.unlockOn(this) ? "نور: تغيير الخلفية مع القفل شغّال" : "نور: التذكرة عند فتح الموبايل شغّالة")
-            .setContentIntent(tap).setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN).build();
+        Notification n = quietNotif();
         if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(7, n);
         if (!registered) {
@@ -69,6 +64,24 @@ public class UnlockService extends Service {
         }
         if (Prefs.unlockOn(this)) prepare();
         return START_STICKY;
+    }
+
+    /** Minimal, collapsed, silent: a short dhikr or ayah, tap opens the app. */
+    Notification quietNotif() {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent tap = PendingIntent.getActivity(this, 5, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String text = "التطبيق شغّال بهدوء";
+        try {
+            Remembrance.Item it = Remembrance.pickType(this, Math.random() < 0.5 ? 3 : 1);
+            if (it != null) text = it.text;
+        } catch (Throwable ignored) { }
+        String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : "التذكرة بعد الفتح شغّالة";
+        return new NotificationCompat.Builder(this, Notifier.CH_SERVICE)
+            .setSmallIcon(android.R.drawable.ic_menu_gallery)
+            .setContentTitle("نور الجنيدي").setContentText(text).setSubText(sub)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(tap).setOngoing(true).setSilent(true).setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_MIN).setVisibility(NotificationCompat.VISIBILITY_SECRET).build();
     }
 
     void prepare() {

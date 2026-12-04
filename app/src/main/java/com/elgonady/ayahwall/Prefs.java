@@ -61,6 +61,8 @@ public class Prefs {
     public static final String[] R_REPS = {"مرة واحدة بس", "كل ١٠ دقايق", "كل ٢٠ دقيقة", "كل ٣٠ دقيقة", "كل ساعة"};
     public static int rRepeat(Context c) { return sp(c).getInt("rRepeat", 0); }
     public static void setRRepeat(Context c, int v) { sp(c).edit().putInt("rRepeat", v).apply(); }
+    public static boolean rSpeak(Context c) { return sp(c).getBoolean("rSpeak", true); }
+    public static void setRSpeak(Context c, boolean v) { sp(c).edit().putBoolean("rSpeak", v).apply(); }
     public static boolean needService(Context c) { return unlockOn(c) || rOn(c); }
     public static int font(Context c) { return sp(c).getInt("font", 0); }
     public static void setFont(Context c, int v) { sp(c).edit().putInt("font", v).apply(); }

@@ -2,5 +2,11 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_bg</item>
+        <item name="android:colorAccent">#FF4F6F3A</item>
+        <item name="android:colorPrimary">#FF2F4A24</item>
+        <item name="android:colorPrimaryDark">#FF2F4A24</item>
+        <item name="android:colorControlActivated">#FF4F6F3A</item>
+        <item name="android:colorControlHighlight">#334F6F3A</item>
+        <item name="android:colorButtonNormal">#FFDDE8C8</item>
     </style>
 </resources>

@@ -32,3 +32,9 @@ Own code. Method angles from the public PrayTimes.org method table (https://pray
 
 ## Colors and identity
 Olive/zaytoun green palette with a light gold accent. Icon is vector artwork made for this project.
+
+## About page and update check
+Teacher intro uses only facts from the platform's public/llms.txt (owner and supervisor of Elgonady platform, Arabic teacher, https://elgonady.com). In-app update reads the public GitHub Releases API of MrAbdullaElgonady/elgonady (no token). Policy text: docs/privacy.md (same file as assets/privacy.md).
+
+## Widgets (v7)
+Three home-screen widget sizes (small, medium, large). Content from the same cited sources as the app. Theme and content type are chosen per widget.

@@ -52,7 +52,12 @@ public class Remembrance {
         List<Integer> on = new ArrayList<>();
         for (int i = 0; i < TYPES.length; i++) if ((mask & (1 << i)) != 0) on.add(i);
         if (on.isEmpty()) return null;
-        int type = on.get(RND.nextInt(on.size()));
+        return pickType(c, on.get(RND.nextInt(on.size())));
+    }
+
+    /** type index into TYPES: 0 salawat, 1 ayah, 2 hadith, 3 dhikr, 4 basmala */
+    public static Item pickType(Context c, int type) {
+        load(c);
         Item it = new Item(); it.title = TYPES[type];
         switch (type) {
             case 0: { if (salawat.isEmpty()) return null; String[] s = salawat.get(RND.nextInt(salawat.size())); it.text = s[0]; it.src = s[1]; break; }
@@ -82,6 +87,7 @@ public class Remembrance {
         if (it == null) return;
         Prefs.setRLast(c, now);
         H.post(() -> { if (!showOverlay(c, it)) notifyQuiet(c, it); });
+        String say = it.text; if (it.title != null && it.title.contains("آية")) say = it.text; Speaker.speak(c, say);
     }
 
     public static boolean canOverlay(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
