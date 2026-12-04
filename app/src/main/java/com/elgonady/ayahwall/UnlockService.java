@@ -18,6 +18,8 @@ import java.util.concurrent.Executors;
 
 /** Changes the wallpaper on every lock or unlock. The next image is always pre-rendered, so the change itself is just setBitmap. */
 public class UnlockService extends Service {
+    /** True while this service is alive in this process; the settings checklist reads it. */
+    public static volatile boolean running;
     ExecutorService ex = Executors.newSingleThreadExecutor();
     volatile Bitmap next;
     boolean registered;
@@ -53,6 +55,7 @@ public class UnlockService extends Service {
     public static void stop(Context c) { c.stopService(new Intent(c, UnlockService.class)); }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        running = true;
         Notifier.channels(this);
         Notification n = quietNotif();
         if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -106,10 +109,18 @@ public class UnlockService extends Service {
         });
     }
 
+    /** Swiping the app away must not switch the wallpaper changes or the unlock remembrance off. */
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        if (Prefs.needService(this)) ReviveReceiver.rearm(this, 1500);
+    }
+
     @Override public void onDestroy() {
+        running = false;
         rh.removeCallbacks(repeat);
         if (registered) { try { unregisterReceiver(rec); } catch (Exception ignored) { } registered = false; }
         ex.shutdownNow();
+        if (Prefs.needService(this)) ReviveReceiver.rearm(this, 3000);
         super.onDestroy();
     }
 

@@ -90,6 +90,10 @@ public class PrayerPage {
         exactView = a.text("", 12, a.SUB, false); exactView.setPadding(0, a.dp(10), 0, 0); ac.addView(exactView);
         updateExact();
         exactView.setOnClickListener(v -> askExact());
+        Button keep = a.button("خلّي التنبيه شغّال بعد سحب التطبيق", false);
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, a.dp(46)); kl.topMargin = a.dp(10);
+        ac.addView(keep, kl);
+        keep.setOnClickListener(v -> a.showTab(0));
         root.addView(ac);
 
         root.addView(a.section("الأصوات"));
@@ -106,6 +110,17 @@ public class PrayerPage {
         });
         TextView sn = a.text("٧ أصوات أذان وتنبيه هادي. لو غيّرت الصوت، الجديد بيشتغل من التنبيه الجاي.", 12, a.SUB, false);
         sn.setLineSpacing(0, 1.25f); sn.setPadding(0, a.dp(10), 0, 0); sc.addView(sn);
+
+        final TextView ts = a.text("جرّبه بنفسك: بيتظبط كتنبيه حقيقي بعد دقيقة، اقفل التطبيق واسحبه من قائمة التطبيقات المفتوحة واستنى.", 12, a.SUB, false);
+        ts.setLineSpacing(0, 1.25f); ts.setPadding(0, a.dp(6), 0, a.dp(8)); sc.addView(ts);
+        Button test = a.button("اختبر الأذان بعد دقيقة", false);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, a.dp(48)); tl.topMargin = a.dp(2);
+        sc.addView(test, tl);
+        test.setOnClickListener(v -> {
+            PrayerManager.testIn(a, 60);
+            ts.setText("اتظبط على " + PrayerManager.fmt(System.currentTimeMillis() + 60_000) + ". اقفل التطبيق واسحبه من المفتوحة دلوقتي، هيشتغل لوحده.");
+            Toast.makeText(a, "التجربة بعد دقيقة", Toast.LENGTH_SHORT).show();
+        });
         root.addView(sc);
 
         // location

@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 0)); }
 
     @Override protected void onResume() {
-        super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus(); buildVoiceCheck();
+        super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus(); buildVoiceCheck(); buildKeepCheck();
         if (prayerPage != null) prayerPage.onResume();
         tick = () -> { updateBanner(); hnd.postDelayed(tick, 1000); };
         hnd.post(tick);
@@ -365,12 +365,13 @@ public class MainActivity extends Activity {
         root.addView(section("خلّي التطبيق شغّال"));
         LinearLayout bc = card();
         batteryStatus = text("", 14, TXT, true); bc.addView(batteryStatus);
-        TextView bw = text("الموبايل ساعات بيقفل التطبيقات لتوفير البطارية. اسمح للتطبيق عشان الخلفية والتنبيهات تفضل شغّالة.", 12, SUB, false);
-        bw.setPadding(0, dp(6), 0, dp(10)); bc.addView(bw);
-        Button b1 = button("اسمح للتطبيق يشتغل في الخلفية", false); b1.setOnClickListener(v -> requestExemption()); bc.addView(b1);
-        TextView hb = text(brandHint(), 12, TXT, false); hb.setPadding(0, dp(10), 0, dp(6)); bc.addView(hb);
-        Button b2 = button("افتح إعدادات التطبيق", false); b2.setOnClickListener(v -> openBrandSettings()); bc.addView(b2);
+        TextView bw = text("عشان الأذان والتذكرة يفضلوا شغّالين بعد ما تسحب التطبيق من قائمة التطبيقات المفتوحة، الحاجات اللي تحت لازم تكون متظبطة. مرة واحدة بس.", 12, SUB, false);
+        bw.setPadding(0, dp(6), 0, dp(8)); bw.setLineSpacing(0, 1.3f); bc.addView(bw);
+        keepCheck = new LinearLayout(this); keepCheck.setOrientation(LinearLayout.VERTICAL); bc.addView(keepCheck);
+        TextView hb = text(brandHint(), 12, TXT, false); hb.setPadding(0, dp(12), 0, dp(6)); hb.setLineSpacing(0, 1.3f); bc.addView(hb);
+        Button b2 = button("افتح إعدادات التطبيق", false); b2.setOnClickListener(v -> openAppDetails()); bc.addView(b2);
         root.addView(bc);
+        buildKeepCheck();
 
         Button now = button("طبّق الآن", true); now.setTextSize(16);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)); bl.topMargin = dp(22);
@@ -693,7 +694,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 17.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 18.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
@@ -884,6 +885,119 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5);
     }
 
+    // ---------------------------------------------------------------- keep it running
+
+    LinearLayout keepCheck;
+
+    /** The one-time checklist for background reliability, with a one-tap button per line. */
+    void buildKeepCheck() {
+        if (keepCheck == null) return;
+        keepCheck.removeAllViews();
+        keepCheck.addView(text("لازم يكون:", 13, TXT, true));
+        checkRowIn(keepCheck, "الإشعارات مسموحة", notifOk(), "اسمح", () -> {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+            else openAppDetails();
+        });
+        checkRowIn(keepCheck, "تنبيه الصلاة في وقته بالظبط", PrayerManager.canExact(this), "اسمح", this::askExactAlarm);
+        checkRowIn(keepCheck, "البطارية: بدون قيود", ignoring(), "اسمح", this::requestExemption);
+        if (Prefs.needService(this)) {
+            boolean alive = UnlockService.running;
+            checkRowIn(keepCheck, alive ? "الخدمة شغّالة" : "الخدمة واقفة", alive, "شغّلها", () -> UnlockService.start(this));
+        }
+        infoRow(keepCheck, "التشغيل التلقائي", "التطبيق مش هيشتغل لوحده بعد إعادة التشغيل لو ده مقفول.", "افتح", this::openAutostart);
+        infoRow(keepCheck, "النشاط في الخلفية", "عشان الموبايل ما يقفلش التطبيق وهو شغّال.", "افتح", this::openBatteryActivity);
+    }
+
+    void checkRowIn(LinearLayout parent, String label, boolean ok, String btn, Runnable act) {
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(4), 0, dp(4));
+        r.addView(text((ok ? "✓  " : "⚠  ") + label, 13, ok ? SUB : 0xFFC77A1E, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!ok && act != null) {
+            Button b = button(btn, true); b.setTextSize(12); b.setMinHeight(dp(36)); b.setOnClickListener(v -> act.run());
+            r.addView(b, new LinearLayout.LayoutParams(-2, dp(38)));
+        }
+        parent.addView(r);
+    }
+
+    /** A line we cannot check from inside the app: it only offers the way in. */
+    void infoRow(LinearLayout parent, String label, String desc, String btn, Runnable act) {
+        LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(0, dp(10), 0, dp(2));
+        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(text("•  " + label, 13, TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        Button b = button(btn, false); b.setTextSize(12); b.setMinHeight(dp(36)); b.setOnClickListener(v -> act.run());
+        top.addView(b, new LinearLayout.LayoutParams(-2, dp(38)));
+        r.addView(top);
+        TextView d = text(desc, 11, SUB, false); d.setLineSpacing(0, 1.25f); r.addView(d);
+        parent.addView(r);
+    }
+
+    void askExactAlarm() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()))); return; }
+            catch (Exception ignored) { }
+        }
+        openAppDetails();
+    }
+
+    boolean tryComponents(String[][] list) {
+        for (String[] p : list) {
+            try {
+                Intent i = new Intent().setComponent(new ComponentName(p[0], p[1]));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        return false;
+    }
+
+    /** Best effort: the autostart screen of the phone maker. Falls back to the app info page. */
+    void openAutostart() {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
+        String[][] oplus = {
+            {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.oplus.safecenter", "com.oplus.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+        };
+        String[][] xiaomi = {{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
+        String[][] vivo = {
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+        };
+        String[][] huawei = {
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+        };
+        String[][] samsung = {{"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
+        String[][] list;
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus") || m.contains("oplus")) list = oplus;
+        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) list = xiaomi;
+        else if (m.contains("vivo") || m.contains("iqoo")) list = vivo;
+        else if (m.contains("huawei") || m.contains("honor")) list = huawei;
+        else if (m.contains("samsung")) list = samsung;
+        else list = new String[0][];
+        if (!tryComponents(list)) openAppDetails();
+    }
+
+    /** Best effort: the battery / background-activity screen for this app. Falls back to app info. */
+    void openBatteryActivity() {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
+        String[][] oplus = {
+            {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"},
+            {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"},
+            {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerConsumptionActivity"},
+        };
+        String[][] xiaomi = {{"com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"}};
+        String[][] other = {{"com.android.settings", "com.android.settings.Settings$AppBatteryUsageActivity"}};
+        String[][] list;
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus") || m.contains("oplus")) list = oplus;
+        else if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) list = xiaomi;
+        else list = other;
+        if (tryComponents(list)) return;
+        openAppDetails();
+    }
+
     // ---------------------------------------------------------------- battery
 
     boolean ignoring() { return ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()); }
@@ -900,7 +1014,8 @@ public class MainActivity extends Activity {
         if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco"))
             return "شاومي: فعّل «التشغيل التلقائي» للتطبيق، وبعدها من «توفير البطارية» اختار للتطبيق «بدون قيود».";
         if (m.contains("samsung")) return "سامسونج: الإعدادات > البطارية > حدود استخدام الخلفية > «التطبيقات التي لا تنام أبداً» وضيف التطبيق.";
-        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) return "أوبو/ريلمي/ون بلس: فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» للتطبيق.";
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus") || m.contains("oplus"))
+            return "أوبو وريلمي: من «إعدادات التطبيق» ادخل «استهلاك الطاقة» واختار «اسمح بالنشاط في الخلفية»، وبعدها من «إدارة التشغيل التلقائي» فعّل التطبيق. ده اللي بيخلي الأذان يشتغل والتطبيق مسحوب من المفتوحة.";
         if (m.contains("vivo") || m.contains("iqoo")) return "فيفو: فعّل «التشغيل التلقائي» و«استهلاك عالي للطاقة في الخلفية» للتطبيق.";
         if (m.contains("huawei") || m.contains("honor")) return "هواوي/هونر: إدارة التشغيل > التطبيق > إدارة يدوية، وفعّل التشغيل التلقائي والخلفية.";
         return "لو الخلفية بتتوقف: من إعدادات الموبايل خلّي بطارية التطبيق «بدون قيود» وفعّل التشغيل التلقائي لو موجود.";
@@ -919,16 +1034,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    void openBrandSettings() {
-        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
-        try {
-            if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) {
-                startActivity(new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")));
-                return;
-            }
-        } catch (Exception ignored) { }
-        openAppDetails();
-    }
+    void openBrandSettings() { openAutostart(); }
 
     void openAppDetails() {
         try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
