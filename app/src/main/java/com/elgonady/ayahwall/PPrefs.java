@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 public class PPrefs {
-    public static final String[] SOUNDS = {"أذان ١ (قصير)", "أذان ٢", "تنبيه هادئ قصير", "صوت الإشعار الافتراضي", "أذان ٣ (عاصم جاويد)", "أذان ٤ (عاصم جاويد، الثاني)", "أذان ٥ (محمد بابر)", "أذان ٦ (مسجد KLCC)", "أذان ٧ (مسجد النبي، ejaz215)", "ملف صوت من عندي"};
+    public static final String[] SOUNDS = {"أذان ١ (قصير)", "أذان ٢", "تنبيه هادئ قصير", "صوت الإشعار الافتراضي", "أذان ٣", "أذان ٤", "أذان ٥", "أذان ٦", "أذان ٧ (المسجد النبوي)", "ملف صوت من عندي"};
     public static final String[] SOUND_KEYS = {"adhan1", "adhan2", "soft_alert", "", "adhan3", "adhan4", "adhan5", "adhan6", "adhan7", "custom"};
     public static final int CUSTOM = 9;
     public static final String[] ASR = {"الجمهور (ظل مثل الشيء)", "الحنفي (ظل مثلين)"};
@@ -55,7 +55,7 @@ public class PPrefs {
     }
     public static String locationName(Context c) {
         int city = city(c);
-        if (city < 0 && hasGps(c)) return "موقعي (GPS)";
+        if (city < 0 && hasGps(c)) return "موقعي";
         return Cities.NAMES[city < 0 ? 0 : city];
     }
 }

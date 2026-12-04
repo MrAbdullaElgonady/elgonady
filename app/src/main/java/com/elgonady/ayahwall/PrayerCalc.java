@@ -5,7 +5,7 @@ import java.util.TimeZone;
 
 /** Own implementation of the standard solar-position prayer time algorithm (same approach and method angles as PrayTimes.org). */
 public class PrayerCalc {
-    public static final String[] METHODS = {"الهيئة المصرية العامة للمساحة", "رابطة العالم الإسلامي", "أم القرى (مكة)", "جامعة العلوم الإسلامية بكراتشي", "أمريكا الشمالية (ISNA)", "الكويت", "قطر"};
+    public static final String[] METHODS = {"الهيئة المصرية العامة للمساحة", "رابطة العالم الإسلامي", "أم القرى (مكة)", "جامعة العلوم الإسلامية بكراتشي", "أمريكا الشمالية", "الكويت", "قطر"};
     // fajr angle, isha angle (or minutes after maghrib if isMin)
     static final double[] FAJR = {19.5, 18, 18.5, 18, 15, 18, 18};
     static final double[] ISHA = {17.5, 17, 90, 18, 15, 17.5, 90};

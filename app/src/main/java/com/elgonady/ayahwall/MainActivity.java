@@ -336,7 +336,7 @@ public class MainActivity extends Activity {
         unlockEvRow = new LinearLayout(this); unlockEvRow.setPadding(0, dp(10), 0, 0); uc.addView(unlockEvRow);
         TextView gl = text("أقل فاصل بين تغييرين", 12, SUB, false); gl.setPadding(0, dp(10), 0, dp(6)); uc.addView(gl);
         unlockGapRow = new LinearLayout(this); uc.addView(unlockGapRow);
-        TextView un = text("بيشتغل بخدمة دايمة بإشعار صغير. بيستهلك بطارية أكتر شوية: كل تغيير بيجهّز الصورة اللي بعدها في الخلفية عشان القفل يتغير بسرعة. كل ما كبّرت الفاصل البطارية بتوفر أكتر. بعد إعادة التشغيل بيرجع لوحده.", 12, SUB, false);
+        TextView un = text("بيشتغل بهدوء مع إشعار صغير. بيستهلك بطارية أكتر شوية، وكل ما كبّرت الفاصل بين التغييرين بتوفر أكتر. بيرجع يشتغل لوحده بعد إعادة تشغيل الموبايل.", 12, SUB, false);
         un.setPadding(0, dp(10), 0, 0); uc.addView(un);
         usw.setOnCheckedChangeListener((b, on) -> {
             Prefs.setUnlockOn(this, on);
@@ -344,14 +344,14 @@ public class MainActivity extends Activity {
         });
         root.addView(uc);
 
-        root.addView(section("حماية من إيقاف التطبيق"));
+        root.addView(section("خلّي التطبيق شغّال"));
         LinearLayout bc = card();
         batteryStatus = text("", 14, TXT, true); bc.addView(batteryStatus);
-        TextView bw = text("الموبايل ساعات بيقفل التطبيقات في الخلفية فالخلفية بتفضل ثابتة. استثناء البطارية بيخلّي التغيير يشتغل.", 12, SUB, false);
+        TextView bw = text("الموبايل ساعات بيقفل التطبيقات لتوفير البطارية. اسمح للتطبيق عشان الخلفية والتنبيهات تفضل شغّالة.", 12, SUB, false);
         bw.setPadding(0, dp(6), 0, dp(10)); bc.addView(bw);
-        Button b1 = button("استثناء من توفير البطارية", false); b1.setOnClickListener(v -> requestExemption()); bc.addView(b1);
+        Button b1 = button("اسمح للتطبيق يشتغل في الخلفية", false); b1.setOnClickListener(v -> requestExemption()); bc.addView(b1);
         TextView hb = text(brandHint(), 12, TXT, false); hb.setPadding(0, dp(10), 0, dp(6)); bc.addView(hb);
-        Button b2 = button("افتح إعدادات التطبيق / التشغيل التلقائي", false); b2.setOnClickListener(v -> openBrandSettings()); bc.addView(b2);
+        Button b2 = button("افتح إعدادات التطبيق", false); b2.setOnClickListener(v -> openBrandSettings()); bc.addView(b2);
         root.addView(bc);
 
         Button now = button("طبّق الآن", true); now.setTextSize(16);
@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
         root.addView(now, bl);
         now.setOnClickListener(v -> applyNow(curContent));
 
-        TextView note = text("نص الآيات: الرسم العثماني من مشروع Tanzil عبر api.alquran.cloud (راجعته مع api.quran.com). التفسير: التفسير الميسر، مجمع الملك فهد. الأذكار: حصن المسلم عبر مشروع rn0x/Adhkar-json. الخطوط: Noto Naskh Arabic وAmiri وAref Ruqaa وReem Kufi (رخصة OFL).", 11, SUB, false);
+        TextView note = text("نص القرآن الكريم برسم المصحف العثماني، والتفسير الميسر من مجمع الملك فهد، والأذكار من حصن المسلم. التفاصيل في تبويب «عن».", 11, SUB, false);
         note.setPadding(0, dp(18), 0, 0); root.addView(note);
 
         buildThemes(); buildSources(); buildFonts(); buildTargets(); buildIntervals(); buildUnlock();
@@ -543,6 +543,17 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 13 && res == RESULT_OK && data != null && data.getData() != null) {
+            final Uri au = data.getData();
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(au); FileOutputStream out = new FileOutputStream(Speaker.customFile(this))) {
+                    byte[] buf = new byte[16384]; int n; long tot = 0;
+                    while ((n = in.read(buf)) > 0 && tot < 10_000_000) { out.write(buf, 0, n); tot += n; }
+                    runOnUiThread(() -> Toast.makeText(this, "تمام، هيتسمع تسجيلك مع كل فتح", Toast.LENGTH_LONG).show());
+                } catch (Exception e) { runOnUiThread(() -> Toast.makeText(this, "تعذّر حفظ الملف", Toast.LENGTH_LONG).show()); }
+            }).start();
+            return;
+        }
         if (req == 12 && res == RESULT_OK && data != null && data.getData() != null) {
             final Uri au = data.getData();
             new Thread(() -> {
@@ -605,7 +616,7 @@ public class MainActivity extends Activity {
         LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(0, dp(12), 0, 0);
         for (Ayat.A a : Ayat.byCategory(this, browseCat)) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); list.addView(ayahCard(a, false), lp); }
         root.addView(list);
-        TextView src = text("النص: Tanzil (الرسم العثماني) عبر api.alquran.cloud. التفسير: التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف. الآيات اخترتها بمواضيعها كاختيار عام، والنص نفسه مطابق للمصدر.", 11, SUB, false);
+        TextView src = text("نص القرآن الكريم برسم المصحف العثماني، والتفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف. الآيات متقسّمة حسب المواضيع.", 11, SUB, false);
         src.setPadding(0, dp(14), 0, 0); root.addView(src);
         return sv;
     }
@@ -649,13 +660,13 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         ScrollView sv = scroll(root);
         root.addView(text("أذكار الصباح والمساء", 30, TXT, true));
-        TextView sub = text("نصوص حصن المسلم، من مشروع rn0x/Adhkar-json", 13, SUB, false); sub.setPadding(0, dp(4), 0, dp(14)); root.addView(sub);
+        TextView sub = text("من حصن المسلم", 13, SUB, false); sub.setPadding(0, dp(4), 0, dp(14)); root.addView(sub);
 
         LinearLayout nc = card();
         nc.addView(text("تذكير بالإشعارات", 15, TXT, true));
         nc.addView(reminderRow("أذكار الصباح", true));
         nc.addView(reminderRow("أذكار المساء", false));
-        TextView nn = text("الإشعار بيظهر قريب من الوقت (ممكن يتأخر دقايق بحسب نظام الموبايل) وفيه ذكر قصير. اضغط عليه يفتح القائمة كاملة.", 12, SUB, false); nn.setPadding(0, dp(8), 0, 0);
+        TextView nn = text("الإشعار بيظهر قريب من الوقت وفيه ذكر قصير. اضغط عليه يفتح القائمة كاملة.", 12, SUB, false); nn.setPadding(0, dp(8), 0, 0);
         nc.addView(nn); root.addView(nc);
 
         buildRemember(root);
@@ -710,14 +721,14 @@ public class MainActivity extends Activity {
     void updateBattery() {
         if (batteryStatus == null) return;
         boolean ok = ignoring();
-        batteryStatus.setText(ok ? "✓ التطبيق مستثنى من توفير البطارية" : "⚠ التطبيق متقيّد بتوفير البطارية");
+        batteryStatus.setText(ok ? "✓ التطبيق مسموح له يشتغل في الخلفية" : "⚠ الموبايل ممكن يقفل التطبيق في الخلفية");
         batteryStatus.setTextColor(ok ? 0xFF4F8F3B : 0xFFC77A1E);
     }
 
     String brandHint() {
         String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
         if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco"))
-            return "شاومي: فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وبعدها من «توفير البطارية» اختار للتطبيق «بدون قيود».";
+            return "شاومي: فعّل «التشغيل التلقائي» للتطبيق، وبعدها من «توفير البطارية» اختار للتطبيق «بدون قيود».";
         if (m.contains("samsung")) return "سامسونج: الإعدادات > البطارية > حدود استخدام الخلفية > «التطبيقات التي لا تنام أبداً» وضيف التطبيق.";
         if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) return "أوبو/ريلمي/ون بلس: فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» للتطبيق.";
         if (m.contains("vivo") || m.contains("iqoo")) return "فيفو: فعّل «التشغيل التلقائي» و«استهلاك عالي للطاقة في الخلفية» للتطبيق.";
@@ -727,7 +738,7 @@ public class MainActivity extends Activity {
 
     void explainBattery() {
         new AlertDialog.Builder(this).setTitle("عشان الخلفية تتغير فعلاً")
-            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق بالاستثناء من توفير البطارية.\n\n" + brandHint())
+            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق بالاسمح للتطبيق يشتغل في الخلفية.\n\n" + brandHint())
             .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption()).setNegativeButton("بعدين", null).show();
     }
 
@@ -790,11 +801,11 @@ public class MainActivity extends Activity {
         permRow("🔔", "الإشعارات", "للأذكار وتنبيهات الصلاة", notifOk(), () -> {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
         });
-        permRow("⏰", "المنبهات الدقيقة", "عشان تنبيه الصلاة يجي في الدقيقة بالظبط", PrayerManager.canExact(this), () -> {
+        permRow("⏰", "تنبيه الصلاة في وقته", "عشان تنبيه الصلاة يجي في وقته بالظبط", PrayerManager.canExact(this), () -> {
             if (Build.VERSION.SDK_INT >= 31) try { startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { openAppDetails(); }
         });
         permRow("📍", "الموقع", "لحساب مواقيت الصلاة والقبلة (أو اختار مدينة يدوي)", locOk(), () -> requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 8));
-        permRow("🔋", "توفير البطارية", "عشان الخلفية والتنبيهات ما تتوقفش", ignoring(), this::explainBattery);
+        permRow("🔋", "العمل في الخلفية", "عشان التنبيهات والتغيير التلقائي ما يقفوش", ignoring(), this::explainBattery);
     }
 
     void permRow(String icon, String title, String desc, boolean ok, Runnable act) {
@@ -831,18 +842,38 @@ public class MainActivity extends Activity {
             });
             c.addView(s);
         }
-        final Switch sp = new Switch(this); sp.setText("انطق الذكر بصوت هادي"); sp.setTextColor(TXT); sp.setTextSize(14); sp.setTypeface(Fonts.get(this, 0));
-        sp.setPadding(dp(14), dp(10), 0, dp(2)); sp.setChecked(Prefs.rSpeak(this)); sp.setOnCheckedChangeListener((b, v) -> Prefs.setRSpeak(this, v)); c.addView(sp);
-        TextView spd = text("بيتنطق بصوت الموبايل العربي (محتاج بيانات صوت متسطّبة). مبيتنطقش لو الموبايل صامت أو No Disturb أو فيه مكالمة أو ميديا شغّالة، وفاصل دقيقة بين كل نطق.", 12, SUB, false); spd.setPadding(dp(14), 0, 0, dp(6)); c.addView(spd);
-        Button sb = button("جرّب الصوت / سطّب الصوت العربي", false);
+        c.addView(pickRow("صوت الفتح", Prefs.R_VOICES, Prefs.rVoice(this), i -> { Prefs.setRVoice(this, i); pageAdhkar = null; }));
+        TextView spd = text("تسجيل قصير بيتسمع مع كل فتح. مبيشتغلش لو الموبايل صامت أو في مكالمة. الكارت بيظهر لوحده بآية أو ذكر.", 12, SUB, false); spd.setPadding(0, dp(6), 0, dp(6)); c.addView(spd);
+        Button sb = button("اسمع الصوت دلوقتي", false);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(44)); sl.topMargin = dp(4); c.addView(sb, sl);
-        sb.setOnClickListener(v -> Speaker.test(this, m -> runOnUiThread(() -> { if (!m.isEmpty()) { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); Speaker.openInstall(this); } })));
+        sb.setOnClickListener(v -> Speaker.test(this, m -> {
+            if (m.isEmpty()) return;
+            new AlertDialog.Builder(this).setTitle("الصوت").setMessage(m)
+                .setPositiveButton(Speaker.voiceMissing(this) ? "نزّل الصوت العربي" : "تمام", (dd0, ww0) -> { if (Speaker.voiceMissing(this)) Speaker.openInstall(this); })
+                .setNegativeButton("إلغاء", null).show();
+        }));
+        Button sc = button("اختار تسجيل من عندي", false);
+        LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(-1, dp(44)); scl.topMargin = dp(6); c.addView(sc, scl);
+        sc.setOnClickListener(v -> { Intent pi = new Intent(Intent.ACTION_GET_CONTENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(Intent.createChooser(pi, "اختار تسجيل"), 13); } catch (Exception e) { Toast.makeText(this, "مفيش تطبيق ملفات متاح", Toast.LENGTH_SHORT).show(); } });
+        if (Speaker.customFile(this).exists()) {
+            Button sr = button("استخدم التسجيلات الأصلية", false);
+            LinearLayout.LayoutParams srl = new LinearLayout.LayoutParams(-1, dp(44)); srl.topMargin = dp(6); c.addView(sr, srl);
+            sr.setOnClickListener(v -> { Speaker.removeCustom(this); Toast.makeText(this, "رجعنا للتسجيلات الأصلية", Toast.LENGTH_SHORT).show(); sr.setVisibility(View.GONE); });
+        }
+        if (!Speaker.lastSkip(this).isEmpty()) { TextView sk = text("آخر مرة الصوت مشتغلش لأن " + Speaker.lastSkip(this), 12, SUB, false); sk.setPadding(0, dp(6), 0, 0); c.addView(sk); }
+        if (Speaker.voiceMissing(this) && !Speaker.promptedOnce(this)) {
+            Speaker.setPrompted(this);
+            new AlertDialog.Builder(this).setTitle("الصوت العربي")
+                .setMessage("عشان الذكر يتقرا بصوت، الموبايل محتاج صوت عربي. تحب تنزّله دلوقتي؟")
+                .setPositiveButton("نزّل الصوت", (dd1, ww1) -> Speaker.openInstall(this)).setNegativeButton("بعدين", null).show();
+        }
         c.addView(pickRow("كل قد إيه", Prefs.R_GAPS, Prefs.rGap(this), i -> Prefs.setRGap(this, i)));
         c.addView(pickRow("تكرار وانت شغّال على الموبايل", Prefs.R_REPS, Prefs.rRepeat(this), i -> { Prefs.setRRepeat(this, i); if (Prefs.rOn(this)) UnlockService.start(this); }));
         c.addView(pickRow("مدة الظهور", Prefs.R_SECS_L, Prefs.rSecs(this), i -> Prefs.setRSecs(this, i)));
         overlayStatus = text("", 12, SUB, false); overlayStatus.setPadding(0, dp(12), 0, 0); overlayStatus.setLineSpacing(0, 1.25f);
         c.addView(overlayStatus); updateOverlayStatus();
-        Button test = button("جرّب دلوقتي", false);
+        Button test = button("اعرض كارت دلوقتي", false);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, dp(46)); tl.topMargin = dp(10);
         c.addView(test, tl);
         test.setOnClickListener(v -> { Remembrance.Item it = Remembrance.pick(this); if (it != null && !Remembrance.showOverlay(this, it)) { askNotif(); Remembrance.notifyQuiet(this, it); } });
@@ -855,7 +886,7 @@ public class MainActivity extends Activity {
             updateOverlayStatus();
         });
         root.addView(c);
-        TextView src = text("المصادر: الأحاديث من الأربعين النووية (رقم الحديث مذكور)، والأذكار والصلاة على النبي من حصن المسلم، والآيات من المصحف (تنزيل).", 11, SUB, false);
+        TextView src = text("المصادر: الأحاديث من الأربعين النووية (رقم الحديث مذكور)، والأذكار والصلاة على النبي من حصن المسلم، والآيات من المصحف الشريف.", 11, SUB, false);
         src.setPadding(dp(4), dp(8), dp(4), 0); src.setLineSpacing(0, 1.25f); root.addView(src);
     }
 

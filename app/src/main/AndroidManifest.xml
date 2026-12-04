@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
-    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent><package android:name="com.google.android.tts" /></queries>
     <application android:label="نور الجنيدي" android:icon="@mipmap/ic_launcher" android:supportsRtl="true" android:theme="@style/AppTheme">
         <provider android:name="androidx.core.content.FileProvider" android:authorities="com.elgonady.ayahwall.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">

@@ -38,3 +38,8 @@ Teacher intro uses only facts from the platform's public/llms.txt (owner and sup
 
 ## Widgets (v7)
 Three home-screen widget sizes (small, medium, large). Content from the same cited sources as the app. Theme and content type are chosen per widget.
+
+## Unlock voice (v8)
+- res/raw/sal_1.ogg: "الصلاة الإبراهيمية.mp3" by أحمد ناجي (User:أحمد ناجي), Wikimedia Commons, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:الصلاة_الإبراهيمية.mp3 . Re-encoded to mono Ogg Vorbis. Not verified whether it is a human or synthetic voice.
+- Naming for more clips: res/raw/sal_N.ogg (salawat) and res/raw/bas_N.ogg (basmala), N = 1..30, picked at random.
+- Fallback when no clip exists: the phone's own text-to-speech.

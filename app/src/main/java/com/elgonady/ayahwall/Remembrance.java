@@ -46,6 +46,17 @@ public class Remembrance {
         } catch (Exception ignored) { }
     }
 
+    /** Floating card: an ayah, dhikr, hadith or basmala. Salawat text only if nothing else is switched on. Never empty. */
+    public static Item pickCard(Context c) {
+        load(c);
+        int mask = Prefs.rTypes(c);
+        List<Integer> on = new ArrayList<>();
+        for (int i = 1; i < TYPES.length; i++) if ((mask & (1 << i)) != 0) on.add(i);
+        if (on.isEmpty()) on.add(0);
+        Item it = pickType(c, on.get(RND.nextInt(on.size())));
+        return it != null ? it : pickType(c, 4);
+    }
+
     public static Item pick(Context c) {
         load(c);
         int mask = Prefs.rTypes(c);
@@ -83,11 +94,12 @@ public class Remembrance {
         long gap = Prefs.R_GAP_MIN[Prefs.rGap(c)] * 60_000L;
         long now = System.currentTimeMillis();
         if (!force && gap > 0 && now - Prefs.rLast(c) < gap) return;
-        final Item it = pick(c);
-        if (it == null) return;
+        Item it0 = pickCard(c);
+        if (it0 == null) it0 = pickType(c, 4);
+        final Item it = it0;
         Prefs.setRLast(c, now);
         H.post(() -> { if (!showOverlay(c, it)) notifyQuiet(c, it); });
-        String say = it.text; if (it.title != null && it.title.contains("آية")) say = it.text; Speaker.speak(c, say);
+        Speaker.speak(c); // the voice is always the salawat clip, separate from the card text
     }
 
     public static boolean canOverlay(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }

@@ -104,7 +104,7 @@ public class PrayerPage {
             try { a.startActivityForResult(Intent.createChooser(i, "اختار ملف الأذان"), 12); }
             catch (Exception e) { Toast.makeText(a, "مفيش تطبيق ملفات متاح", Toast.LENGTH_SHORT).show(); }
         });
-        TextView sn = a.text("٧ تسجيلات أذان بتراخيص حرة (CC0 وCC BY) مذكورة مصادرها في NOTICE.md، وتنبيه هادئ مولّد داخل المشروع. لو غيّرت الصوت وكان الإشعار اتعمل قبل كده، الصوت الجديد بيشتغل من الإشعار الجاي.", 12, a.SUB, false);
+        TextView sn = a.text("٧ أصوات أذان وتنبيه هادي. لو غيّرت الصوت، الجديد بيشتغل من التنبيه الجاي.", 12, a.SUB, false);
         sn.setLineSpacing(0, 1.25f); sn.setPadding(0, a.dp(10), 0, 0); sc.addView(sn);
         root.addView(sc);
 
@@ -113,12 +113,12 @@ public class PrayerPage {
         LinearLayout lc = a.card();
         locView = a.text(PPrefs.locationName(a), 15, a.TXT, true); lc.addView(locView);
         LinearLayout lr = new LinearLayout(a); lr.setPadding(0, a.dp(10), 0, 0);
-        Button gps = a.button("استخدم GPS", PPrefs.city(a) < 0);
+        Button gps = a.button("استخدم موقعي", PPrefs.city(a) < 0);
         Button man = a.button("اختار مدينة", PPrefs.city(a) >= 0);
         LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, a.dp(46), 1f); l1.setMarginEnd(a.dp(8));
         lr.addView(gps, l1); lr.addView(man, new LinearLayout.LayoutParams(0, a.dp(46), 1f));
         lc.addView(lr);
-        TextView ln = a.text("مع GPS التطبيق بيحدّث موقعه لما تفتحه وكل ما يجي وقت صلاة (من آخر موقع معروف للموبايل). الأوقات بتفترض نفس منطقة الموبايل الزمنية.", 12, a.SUB, false);
+        TextView ln = a.text("التطبيق بيحدّث موقعك لما تفتحه، والمواقيت بتتحسب على موبايلك.", 12, a.SUB, false);
         ln.setPadding(0, a.dp(8), 0, 0); lc.addView(ln);
         root.addView(lc);
         gps.setOnClickListener(v -> { PPrefs.setCity(a, -1); requestFix(); });
@@ -134,7 +134,7 @@ public class PrayerPage {
         mb.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("طريقة الحساب").setItems(PrayerCalc.METHODS, (d, i) -> { PPrefs.setMethod(a, i); changed(); }).show());
         LinearLayout ar = new LinearLayout(a); ar.setPadding(0, a.dp(10), 0, 0); mc.addView(ar);
         a.chips(ar, PPrefs.ASR, PPrefs.asr(a), i -> { PPrefs.setAsr(a, i); changed(); });
-        TextView mn = a.text("الافتراضي: الهيئة المصرية (الفجر 19.5° والعشاء 17.5°). الزوايا حسب PrayTimes.org.", 12, a.SUB, false);
+        TextView mn = a.text("الافتراضي: الهيئة المصرية العامة للمساحة.", 12, a.SUB, false);
         mn.setPadding(0, a.dp(8), 0, 0); mc.addView(mn);
         root.addView(mc);
 
@@ -223,7 +223,7 @@ public class PrayerPage {
     void updateExact() {
         if (exactView == null) return;
         boolean ok = PrayerManager.canExact(a);
-        exactView.setText(ok ? "✓ التنبيهات بتيجي في الدقيقة بالظبط" : "⚠ اضغط هنا واسمح بـ«المنبهات والتذكيرات» عشان التنبيه يجي في الدقيقة بالظبط");
+        exactView.setText(ok ? "✓ التنبيهات بتيجي في وقتها بالظبط" : "⚠ اضغط هنا واسمح بالتنبيهات في وقتها عشان الأذان يجي بالظبط");
         exactView.setTextColor(ok ? 0xFF2F8F5B : 0xFFC77A1E);
     }
 
@@ -266,7 +266,7 @@ public class PrayerPage {
                 }, a.getMainLooper());
             }
             if (best == null && lm.getProviders(true).isEmpty()) {
-                Toast.makeText(a, "فعّل الموقع (GPS) من إعدادات الموبايل أو اختار مدينة", Toast.LENGTH_LONG).show();
+                Toast.makeText(a, "فعّل الموقع من إعدادات الموبايل أو اختار مدينة", Toast.LENGTH_LONG).show();
                 PPrefs.setCity(a, 0); rebuild();
             }
         } catch (Exception e) { Toast.makeText(a, "تعذّر تحديد الموقع، اختار مدينة", Toast.LENGTH_LONG).show(); }

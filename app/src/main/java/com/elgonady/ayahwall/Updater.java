@@ -121,7 +121,7 @@ public class Updater {
                 }
                 if (total > 0 && got < total) throw new Exception("short");
                 H.post(() -> cb.on(100, out, null));
-            } catch (Exception e) { out.delete(); H.post(() -> cb.on(0, null, "التنزيل وقف. جرّب تاني بعد شوية")); }
+            } catch (Exception e) { out.delete(); H.post(() -> cb.on(0, null, "التنزيل وقف. حاول تاني بعد شوية")); }
         }).start();
     }
 

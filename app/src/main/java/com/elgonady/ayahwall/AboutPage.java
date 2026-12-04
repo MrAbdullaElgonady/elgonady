@@ -33,7 +33,7 @@ public class AboutPage {
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        p.addView(a.text("نور الجنيدي  •  الإصدار 7.0", 16, a.TXT, true));
+        p.addView(a.text("نور الجنيدي  •  الإصدار 8.0", 16, a.TXT, true));
         String[] feats = {
             "خلفية وشاشة قفل بآيات من القرآن كله (٦٢٣٦ آية) بتتغيّر هادي.",
             "ودجات للشاشة الرئيسية بأحجام مختلفة وألوان، وبتتبدّل لوحدها بهدوء.",
@@ -45,21 +45,30 @@ public class AboutPage {
         p.addView(ck);
         ck.setOnClickListener(v -> { ck.setText("بيدوّر..."); Updater.check(a, true, (info, err) -> {
             if (info != null) { a.showUpdate(info); ck.setText("فيه تحديث جديد في أول تبويب الخلفية"); }
-            else ck.setText(err != null ? err + ". جرّب تاني" : "أنت على آخر إصدار ✓"); }); });
+            else ck.setText(err != null ? err + ". حاول تاني" : "أنت على آخر إصدار ✓"); }); });
         root.addView(p);
 
         // ---- policies
         root.addView(a.section("السياسات والشروط"));
         LinearLayout pol = a.card();
         String md = readAsset("privacy.md");
+        LinearLayout curBox = pol; boolean lic = false;
         for (String line : md.split("\n")) {
             line = line.trim();
             if (line.isEmpty() || line.startsWith("# ")) continue;
             if (line.startsWith("## ")) {
-                TextView h = a.text(line.substring(3), 15, a.dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); h.setPadding(0, a.dp(14), 0, a.dp(2)); pol.addView(h);
+                String title = line.substring(3);
+                if (title.equals("حقوق وتراخيص")) {
+                    lic = true;
+                    final LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setVisibility(View.GONE);
+                    final TextView h = a.text("▸  " + title, 15, a.dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); h.setPadding(0, a.dp(18), 0, a.dp(4));
+                    h.setOnClickListener(v -> { boolean open = box.getVisibility() == View.GONE; box.setVisibility(open ? View.VISIBLE : View.GONE); h.setText((open ? "▾  " : "▸  ") + "حقوق وتراخيص"); });
+                    pol.addView(h); pol.addView(box); curBox = box; continue;
+                }
+                TextView h = a.text(title, 15, a.dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); h.setPadding(0, a.dp(14), 0, a.dp(2)); curBox.addView(h);
             } else {
                 String s = line.startsWith("- ") ? "•  " + line.substring(2) : line;
-                TextView x = a.text(s, 13, a.SUB, false); x.setLineSpacing(0, 1.25f); x.setPadding(0, a.dp(5), 0, 0); pol.addView(x);
+                TextView x = a.text(s, lic ? 12 : 13, a.SUB, false); x.setLineSpacing(0, 1.25f); x.setPadding(0, a.dp(5), 0, 0); curBox.addView(x);
             }
         }
         root.addView(pol);

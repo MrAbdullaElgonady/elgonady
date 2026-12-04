@@ -51,8 +51,8 @@ public class Prefs {
     public static void setROn(Context c, boolean v) { sp(c).edit().putBoolean("rOn", v).apply(); }
     public static int rTypes(Context c) { return sp(c).getInt("rTypes", 31); }
     public static void setRTypes(Context c, int v) { sp(c).edit().putInt("rTypes", v).apply(); }
-    public static int rGap(Context c) { return sp(c).getInt("rGap", 2); }
-    public static void setRGap(Context c, int v) { sp(c).edit().putInt("rGap", v).apply(); }
+    public static int rGap(Context c) { return sp(c).getInt("rGap8", 0); }
+    public static void setRGap(Context c, int v) { sp(c).edit().putInt("rGap8", v).apply(); }
     public static int rSecs(Context c) { return sp(c).getInt("rSecs", 1); }
     public static void setRSecs(Context c, int v) { sp(c).edit().putInt("rSecs", v).apply(); }
     public static long rLast(Context c) { return sp(c).getLong("rLast", 0); }
@@ -61,6 +61,9 @@ public class Prefs {
     public static final String[] R_REPS = {"مرة واحدة بس", "كل ١٠ دقايق", "كل ٢٠ دقيقة", "كل ٣٠ دقيقة", "كل ساعة"};
     public static int rRepeat(Context c) { return sp(c).getInt("rRepeat", 0); }
     public static void setRRepeat(Context c, int v) { sp(c).edit().putInt("rRepeat", v).apply(); }
+    public static final String[] R_VOICES = {"مقفول", "البسملة", "الصلاة على النبي ﷺ"};
+    public static int rVoice(Context c) { return sp(c).getInt("rVoice8", 2); }
+    public static void setRVoice(Context c, int v) { sp(c).edit().putInt("rVoice8", v).apply(); }
     public static boolean rSpeak(Context c) { return sp(c).getBoolean("rSpeak", true); }
     public static void setRSpeak(Context c, boolean v) { sp(c).edit().putBoolean("rSpeak", v).apply(); }
     public static boolean needService(Context c) { return unlockOn(c) || rOn(c); }
