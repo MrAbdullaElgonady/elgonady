@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
         Notifier.schedule(c);
         PrayerManager.schedule(c);
         NurWidget.schedule(c);
+        Khatma.schedule(c);
         if (Prefs.needService(c)) UnlockService.start(c);
     }
 }

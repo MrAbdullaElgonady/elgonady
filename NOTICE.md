@@ -43,3 +43,13 @@ Three home-screen widget sizes (small, medium, large). Content from the same cit
 - res/raw/sal_1.ogg: "الصلاة الإبراهيمية.mp3" by أحمد ناجي (User:أحمد ناجي), Wikimedia Commons, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:الصلاة_الإبراهيمية.mp3 . Re-encoded to mono Ogg Vorbis. Not verified whether it is a human or synthetic voice.
 - Naming for more clips: res/raw/sal_N.ogg (salawat) and res/raw/bas_N.ogg (basmala), N = 1..30, picked at random.
 - Fallback when no clip exists: the phone's own text-to-speech.
+
+## Mushaf reader (v10)
+- Page division: 604 pages, one first-global-ayah index per page (assets/pages.txt). Cross-checked between api.alquran.cloud (edition quran-uthmani) and api.quran.com (verses/by_chapter): 0 differences across all 6,236 ayat, and the ayah order matches the bundled Tanzil text.
+- Rub' al-hizb quarters: 240 entries, first global ayah index per quarter (assets/quarters.txt), from api.quran.com. api.alquran.cloud disagreed at one point only (15:49); quran.com was used (quarter 105 starts at 15:1, quarter 106 at 15:49). Hizb and juz are derived from the quarters and the standard 20-page juz table.
+- Sajda markers: 15 ayah indices (assets/sajda.txt).
+- Tafsir: full King Fahd "التفسير الميسر" for all 6,236 ayat (assets/tafsir.txt), api.alquran.cloud edition ar.muyassar.
+- Font: Amiri Quran (app/src/main/assets/fonts/amiriquran.ttf), SIL Open Font License 1.1.
+- Rendering: each fixed page shows exactly the ayat that belong to that page, laid out by our own code with justified lines. The line breaks are NOT the printed Madinah line breaks, and the app says so nowhere that it is identical. The KFGQPC printed page artwork and the QPC per-page font are not bundled (their machine-readable page layout is not licence-confirmed).
+- Khatma tracker and reminder: local prefs only, one optional quiet notification a day, off by default.
+- Not bundled, planned only: tajweed annotations and recitation audio. Any future audio is streamed or downloaded to the device from Quran Foundation hosts under their terms (credit, no rehosting); no audio is packaged in the APK.

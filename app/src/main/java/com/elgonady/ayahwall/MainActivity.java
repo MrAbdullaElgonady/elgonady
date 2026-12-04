@@ -602,6 +602,17 @@ public class MainActivity extends Activity {
         root.addView(ayahCard(Ayat.ofDay(this), true));
         TextView w = text("ضيف ويدجت «آية اليوم» من شاشة الويدجتس في الموبايل.", 12, SUB, false); w.setPadding(0, dp(8), 0, 0); root.addView(w);
 
+        LinearLayout mush = card();
+        final int lp0 = MushafData.lastPage(this);
+        mush.addView(text("المصحف", 18, TXT, true));
+        TextView msub = text(lp0 > 0 ? "كمّل من صفحة " + MushafData.ar(lp0) : "٦٠٤ صفحات، تفسير، علامات، وختمة", 13, SUB, false);
+        msub.setPadding(0, dp(4), 0, dp(10)); mush.addView(msub);
+        TextView mbtn = text(lp0 > 0 ? "كمّل القراءة" : "افتح المصحف", 14, Color.WHITE, true);
+        mbtn.setGravity(Gravity.CENTER); mbtn.setBackground(round(ACC, 14, 0, 0));
+        mush.addView(mbtn, new LinearLayout.LayoutParams(-1, dp(42)));
+        mush.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, MushafActivity.class)));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2); mlp.bottomMargin = dp(12); root.addView(mush, mlp);
+
         List<String> favs = new ArrayList<>(Prefs.favorites(this));
         if (!favs.isEmpty()) {
             root.addView(section("مفضلتي (" + favs.size() + ")"));
