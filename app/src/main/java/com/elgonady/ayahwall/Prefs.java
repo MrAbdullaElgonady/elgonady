@@ -64,6 +64,8 @@ public class Prefs {
     public static final String[] R_VOICES = {"مقفول", "البسملة", "الصلاة على النبي ﷺ"};
     public static int rVoice(Context c) { return sp(c).getInt("rVoice8", 2); }
     public static void setRVoice(Context c, int v) { sp(c).edit().putInt("rVoice8", v).apply(); }
+    public static boolean rLoud(Context c) { return sp(c).getBoolean("rLoud", false); }
+    public static void setRLoud(Context c, boolean v) { sp(c).edit().putBoolean("rLoud", v).apply(); }
     public static boolean rSpeak(Context c) { return sp(c).getBoolean("rSpeak", true); }
     public static void setRSpeak(Context c, boolean v) { sp(c).edit().putBoolean("rSpeak", v).apply(); }
     public static boolean needService(Context c) { return unlockOn(c) || rOn(c); }

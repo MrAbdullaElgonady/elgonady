@@ -33,7 +33,7 @@ public class AboutPage {
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        p.addView(a.text("نور الجنيدي  •  الإصدار 8.0", 16, a.TXT, true));
+        p.addView(a.text("نور الجنيدي  •  الإصدار 9.0", 16, a.TXT, true));
         String[] feats = {
             "خلفية وشاشة قفل بآيات من القرآن كله (٦٢٣٦ آية) بتتغيّر هادي.",
             "ودجات للشاشة الرئيسية بأحجام مختلفة وألوان، وبتتبدّل لوحدها بهدوء.",

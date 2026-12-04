@@ -36,6 +36,13 @@ public class Speaker {
     public static void removeCustom(Context c) { customFile(c).delete(); }
 
     static SharedPreferences st(Context c) { return sp(c); }
+    /** Last unlock attempt, shown in settings so a silent unlock always has a visible reason. */
+    public static String lastLog(Context c) { return sp(c).getString("log", ""); }
+    static void log(Context c, String m) {
+        String t = new java.text.SimpleDateFormat("d/M HH:mm:ss", Locale.US).format(new java.util.Date());
+        sp(c).edit().putString("log", t + "  " + m).apply();
+    }
+    static long busySince;
     /** Why the last unlock stayed silent (friendly Arabic), or "". */
     public static String lastSkip(Context c) { return sp(c).getString("skip", ""); }
     static void skip(Context c, String why) { sp(c).edit().putString("skip", why).apply(); }
@@ -43,11 +50,13 @@ public class Speaker {
     /** After every unlock: the salawat voice. Quiet only when the phone is on silent/vibrate, in a call or Do Not Disturb. */
     public static void speak(Context ctx) {
         final Context c = ctx.getApplicationContext();
-        if (Prefs.rVoice(c) == 0) return;
-        String why = blocked(c);
-        if (why != null) { skip(c, why); return; }
-        skip(c, "");
-        playSalawat(c, null);
+        try {
+            if (Prefs.rVoice(c) == 0) { log(c, "الصوت مقفول من الإعدادات"); return; }
+            String why = blocked(c);
+            if (why != null) { skip(c, why); log(c, "اتخطّى: " + why); return; }
+            skip(c, "");
+            playSalawat(c, new Cb() { public void done(String m) { log(c, m.isEmpty() ? "اشتغل" : "مشتغلش: " + m); } });
+        } catch (Throwable t) { String why = "حصل خطأ (" + t.getClass().getSimpleName() + ")"; skip(c, why); log(c, why); }
     }
 
     /** Settings button: plays now and says clearly why not if it cannot. */
@@ -61,6 +70,7 @@ public class Speaker {
     /** A recorded clip when we have one (your own file first, then the bundled ones); the phone's voice only as a last resort. */
     static void playSalawat(final Context c, final Cb cb) {
         H.post(() -> {
+            if (busy && System.currentTimeMillis() - busySince > 70_000L) busy = false; // stale flag
             if (busy) { if (cb != null) cb.done("استنى لحظة، فيه صوت شغّال"); return; }
             try {
                 File cu = customFile(c);
@@ -68,7 +78,7 @@ public class Speaker {
                 for (int i = 1; i <= 30; i++) { int id = c.getResources().getIdentifier((Prefs.rVoice(c) == 1 ? "bas_" : "sal_") + i, "raw", c.getPackageName()); if (id != 0) ids.add(id); }
                 if (cu.exists() && cu.length() > 0) { if (playClip(c, null, cu, cb)) return; }
                 if (!ids.isEmpty()) { if (playClip(c, ids.get(new java.util.Random().nextInt(ids.size())), null, cb)) return; }
-            } catch (Throwable ignored) { }
+            } catch (Throwable e) { log(c, "تشغيل التسجيل فشل (" + e.getClass().getSimpleName() + ")، هنجرّب صوت الموبايل"); }
             Remembrance.Item it = Prefs.rVoice(c) == 1 ? null : Remembrance.pickType(c, 0);
             String t = Prefs.rVoice(c) == 1 ? Remembrance.BASMALA : (it != null ? it.text : "اللهم صل وسلم على نبينا محمد");
             start(c, t, cb);
@@ -84,7 +94,7 @@ public class Speaker {
             if (rawId != null) { android.content.res.AssetFileDescriptor f = c.getResources().openRawResourceFd(rawId); mp.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength()); f.close(); }
             else mp.setDataSource(file.getAbsolutePath());
             mp.prepare();
-            busy = true;
+            busy = true; busySince = System.currentTimeMillis();
             if (Build.VERSION.SDK_INT >= 26) {
                 focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).build();
                 am.requestAudioFocus(focusReq);
@@ -101,17 +111,18 @@ public class Speaker {
             if (cb != null) cb.done("");
             H.postDelayed(() -> { if (busy) done.run(); }, 60_000L);
             return true;
-        } catch (Throwable e) { busy = false; return false; }
+        } catch (Throwable e) { busy = false; log(c, "تشغيل التسجيل فشل (" + e.getClass().getSimpleName() + ")"); return false; }
     }
 
     /** null = fine to speak now; otherwise a friendly reason. */
     static String blocked(Context c) {
         try {
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            if (am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return "الموبايل كان على الصامت أو الاهتزاز";
+            boolean loud = Prefs.rLoud(c);
+            if (!loud && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return "الموبايل كان على الصامت أو الاهتزاز";
             if (am.getMode() != AudioManager.MODE_NORMAL) return "كان فيه مكالمة";
             if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return "صوت الميديا كان مقفول";
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (!loud && Build.VERSION.SDK_INT >= 23) {
                 NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL) return "كان وضع عدم الإزعاج شغّال";
             }

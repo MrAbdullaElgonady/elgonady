@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 0)); }
 
     @Override protected void onResume() {
-        super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus();
+        super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus(); buildVoiceCheck();
         if (prayerPage != null) prayerPage.onResume();
         tick = () -> { updateBanner(); hnd.postDelayed(tick, 1000); };
         hnd.post(tick);
@@ -738,7 +738,7 @@ public class MainActivity extends Activity {
 
     void explainBattery() {
         new AlertDialog.Builder(this).setTitle("عشان الخلفية تتغير فعلاً")
-            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق بالاسمح للتطبيق يشتغل في الخلفية.\n\n" + brandHint())
+            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق يشتغل في الخلفية.\n\n" + brandHint())
             .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption()).setNegativeButton("بعدين", null).show();
     }
 
@@ -808,6 +808,35 @@ public class MainActivity extends Activity {
         permRow("🔋", "العمل في الخلفية", "عشان التنبيهات والتغيير التلقائي ما يقفوش", ignoring(), this::explainBattery);
     }
 
+    LinearLayout voiceCheck;
+
+    void checkRow(String label, boolean ok, String btn, Runnable act) {
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(4), 0, dp(4));
+        r.addView(text((ok ? "✓  " : "⚠  ") + label, 13, ok ? SUB : 0xFFC77A1E, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!ok && act != null) { Button b = button(btn, true); b.setTextSize(12); b.setMinHeight(dp(36)); b.setOnClickListener(v -> act.run()); r.addView(b, new LinearLayout.LayoutParams(-2, dp(38))); }
+        voiceCheck.addView(r);
+    }
+
+    /** What is needed for the unlock voice, with one-tap fixes. Refreshed on resume. */
+    void buildVoiceCheck() {
+        if (voiceCheck == null) return;
+        voiceCheck.removeAllViews();
+        voiceCheck.addView(text("لازم يكون:", 13, TXT, true));
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        boolean loud = Prefs.rLoud(this);
+        checkRow("الموبايل مش على الصامت أو الاهتزاز", loud || am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL, "الصوت", () -> { try { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } catch (Exception e) { openAppDetails(); } });
+        boolean dnd = true;
+        if (Build.VERSION.SDK_INT >= 23) dnd = ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() == android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+        checkRow("وضع عدم الإزعاج مقفول", loud || dnd, "الإعدادات", () -> { try { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } catch (Exception e) { openAppDetails(); } });
+        checkRow("صوت الميديا مرفوع", am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > 0, "ارفعه", () -> am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI));
+        checkRow("الإشعارات مسموحة", notifOk(), "اسمح", this::askNotif);
+        checkRow("العرض فوق التطبيقات مسموح", Remembrance.canOverlay(this), "اسمح", this::askOverlay);
+        checkRow("التطبيق مسموح له يشتغل في الخلفية", ignoring(), "اسمح", this::explainBattery);
+        String lg = Speaker.lastLog(this);
+        TextView t = text(lg.isEmpty() ? "لسه مفيش محاولة بعد الفتح." : "آخر محاولة بعد الفتح: " + lg, 12, SUB, false); t.setPadding(0, dp(8), 0, 0); voiceCheck.addView(t);
+        tintAll(voiceCheck);
+    }
+
     void permRow(String icon, String title, String desc, boolean ok, Runnable act) {
         LinearLayout c = card(); c.setOrientation(LinearLayout.HORIZONTAL); c.setGravity(Gravity.CENTER_VERTICAL);
         c.addView(text(icon, 26, TXT, false));
@@ -844,6 +873,9 @@ public class MainActivity extends Activity {
         }
         c.addView(pickRow("صوت الفتح", Prefs.R_VOICES, Prefs.rVoice(this), i -> { Prefs.setRVoice(this, i); pageAdhkar = null; }));
         TextView spd = text("تسجيل قصير بيتسمع مع كل فتح. مبيشتغلش لو الموبايل صامت أو في مكالمة. الكارت بيظهر لوحده بآية أو ذكر.", 12, SUB, false); spd.setPadding(0, dp(6), 0, dp(6)); c.addView(spd);
+        final Switch loud = new Switch(this); loud.setText("شغّل الصوت حتى لو الموبايل على الصامت"); loud.setTextColor(TXT); loud.setTextSize(14); loud.setTypeface(Fonts.get(this, 0));
+        loud.setPadding(dp(14), dp(10), 0, dp(2)); loud.setChecked(Prefs.rLoud(this)); loud.setOnCheckedChangeListener((b, v) -> { Prefs.setRLoud(this, v); buildVoiceCheck(); }); c.addView(loud);
+        voiceCheck = new LinearLayout(this); voiceCheck.setOrientation(LinearLayout.VERTICAL); voiceCheck.setPadding(0, dp(10), 0, 0); c.addView(voiceCheck); buildVoiceCheck();
         Button sb = button("اسمع الصوت دلوقتي", false);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(44)); sl.topMargin = dp(4); c.addView(sb, sl);
         sb.setOnClickListener(v -> Speaker.test(this, m -> {
@@ -861,7 +893,6 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams srl = new LinearLayout.LayoutParams(-1, dp(44)); srl.topMargin = dp(6); c.addView(sr, srl);
             sr.setOnClickListener(v -> { Speaker.removeCustom(this); Toast.makeText(this, "رجعنا للتسجيلات الأصلية", Toast.LENGTH_SHORT).show(); sr.setVisibility(View.GONE); });
         }
-        if (!Speaker.lastSkip(this).isEmpty()) { TextView sk = text("آخر مرة الصوت مشتغلش لأن " + Speaker.lastSkip(this), 12, SUB, false); sk.setPadding(0, dp(6), 0, 0); c.addView(sk); }
         if (Speaker.voiceMissing(this) && !Speaker.promptedOnce(this)) {
             Speaker.setPrompted(this);
             new AlertDialog.Builder(this).setTitle("الصوت العربي")
