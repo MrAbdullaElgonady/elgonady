@@ -106,6 +106,14 @@ public class Remembrance {
 
     static int dp(Context c, float v) { return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f); }
 
+    static int statusBar(Context c) {
+        try {
+            int id = c.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (id > 0) return c.getResources().getDimensionPixelSize(id);
+        } catch (Throwable ignored) { }
+        return dp(c, 24);
+    }
+
     public static boolean showOverlay(final Context c, Item it) {
         if (!canOverlay(c)) return false;
         try {
@@ -124,17 +132,24 @@ public class Remembrance {
             t2.setLineSpacing(0, 1.35f); t2.setPadding(0, dp(c, 8), 0, dp(c, 8)); t2.setMaxLines(9);
             TextView t3 = new TextView(c); t3.setText(it.src); t3.setTextColor(sub); t3.setTextSize(11); t3.setTypeface(Fonts.get(c, 0));
             card.addView(t1); card.addView(t2); card.addView(t3);
+            // 16dp side margins inside a padded wrapper: the window itself is never wider than the screen
+            android.widget.FrameLayout wrap = new android.widget.FrameLayout(c);
+            wrap.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            int side = dp(c, 16);
+            wrap.setPadding(side, dp(c, 10), side, dp(c, 10));
+            wrap.addView(card, new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+
             int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.TOP; lp.y = dp(c, 56); lp.x = 0;
-            lp.horizontalMargin = 0.04f;
-            card.setAlpha(0f); card.setTranslationY(-dp(c, 20));
-            card.setOnClickListener(v -> dismiss(c));
-            wm.addView(card, lp); current = card;
-            card.animate().alpha(1f).translationY(0).setDuration(260).start();
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP; lp.y = statusBar(c) + dp(c, 10); lp.x = 0;
+            if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            wrap.setAlpha(0f); wrap.setTranslationY(-dp(c, 20));
+            wrap.setOnClickListener(v -> dismiss(c));
+            wm.addView(wrap, lp); current = wrap;
+            wrap.animate().alpha(1f).translationY(0).setDuration(260).start();
             int secs = Prefs.R_SECS[Prefs.rSecs(c)];
-            final View mine = card;
+            final View mine = wrap;
             H.postDelayed(() -> { if (current == mine) dismiss(c); }, secs * 1000L);
             return true;
         } catch (Throwable e) { current = null; return false; }

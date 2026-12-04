@@ -68,3 +68,7 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 - Crash log: the last uncaught exception is stored on the device and can be read by long-pressing the version line in عن التطبيق.
 - Hamburger and bookmark star: drawn as vector paths (Glyph.java) with a fixed 44dp measure and fixed dp layout size, so they can never expand to fill a parent.
 - Qibla compass: rotation-vector sensor with accelerometer + magnetometer fallback, low-pass smoothing, magnetic declination from the device location, dial rotating so N tracks true north, green needle plus one short vibration within 3 degrees (re-armed after leaving 8 degrees), calibration hint when the sensor accuracy is low. Vibration switch in the qibla card (on by default) and the VIBRATE permission.
+
+## v14 fixes
+- Floating reminder card was clipped on the right: the overlay window asked for MATCH_PARENT width with FLAG_LAYOUT_NO_LIMITS, so the window was allowed to lay out wider than the visible screen and the card's right rounded corner and margin fell outside the display. The window no longer uses FLAG_LAYOUT_NO_LIMITS; the card now sits inside a wrapper with 16dp side margins, so its width is always screen width minus 32dp, with all four corners rounded and an 8dp shadow.
+- The card now starts below the status bar using the system status-bar height, and asks not to draw under a display cutout (API 28+).
