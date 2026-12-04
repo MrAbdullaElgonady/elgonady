@@ -2,14 +2,21 @@ package com.elgonady.ayahwall;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Prefs {
     public static final String[] TARGETS = {"الرئيسية", "القفل", "الاتنين"};
     public static final int[] MINUTES = {15, 60, 360, 1440};
     public static final String[] INTERVALS = {"15 دقيقة", "ساعة", "6 ساعات", "يوم"};
+    public static final String[] SOURCES = {"آيات", "مفضلتي", "نصي"};
+    public static final String[] UNLOCK_EVENTS = {"عند القفل", "عند الفتح"};
+    public static final int[] GAP_SECONDS = {10, 60, 300, 1800};
+    public static final String[] GAPS = {"10 ثواني", "دقيقة", "5 دقايق", "30 دقيقة"};
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("ayahwall", Context.MODE_PRIVATE); }
-    /** -1 = random theme each time */
+
+    /** -2 = by time of day, -1 = random, else index into Themes.ALL */
     public static int theme(Context c) { return sp(c).getInt("theme", 0); }
     public static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).apply(); }
     /** 0 home, 1 lock, 2 both */
@@ -21,4 +28,40 @@ public class Prefs {
     public static void setAuto(Context c, boolean v) { sp(c).edit().putBoolean("auto", v).apply(); }
     public static long last(Context c) { return sp(c).getLong("last", 0); }
     public static void setLast(Context c, long v) { sp(c).edit().putLong("last", v).apply(); }
+
+    /** 0 ayat, 1 favorites, 2 custom text */
+    public static int source(Context c) { return sp(c).getInt("source", 0); }
+    public static void setSource(Context c, int v) { sp(c).edit().putInt("source", v).apply(); }
+    public static String category(Context c) { return sp(c).getString("category", ""); }
+    public static void setCategory(Context c, String v) { sp(c).edit().putString("category", v).apply(); }
+    public static String customText(Context c) { return sp(c).getString("custom", ""); }
+    public static void setCustomText(Context c, String v) { sp(c).edit().putString("custom", v).apply(); }
+    public static int font(Context c) { return sp(c).getInt("font", 0); }
+    public static void setFont(Context c, int v) { sp(c).edit().putInt("font", v).apply(); }
+    public static boolean photoOn(Context c) { return sp(c).getBoolean("photoOn", false); }
+    public static void setPhotoOn(Context c, boolean v) { sp(c).edit().putBoolean("photoOn", v).apply(); }
+
+    public static Set<String> favorites(Context c) { return new HashSet<>(sp(c).getStringSet("favs", new HashSet<String>())); }
+    public static boolean isFav(Context c, String k) { return favorites(c).contains(k); }
+    public static void toggleFav(Context c, String k) {
+        Set<String> s = favorites(c);
+        if (!s.remove(k)) s.add(k);
+        sp(c).edit().putStringSet("favs", s).apply();
+    }
+
+    public static boolean morningOn(Context c) { return sp(c).getBoolean("mOn", false); }
+    public static void setMorningOn(Context c, boolean v) { sp(c).edit().putBoolean("mOn", v).apply(); }
+    public static int morningTime(Context c) { return sp(c).getInt("mTime", 6 * 60 + 30); }
+    public static void setMorningTime(Context c, int v) { sp(c).edit().putInt("mTime", v).apply(); }
+    public static boolean eveningOn(Context c) { return sp(c).getBoolean("eOn", false); }
+    public static void setEveningOn(Context c, boolean v) { sp(c).edit().putBoolean("eOn", v).apply(); }
+    public static int eveningTime(Context c) { return sp(c).getInt("eTime", 17 * 60 + 30); }
+    public static void setEveningTime(Context c, int v) { sp(c).edit().putInt("eTime", v).apply(); }
+
+    public static boolean unlockOn(Context c) { return sp(c).getBoolean("uOn", false); }
+    public static void setUnlockOn(Context c, boolean v) { sp(c).edit().putBoolean("uOn", v).apply(); }
+    public static int unlockEvent(Context c) { return sp(c).getInt("uEvent", 0); }
+    public static void setUnlockEvent(Context c, int v) { sp(c).edit().putInt("uEvent", v).apply(); }
+    public static int unlockGap(Context c) { return sp(c).getInt("uGap", 1); }
+    public static void setUnlockGap(Context c, int v) { sp(c).edit().putInt("uGap", v).apply(); }
 }

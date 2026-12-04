@@ -1,0 +1,234 @@
+package com.elgonady.ayahwall;
+
+import android.Manifest;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+
+public class PrayerPage {
+    final MainActivity a;
+    LinearLayout root; QiblaView qibla; MediaPlayer mp;
+    TextView locView, exactView;
+
+    PrayerPage(MainActivity a) { this.a = a; }
+
+    View build() {
+        root = new LinearLayout(a);
+        ScrollView sv = a.scroll(root);
+        fill();
+        return sv;
+    }
+
+    void rebuild() { if (qibla != null) qibla.stop(); fill(); }
+    void stop() { if (qibla != null) qibla.stop(); if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; } }
+
+    void fill() {
+        root.removeAllViews();
+        root.addView(a.text("مواقيت الصلاة", 24, a.TXT, true));
+        TextView sub = a.text("بتتحسب على الموبايل من غير إنترنت", 13, a.SUB, false); sub.setPadding(0, a.dp(4), 0, a.dp(14)); root.addView(sub);
+
+        // today
+        long[] t = PrayerManager.dayMillis(a, 0);
+        PrayerManager.Next nx = PrayerManager.next(a, false);
+        LinearLayout tc = a.card();
+        tc.addView(a.text(PPrefs.locationName(a) + "  •  " + PrayerCalc.METHODS[PPrefs.method(a)], 12, a.SUB, false));
+        for (int i = 0; i < 6; i++) {
+            LinearLayout row = new LinearLayout(a); row.setPadding(0, a.dp(9), 0, 0);
+            boolean isNext = nx != null && i != 1 && PPrefs.PRAYER_IDX[nx.prayer] == i;
+            int col = isNext ? a.ACC : a.TXT;
+            row.addView(a.text(PrayerCalc.NAMES[i], 17, col, isNext), new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(a.text(t[i] > 0 ? PrayerManager.fmt(t[i]) : "-", 17, col, isNext));
+            tc.addView(row);
+        }
+        root.addView(tc);
+
+        // alerts
+        root.addView(a.section("التنبيهات"));
+        LinearLayout ac = a.card();
+        Switch master = sw("تنبيه بوقت الصلاة", PPrefs.on(a));
+        master.setOnCheckedChangeListener((b, on) -> {
+            PPrefs.setOn(a, on);
+            if (on) { a.askNotif(); askExact(); }
+            PrayerManager.channels(a); PrayerManager.schedule(a); a.updateBanner();
+        });
+        ac.addView(master);
+        for (int k = 0; k < 5; k++) {
+            final int kk = k;
+            Switch s = sw(PPrefs.PRAYERS[k], PPrefs.prayerOn(a, k));
+            s.setPadding(a.dp(14), a.dp(6), 0, 0);
+            s.setOnCheckedChangeListener((b, on) -> { PPrefs.setPrayerOn(a, kk, on); PrayerManager.schedule(a); });
+            ac.addView(s);
+        }
+        exactView = a.text("", 12, a.SUB, false); exactView.setPadding(0, a.dp(10), 0, 0); ac.addView(exactView);
+        updateExact();
+        exactView.setOnClickListener(v -> askExact());
+        root.addView(ac);
+
+        root.addView(a.section("صوت أذان الفجر"));
+        LinearLayout r1 = new LinearLayout(a); root.addView(r1);
+        soundChips(r1, true);
+        root.addView(a.section("صوت باقي الصلوات"));
+        LinearLayout r2 = new LinearLayout(a); root.addView(r2);
+        soundChips(r2, false);
+        TextView sn = a.text("الأذان: تسجيلين CC0 من Wikimedia Commons. التنبيه الهادئ نغمة مولّدة داخل المشروع. لو غيّرت الصوت وكان الإشعار اتعمل قبل كده، الصوت الجديد بيشتغل من الإشعار الجاي.", 12, a.SUB, false);
+        sn.setPadding(0, a.dp(8), 0, 0); root.addView(sn);
+        Button test = a.button("جرّب الصوت المختار للفجر", false);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, a.dp(46)); tl.topMargin = a.dp(8);
+        root.addView(test, tl); test.setOnClickListener(v -> preview());
+
+        // location
+        root.addView(a.section("الموقع"));
+        LinearLayout lc = a.card();
+        locView = a.text(PPrefs.locationName(a), 15, a.TXT, true); lc.addView(locView);
+        LinearLayout lr = new LinearLayout(a); lr.setPadding(0, a.dp(10), 0, 0);
+        Button gps = a.button("استخدم GPS", PPrefs.city(a) < 0);
+        Button man = a.button("اختار مدينة", PPrefs.city(a) >= 0);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, a.dp(46), 1f); l1.setMarginEnd(a.dp(8));
+        lr.addView(gps, l1); lr.addView(man, new LinearLayout.LayoutParams(0, a.dp(46), 1f));
+        lc.addView(lr);
+        TextView ln = a.text("مع GPS التطبيق بيحدّث موقعه لما تفتحه وكل ما يجي وقت صلاة (من آخر موقع معروف للموبايل). الأوقات بتفترض نفس منطقة الموبايل الزمنية.", 12, a.SUB, false);
+        ln.setPadding(0, a.dp(8), 0, 0); lc.addView(ln);
+        root.addView(lc);
+        gps.setOnClickListener(v -> { PPrefs.setCity(a, -1); requestFix(); });
+        man.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("اختار المدينة").setItems(Cities.NAMES, (d, i) -> {
+            PPrefs.setCity(a, i); changed();
+        }).show());
+
+        // method
+        root.addView(a.section("طريقة الحساب"));
+        LinearLayout mc = a.card();
+        Button mb = a.button(PrayerCalc.METHODS[PPrefs.method(a)], false);
+        mc.addView(mb, new LinearLayout.LayoutParams(-1, a.dp(46)));
+        mb.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("طريقة الحساب").setItems(PrayerCalc.METHODS, (d, i) -> { PPrefs.setMethod(a, i); changed(); }).show());
+        LinearLayout ar = new LinearLayout(a); ar.setPadding(0, a.dp(10), 0, 0); mc.addView(ar);
+        a.chips(ar, PPrefs.ASR, PPrefs.asr(a), i -> { PPrefs.setAsr(a, i); changed(); });
+        TextView mn = a.text("الافتراضي: الهيئة المصرية (الفجر 19.5° والعشاء 17.5°). الزوايا حسب PrayTimes.org.", 12, a.SUB, false);
+        mn.setPadding(0, a.dp(8), 0, 0); mc.addView(mn);
+        root.addView(mc);
+
+        root.addView(a.section("تعديل بالدقايق"));
+        LinearLayout jc = a.card();
+        for (int i = 0; i < 6; i++) {
+            final int ii = i;
+            LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(0, a.dp(4), 0, a.dp(4));
+            row.addView(a.text(PrayerCalc.NAMES[i], 15, a.TXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            final TextView val = a.text(adjLabel(PPrefs.adj(a, i)), 15, a.TXT, true); val.setGravity(Gravity.CENTER);
+            Button minus = a.button("−", false), plus = a.button("+", false);
+            row.addView(minus, new LinearLayout.LayoutParams(a.dp(52), a.dp(44)));
+            row.addView(val, new LinearLayout.LayoutParams(a.dp(64), -2));
+            row.addView(plus, new LinearLayout.LayoutParams(a.dp(52), a.dp(44)));
+            minus.setOnClickListener(v -> { PPrefs.setAdj(a, ii, Math.max(-30, PPrefs.adj(a, ii) - 1)); val.setText(adjLabel(PPrefs.adj(a, ii))); PrayerManager.schedule(a); a.updateBanner(); });
+            plus.setOnClickListener(v -> { PPrefs.setAdj(a, ii, Math.min(30, PPrefs.adj(a, ii) + 1)); val.setText(adjLabel(PPrefs.adj(a, ii))); PrayerManager.schedule(a); a.updateBanner(); });
+            jc.addView(row);
+        }
+        root.addView(jc);
+
+        // qibla
+        root.addView(a.section("القبلة"));
+        LinearLayout qc = a.card(); qc.setGravity(Gravity.CENTER_HORIZONTAL);
+        double[] ll = PPrefs.location(a);
+        qc.addView(a.text("اتجاه القبلة: " + Math.round(PrayerCalc.qibla(ll[0], ll[1])) + "° من الشمال", 15, a.TXT, true));
+        qibla = new QiblaView(a, a.TXT, a.ACC);
+        boolean ok = qibla.start();
+        if (ok) {
+            qc.addView(qibla, new LinearLayout.LayoutParams(a.dp(240), a.dp(240)));
+            qc.addView(a.text("السهم الدهبي بيشاور على القبلة. امسك الموبايل أفقي وابعد عن المعادن والمغناطيس، وحرّك الموبايل على شكل 8 لو القراءة مش مظبوطة.", 12, a.SUB, false));
+        } else {
+            qc.addView(a.text("الموبايل مفيهوش حساس بوصلة. اتجاه القبلة بالدرجات فوق من الشمال الحقيقي.", 12, a.SUB, false));
+        }
+        root.addView(qc);
+    }
+
+    String adjLabel(int v) { return (v > 0 ? "+" : "") + v + " د"; }
+
+    Switch sw(String label, boolean on) {
+        Switch s = new Switch(a); s.setText(label); s.setTextColor(a.TXT); s.setTextSize(15); s.setTypeface(Fonts.get(a, 0)); s.setChecked(on);
+        return s;
+    }
+
+    void soundChips(LinearLayout row, boolean fajr) {
+        a.chips(row, new String[]{"أذان ١", "أذان ٢", "هادئ", "افتراضي"}, fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a), i -> {
+            if (fajr) PPrefs.setFajrSound(a, i); else PPrefs.setOtherSound(a, i);
+            soundChips(row, fajr);
+        });
+    }
+
+    void preview() {
+        try {
+            if (mp != null) { mp.release(); mp = null; }
+            int s = PPrefs.fajrSound(a);
+            if (PPrefs.SOUND_KEYS[s].isEmpty()) { Toast.makeText(a, "ده صوت إشعار الموبايل الافتراضي", Toast.LENGTH_SHORT).show(); return; }
+            int id = a.getResources().getIdentifier(PPrefs.SOUND_KEYS[s], "raw", a.getPackageName());
+            mp = MediaPlayer.create(a, id);
+            mp.setOnCompletionListener(m -> { m.release(); mp = null; });
+            mp.start();
+            Toast.makeText(a, "بيشتغل... اضغط تاني على الزر للإيقاف وإعادة التشغيل", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) { Toast.makeText(a, "تعذّر تشغيل الصوت", Toast.LENGTH_SHORT).show(); }
+    }
+
+    void changed() { PrayerManager.schedule(a); a.updateBanner(); rebuild(); }
+
+    void updateExact() {
+        if (exactView == null) return;
+        boolean ok = PrayerManager.canExact(a);
+        exactView.setText(ok ? "✓ التنبيهات بتيجي في الدقيقة بالظبط" : "⚠ اضغط هنا واسمح بـ«المنبهات والتذكيرات» عشان التنبيه يجي في الدقيقة بالظبط");
+        exactView.setTextColor(ok ? 0xFF2F8F5B : 0xFFC77A1E);
+    }
+
+    void askExact() {
+        if (Build.VERSION.SDK_INT >= 31 && !PrayerManager.canExact(a)) {
+            try { a.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.getPackageName()))); } catch (Exception ignored) { }
+        }
+    }
+
+    void onResume() { updateExact(); PrayerManager.schedule(a); }
+
+    // ---- GPS
+    void requestFix() {
+        if (a.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+            && a.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 7);
+            return;
+        }
+        fix();
+    }
+
+    @SuppressWarnings("deprecation")
+    void fix() {
+        try {
+            final LocationManager lm = (LocationManager) a.getSystemService(android.content.Context.LOCATION_SERVICE);
+            Location best = null;
+            for (String p : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(p);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            }
+            if (best != null) { PPrefs.setGps(a, best.getLatitude(), best.getLongitude()); changed(); }
+            else Toast.makeText(a, "بدوّر على موقعك...", Toast.LENGTH_SHORT).show();
+            for (String p : lm.getProviders(true)) {
+                if (p.equals(LocationManager.PASSIVE_PROVIDER)) continue;
+                lm.requestSingleUpdate(p, new LocationListener() {
+                    @Override public void onLocationChanged(Location l) { PPrefs.setGps(a, l.getLatitude(), l.getLongitude()); a.runOnUiThread(() -> changed()); }
+                    @Override public void onStatusChanged(String s, int i, Bundle b) { }
+                    @Override public void onProviderEnabled(String s) { }
+                    @Override public void onProviderDisabled(String s) { }
+                }, a.getMainLooper());
+            }
+            if (best == null && lm.getProviders(true).isEmpty()) {
+                Toast.makeText(a, "فعّل الموقع (GPS) من إعدادات الموبايل أو اختار مدينة", Toast.LENGTH_LONG).show();
+                PPrefs.setCity(a, 0); rebuild();
+            }
+        } catch (Exception e) { Toast.makeText(a, "تعذّر تحديد الموقع، اختار مدينة", Toast.LENGTH_LONG).show(); }
+    }
+}

@@ -1,34 +1,50 @@
 package com.elgonady.ayahwall;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
-import android.os.PowerManager;
-import android.provider.Settings;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
-import org.json.JSONObject;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
     interface Pick { void on(int i); }
 
     boolean dark; int BG, CARD, TXT, SUB, ACC;
-    ImageView preview; LinearLayout themeRow, targetRow, intervalRow;
-    int selTheme, selTarget, selInterval; boolean auto;
-    Bitmap[] thumbs; TextView batteryStatus;
+    PrayerPage prayerPage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
+    FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
+    ImageView preview; TextView favBtn, batteryStatus;
+    LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
+    Switch photoSw;
+    Bitmap[] thumbs;
+    Renderer.Content curContent;
+    String browseCat = "";
 
     int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
@@ -49,192 +65,542 @@ public class MainActivity extends Activity {
     TextView text(String s, float size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        t.setTypeface(Renderer.font(this), bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setTypeface(Fonts.get(this, 0), bold ? Typeface.BOLD : Typeface.NORMAL);
         return t;
     }
 
-    @Override protected void onCreate(Bundle s) {
-        super.onCreate(s);
-        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        BG = dark ? 0xFF0F1613 : 0xFFF5F2EB; CARD = dark ? 0xFF18231E : 0xFFFFFFFF;
-        TXT = dark ? 0xFFE8F0EB : 0xFF1F2E27; SUB = dark ? 0xFF9DB2A8 : 0xFF6B7C73;
-        selTheme = Prefs.theme(this); selTarget = Prefs.target(this); selInterval = Prefs.interval(this); auto = Prefs.auto(this);
-        ACC = accent();
-        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
-        if (!dark) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    TextView section(String s) { TextView t = text(s, 16, TXT, true); t.setPadding(0, dp(18), 0, dp(10)); return t; }
 
+    LinearLayout card() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(16), dp(14), dp(16), dp(16));
+        l.setBackground(round(CARD, 18, 0, 0));
+        return l;
+    }
+
+    Button button(String label, boolean primary) {
+        Button b = new Button(this);
+        b.setText(label); b.setAllCaps(false); b.setTextSize(14);
+        b.setTypeface(Fonts.get(this, 0), primary ? Typeface.BOLD : Typeface.NORMAL);
+        b.setTextColor(primary ? Color.WHITE : TXT);
+        b.setBackground(round(primary ? ACC : (dark ? 0xFF223029 : 0xFFE6EDE8), 14, 0, 0));
+        return b;
+    }
+
+    ScrollView scroll(LinearLayout root) {
         ScrollView sv = new ScrollView(this); sv.setBackgroundColor(BG); sv.setFillViewport(true);
-        LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setPadding(dp(20), dp(28), dp(20), dp(28));
+        root.setPadding(dp(20), dp(24), dp(20), dp(24));
         sv.addView(root);
-
-        TextView title = text("آيات على الشاشة", 26, TXT, true);
-        root.addView(title);
-        TextView sub = text("خلفيات هادئة بآيات من القرآن الكريم", 14, SUB, false);
-        sub.setPadding(0, dp(4), 0, dp(18));
-        root.addView(sub);
-
-        // preview
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        int pw = (int) (dm.widthPixels * 0.5f), ph = (int) (pw * 16f / 9f);
-        FrameLayout pcard = new FrameLayout(this);
-        pcard.setBackground(round(CARD, 24, 0, 0)); pcard.setPadding(dp(14), dp(14), dp(14), dp(14));
-        preview = new ImageView(this); preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        clip(preview, 18);
-        pcard.addView(preview, new FrameLayout.LayoutParams(pw, ph, Gravity.CENTER));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        root.addView(pcard, pl);
-        TextView hint = text("اضغط على المعاينة لآية تانية", 12, SUB, false);
-        hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(8), 0, dp(16));
-        root.addView(hint);
-        preview.setOnClickListener(v -> refreshPreview());
-
-        root.addView(section("الثيم"));
-        HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
-        themeRow = new LinearLayout(this); themeRow.setOrientation(LinearLayout.HORIZONTAL);
-        hs.addView(themeRow); root.addView(hs);
-
-        root.addView(section("مكان الخلفية"));
-        targetRow = new LinearLayout(this); root.addView(targetRow);
-
-        root.addView(section("التغيير التلقائي"));
-        final Switch sw = new Switch(this);
-        sw.setText("شغّل التغيير التلقائي"); sw.setTextColor(TXT); sw.setTextSize(15);
-        sw.setTypeface(Renderer.font(this)); sw.setChecked(auto);
-        root.addView(sw);
-        intervalRow = new LinearLayout(this); intervalRow.setPadding(0, dp(10), 0, 0); root.addView(intervalRow);
-        sw.setOnCheckedChangeListener((b, on) -> { auto = on; Prefs.setAuto(this, on); schedule(); if (on && !ignoring()) explainBattery(); });
-
-        root.addView(section("حماية من إيقاف التطبيق"));
-        LinearLayout bcard = new LinearLayout(this);
-        bcard.setOrientation(LinearLayout.VERTICAL); bcard.setPadding(dp(16), dp(14), dp(16), dp(16));
-        bcard.setBackground(round(CARD, 18, 0, 0));
-        batteryStatus = text("", 14, TXT, true);
-        bcard.addView(batteryStatus);
-        TextView bwhy = text("الموبايل ساعات بيقفل التطبيقات في الخلفية فالخلفية بتفضل ثابتة. استثناء البطارية بيخلّي التغيير التلقائي يشتغل.", 12, SUB, false);
-        bwhy.setPadding(0, dp(6), 0, dp(10)); bcard.addView(bwhy);
-        Button b1 = new Button(this); b1.setText("استثناء من توفير البطارية"); b1.setAllCaps(false);
-        b1.setTypeface(Renderer.font(this)); b1.setOnClickListener(v -> requestExemption());
-        bcard.addView(b1);
-        TextView hintB = text(brandHint(), 12, TXT, false); hintB.setPadding(0, dp(10), 0, dp(6)); bcard.addView(hintB);
-        Button b2 = new Button(this); b2.setText("افتح إعدادات التطبيق/التشغيل التلقائي"); b2.setAllCaps(false);
-        b2.setTypeface(Renderer.font(this)); b2.setOnClickListener(v -> openBrandSettings());
-        bcard.addView(b2);
-        root.addView(bcard);
-
-        Button now = new Button(this);
-        now.setText("طبّق الآن"); now.setTextColor(Color.WHITE); now.setTextSize(16);
-        now.setTypeface(Renderer.font(this), android.graphics.Typeface.BOLD);
-        now.setBackground(round(ACC, 16, 0, 0)); now.setAllCaps(false);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
-        bl.topMargin = dp(22);
-        root.addView(now, bl);
-        now.setOnClickListener(v -> new Thread(() -> {
-            String msg;
-            try { Applier.apply(this); msg = "تم تغيير الخلفية"; }
-            catch (Exception e) { msg = "حصل خطأ: " + e.getMessage(); }
-            final String m = msg;
-            runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
-        }).start());
-
-        TextView note = text("نص الآيات: الرسم العثماني من Tanzil عبر api.alquran.cloud • الخط: Noto Naskh Arabic", 11, SUB, false);
-        note.setPadding(0, dp(18), 0, 0);
-        root.addView(note);
-        setContentView(sv);
-
-        buildTargets(); buildIntervals(); buildThemes();
-        new Thread(() -> {
-            try {
-                thumbs = new Bitmap[Themes.ALL.length];
-                JSONObject a = Renderer.all(this).getJSONObject(4 < Renderer.all(this).length() ? 40 : 0);
-                for (int i = 0; i < thumbs.length; i++) thumbs[i] = Renderer.render(this, 180, 320, Themes.ALL[i], a, 7);
-                runOnUiThread(this::buildThemes);
-            } catch (Exception ignored) { }
-        }).start();
-        refreshPreview();
-    }
-
-    int accent() { return selTheme >= 0 ? Themes.ALL[selTheme].light ? 0xFF2F6B57 : darken(Themes.ALL[selTheme].bottom) : 0xFF2F6B57; }
-    int darken(int c) { return Color.rgb((int) (Color.red(c) * 0.75f), (int) (Color.green(c) * 0.75f), (int) (Color.blue(c) * 0.75f)); }
-
-    TextView section(String s) {
-        TextView t = text(s, 16, TXT, true); t.setPadding(0, dp(18), 0, dp(10)); return t;
-    }
-
-    void refreshPreview() {
-        final int t = selTheme >= 0 ? selTheme : (int) (Math.random() * Themes.ALL.length);
-        new Thread(() -> {
-            try {
-                Bitmap b = Renderer.render(this, 360, 640, Themes.ALL[t], Renderer.randomAyah(this), System.nanoTime());
-                runOnUiThread(() -> preview.setImageBitmap(b));
-            } catch (Exception ignored) { }
-        }).start();
+        return sv;
     }
 
     void chips(LinearLayout row, String[] labels, int sel, final Pick cb) {
         row.removeAllViews();
         for (int i = 0; i < labels.length; i++) {
             final int idx = i; boolean on = i == sel;
-            TextView t = text(labels[i], 14, on ? Color.WHITE : TXT, on);
-            t.setGravity(Gravity.CENTER);
+            TextView t = text(labels[i], 13, on ? Color.WHITE : TXT, on);
+            t.setGravity(Gravity.CENTER); t.setPadding(dp(4), 0, dp(4), 0);
             t.setBackground(round(on ? ACC : CARD, 14, 0, 0));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
             lp.setMarginEnd(dp(i == labels.length - 1 ? 0 : 8));
             row.addView(t, lp);
             t.setOnClickListener(v -> cb.on(idx));
         }
     }
 
-    void buildTargets() {
-        chips(targetRow, Prefs.TARGETS, selTarget, i -> { selTarget = i; Prefs.setTarget(this, i); buildTargets(); });
+    // ---------------------------------------------------------------- lifecycle
+
+    @Override protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        BG = dark ? 0xFF0F1613 : 0xFFF5F2EB; CARD = dark ? 0xFF18231E : 0xFFFFFFFF;
+        TXT = dark ? 0xFFE8F0EB : 0xFF1F2E27; SUB = dark ? 0xFF9DB2A8 : 0xFF6B7C73;
+        ACC = accent();
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(dark ? 0xFF121C17 : 0xFFFFFFFF);
+        if (!dark) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL); shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        banner = text("", 13, Color.WHITE, true); banner.setGravity(Gravity.CENTER); banner.setVisibility(View.GONE);
+        banner.setPadding(dp(12), dp(8), dp(12), dp(8));
+        banner.setOnClickListener(v -> showTab(3));
+        shell.addView(banner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content = new FrameLayout(this);
+        shell.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        tabBar = new LinearLayout(this); tabBar.setBackgroundColor(dark ? 0xFF121C17 : 0xFFFFFFFF);
+        shell.addView(tabBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        setContentView(shell);
+
+        page0 = buildWallpaperPage();
+        showTab(getIntent().getIntExtra("tab", 0));
+        if (Prefs.auto(this)) Scheduler.schedule(this);
+        Notifier.schedule(this);
+        PrayerManager.channels(this);
+        if (PPrefs.on(this)) { PrayerManager.refreshLocation(this); PrayerManager.schedule(this); }
+        if (Prefs.unlockOn(this)) UnlockService.start(this);
+        renderThumbs();
     }
 
-    void buildIntervals() {
-        chips(intervalRow, Prefs.INTERVALS, selInterval, i -> { selInterval = i; Prefs.setInterval(this, i); buildIntervals(); if (auto) schedule(); });
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 0)); }
+
+    @Override protected void onResume() {
+        super.onResume(); updateBattery();
+        if (prayerPage != null) prayerPage.onResume();
+        tick = () -> { updateBanner(); hnd.postDelayed(tick, 1000); };
+        hnd.post(tick);
+    }
+    @Override protected void onPause() { super.onPause(); hnd.removeCallbacks(tick); if (prayerPage != null) prayerPage.stop(); }
+
+    void updateBanner() {
+        if (banner == null) return;
+        PrayerManager.Next n = PrayerManager.next(this, false);
+        if (n == null) { banner.setVisibility(View.GONE); return; }
+        long s = Math.max(0, (n.at - System.currentTimeMillis()) / 1000);
+        String left = String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        banner.setText("الصلاة الجاية: " + PPrefs.PRAYERS[n.prayer] + "  " + PrayerManager.fmt(n.at) + "  •  باقي " + left);
+        banner.setBackgroundColor(ACC);
+        banner.setVisibility(View.VISIBLE);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 7) {
+            boolean ok = false; for (int r : res) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
+            if (ok && prayerPage != null) prayerPage.fix();
+            else { PPrefs.setCity(this, 0); Toast.makeText(this, "من غير إذن الموقع، اختار مدينة يدوي", Toast.LENGTH_LONG).show(); if (prayerPage != null) prayerPage.rebuild(); }
+        }
+    }
+
+    int accent() {
+        int t = Prefs.theme(this);
+        if (t == -2) t = Themes.byHour();
+        return t >= 0 && t < Themes.ALL.length && !Themes.ALL[t].light ? darken(Themes.ALL[t].bottom) : 0xFF2F6B57;
+    }
+    int darken(int c) { return Color.rgb((int) (Color.red(c) * 0.72f), (int) (Color.green(c) * 0.72f), (int) (Color.blue(c) * 0.72f)); }
+
+    void showTab(int i) {
+        curTab = i;
+        content.removeAllViews();
+        if (i == 0) content.addView(page0);
+        else if (i == 1) content.addView(buildAyahPage());
+        else if (i == 2) content.addView(buildAdhkarPage());
+        else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
+        String[] names = {"الخلفية", "الآيات", "الأذكار", "الصلاة"};
+        tabBar.removeAllViews();
+        for (int k = 0; k < 4; k++) {
+            final int kk = k;
+            TextView t = text(names[k], 14, k == i ? ACC : SUB, k == i);
+            t.setGravity(Gravity.CENTER);
+            t.setOnClickListener(v -> showTab(kk));
+            tabBar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+    }
+
+    // ---------------------------------------------------------------- page 0: wallpaper
+
+    ScrollView buildWallpaperPage() {
+        LinearLayout root = new LinearLayout(this);
+        ScrollView sv = scroll(root);
+        root.addView(text("آيات على الشاشة", 26, TXT, true));
+        TextView sub = text("خلفيات هادئة بآيات من القرآن الكريم", 14, SUB, false);
+        sub.setPadding(0, dp(4), 0, dp(18)); root.addView(sub);
+
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int pw = (int) (dm.widthPixels * 0.5f), ph = (int) (pw * 16f / 9f);
+        FrameLayout pcard = new FrameLayout(this);
+        pcard.setBackground(round(CARD, 24, 0, 0)); pcard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        preview = new ImageView(this); preview.setScaleType(ImageView.ScaleType.CENTER_CROP); clip(preview, 18);
+        pcard.addView(preview, new FrameLayout.LayoutParams(pw, ph, Gravity.CENTER));
+        root.addView(pcard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        preview.setOnClickListener(v -> refreshPreview(null));
+        TextView hint = text("اضغط على المعاينة لآية تانية", 12, SUB, false);
+        hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(8), 0, dp(4)); root.addView(hint);
+        favBtn = text("", 14, ACC, true); favBtn.setGravity(Gravity.CENTER); favBtn.setPadding(0, dp(6), 0, dp(10));
+        favBtn.setOnClickListener(v -> {
+            if (curContent != null && curContent.ayah != null) { Prefs.toggleFav(this, curContent.ayah.key()); updateFavBtn(); }
+        });
+        root.addView(favBtn);
+
+        root.addView(section("الثيم"));
+        HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
+        themeRow = new LinearLayout(this); hs.addView(themeRow); root.addView(hs);
+
+        root.addView(section("المحتوى"));
+        srcRow = new LinearLayout(this); root.addView(srcRow);
+        srcArea = new LinearLayout(this); srcArea.setOrientation(LinearLayout.VERTICAL); srcArea.setPadding(0, dp(10), 0, 0);
+        root.addView(srcArea);
+        root.addView(section("الخط"));
+        fontRow = new LinearLayout(this); root.addView(fontRow);
+
+        root.addView(section("صورتك كخلفية"));
+        LinearLayout pc = card();
+        photoSw = new Switch(this); photoSw.setText("استخدم صورتي كخلفية"); photoSw.setTextColor(TXT); photoSw.setTextSize(15);
+        photoSw.setTypeface(Fonts.get(this, 0));
+        photoSw.setChecked(Prefs.photoOn(this) && Renderer.photoFile(this).exists());
+        photoSw.setOnCheckedChangeListener((b, on) -> {
+            if (on && !Renderer.photoFile(this).exists()) { b.setChecked(false); pickPhoto(); return; }
+            Prefs.setPhotoOn(this, on); refreshPreview(null);
+        });
+        pc.addView(photoSw);
+        Button pick = button("اختار صورة من المعرض", false);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)); plp.topMargin = dp(10);
+        pc.addView(pick, plp); pick.setOnClickListener(v -> pickPhoto());
+        TextView pn = text("الآية بتتكتب فوق الصورة مع تعتيم خفيف. الصورة بتتحفظ جوه التطبيق بس.", 12, SUB, false); pn.setPadding(0, dp(8), 0, 0);
+        pc.addView(pn); root.addView(pc);
+
+        root.addView(section("مكان الخلفية"));
+        targetRow = new LinearLayout(this); root.addView(targetRow);
+
+        root.addView(section("التغيير التلقائي"));
+        final Switch sw = new Switch(this);
+        sw.setText("شغّل التغيير بالمدة"); sw.setTextColor(TXT); sw.setTextSize(15); sw.setTypeface(Fonts.get(this, 0));
+        sw.setChecked(Prefs.auto(this)); root.addView(sw);
+        intervalRow = new LinearLayout(this); intervalRow.setPadding(0, dp(10), 0, 0); root.addView(intervalRow);
+        sw.setOnCheckedChangeListener((b, on) -> { Prefs.setAuto(this, on); schedule(); if (on && !ignoring()) explainBattery(); });
+
+        root.addView(section("تغيير مع كل قفل / فتح"));
+        LinearLayout uc = card();
+        Switch usw = new Switch(this);
+        usw.setText("غيّر الخلفية مع كل قفل أو فتح"); usw.setTextColor(TXT); usw.setTextSize(15); usw.setTypeface(Fonts.get(this, 0));
+        usw.setChecked(Prefs.unlockOn(this)); uc.addView(usw);
+        unlockEvRow = new LinearLayout(this); unlockEvRow.setPadding(0, dp(10), 0, 0); uc.addView(unlockEvRow);
+        TextView gl = text("أقل فاصل بين تغييرين", 12, SUB, false); gl.setPadding(0, dp(10), 0, dp(6)); uc.addView(gl);
+        unlockGapRow = new LinearLayout(this); uc.addView(unlockGapRow);
+        TextView un = text("بيشتغل بخدمة دايمة بإشعار صغير. بيستهلك بطارية أكتر شوية: كل تغيير بيجهّز الصورة اللي بعدها في الخلفية عشان القفل يتغير بسرعة. كل ما كبّرت الفاصل البطارية بتوفر أكتر. بعد إعادة التشغيل بيرجع لوحده.", 12, SUB, false);
+        un.setPadding(0, dp(10), 0, 0); uc.addView(un);
+        usw.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setUnlockOn(this, on);
+            if (on) { askNotif(); UnlockService.start(this); if (!ignoring()) explainBattery(); } else UnlockService.stop(this);
+        });
+        root.addView(uc);
+
+        root.addView(section("حماية من إيقاف التطبيق"));
+        LinearLayout bc = card();
+        batteryStatus = text("", 14, TXT, true); bc.addView(batteryStatus);
+        TextView bw = text("الموبايل ساعات بيقفل التطبيقات في الخلفية فالخلفية بتفضل ثابتة. استثناء البطارية بيخلّي التغيير يشتغل.", 12, SUB, false);
+        bw.setPadding(0, dp(6), 0, dp(10)); bc.addView(bw);
+        Button b1 = button("استثناء من توفير البطارية", false); b1.setOnClickListener(v -> requestExemption()); bc.addView(b1);
+        TextView hb = text(brandHint(), 12, TXT, false); hb.setPadding(0, dp(10), 0, dp(6)); bc.addView(hb);
+        Button b2 = button("افتح إعدادات التطبيق / التشغيل التلقائي", false); b2.setOnClickListener(v -> openBrandSettings()); bc.addView(b2);
+        root.addView(bc);
+
+        Button now = button("طبّق الآن", true); now.setTextSize(16);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)); bl.topMargin = dp(22);
+        root.addView(now, bl);
+        now.setOnClickListener(v -> applyNow(curContent));
+
+        TextView note = text("نص الآيات: الرسم العثماني من مشروع Tanzil عبر api.alquran.cloud (راجعته مع api.quran.com). التفسير: التفسير الميسر، مجمع الملك فهد. الأذكار: حصن المسلم عبر مشروع rn0x/Adhkar-json. الخطوط: Noto Naskh Arabic وAmiri وAref Ruqaa وReem Kufi (رخصة OFL).", 11, SUB, false);
+        note.setPadding(0, dp(18), 0, 0); root.addView(note);
+
+        buildThemes(); buildSources(); buildFonts(); buildTargets(); buildIntervals(); buildUnlock();
+        refreshPreview(null);
+        return sv;
+    }
+
+    void applyNow(final Renderer.Content ct) {
+        Toast.makeText(this, "جاري التطبيق...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String msg;
+            try { Applier.apply(this, ct); msg = "تم تغيير الخلفية"; }
+            catch (Exception e) { msg = "حصل خطأ: " + e.getMessage(); }
+            final String m = msg;
+            runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    void updateFavBtn() {
+        if (favBtn == null) return;
+        if (curContent == null || curContent.ayah == null) { favBtn.setText(""); return; }
+        favBtn.setText(Prefs.isFav(this, curContent.ayah.key()) ? "♥ في المفضلة (اضغط للإزالة)" : "♡ أضف الآية للمفضلة");
+    }
+
+    void refreshPreview(Renderer.Content fixed) {
+        final Renderer.Content ct = fixed != null ? fixed : Applier.content(this);
+        curContent = ct; updateFavBtn();
+        final Themes.T th = Applier.theme(this);
+        new Thread(() -> {
+            try {
+                Bitmap b = Renderer.render(this, 360, 640, th, ct, System.nanoTime());
+                runOnUiThread(() -> preview.setImageBitmap(b));
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    void renderThumbs() {
+        new Thread(() -> {
+            try {
+                Bitmap[] th = new Bitmap[Themes.ALL.length];
+                Ayat.A a = Ayat.find(this, "112:1"); if (a == null) a = Ayat.all(this).get(0);
+                Renderer.Content ct = Applier.of(a);
+                for (int i = 0; i < th.length; i++) th[i] = Renderer.render(this, 180, 320, Themes.ALL[i], ct, 7);
+                thumbs = th;
+                runOnUiThread(this::buildThemes);
+            } catch (Exception ignored) { }
+        }).start();
     }
 
     void buildThemes() {
         themeRow.removeAllViews();
-        int n = Themes.ALL.length;
-        for (int i = -1; i < n; i++) {
-            final int idx = i; boolean on = i == selTheme;
+        int sel = Prefs.theme(this);
+        for (int i = -2; i < Themes.ALL.length; i++) {
+            final int idx = i; boolean on = i == sel;
             LinearLayout cell = new LinearLayout(this); cell.setOrientation(LinearLayout.VERTICAL); cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setPadding(dp(6), dp(6), dp(6), dp(6));
             cell.setBackground(round(on ? CARD : 0x00000000, 16, on ? 2 : 0, ACC));
             ImageView iv = new ImageView(this); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); clip(iv, 12);
             if (i < 0) {
                 iv.setBackground(round(dark ? 0xFF2A3A32 : 0xFFDDE6E0, 12, 0, 0));
-            } else if (thumbs != null && thumbs[i] != null) iv.setImageBitmap(thumbs[i]);
-            else iv.setBackgroundColor(Themes.ALL[i].top);
-            cell.addView(iv, new LinearLayout.LayoutParams(dp(72), dp(128)));
-            TextView lbl = text(i < 0 ? "عشوائي" : Themes.ALL[i].name, 12, TXT, on); lbl.setGravity(Gravity.CENTER);
-            lbl.setPadding(0, dp(4), 0, 0);
+                TextView ic = text(i == -2 ? "🕒" : "🎲", 26, TXT, false); ic.setGravity(Gravity.CENTER);
+                FrameLayout fl = new FrameLayout(this); fl.addView(iv); fl.addView(ic, new FrameLayout.LayoutParams(-1, -1));
+                cell.addView(fl, new LinearLayout.LayoutParams(dp(72), dp(128)));
+            } else {
+                if (thumbs != null && thumbs[i] != null) iv.setImageBitmap(thumbs[i]); else iv.setBackgroundColor(Themes.ALL[i].top);
+                cell.addView(iv, new LinearLayout.LayoutParams(dp(72), dp(128)));
+            }
+            String name = i == -2 ? "حسب الوقت" : i == -1 ? "عشوائي" : Themes.ALL[i].name;
+            TextView lbl = text(name, 12, TXT, on); lbl.setGravity(Gravity.CENTER); lbl.setPadding(0, dp(4), 0, 0);
             cell.addView(lbl);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(86), ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(86), ViewGroup.LayoutParams.WRAP_CONTENT); lp.setMarginEnd(dp(6));
             themeRow.addView(cell, lp);
-            cell.setOnClickListener(v -> { selTheme = idx; Prefs.setTheme(this, idx); ACC = accent(); buildThemes(); refreshPreview(); buildTargets(); buildIntervals(); });
+            cell.setOnClickListener(v -> {
+                Prefs.setTheme(this, idx);
+                if (Prefs.photoOn(this)) { Prefs.setPhotoOn(this, false); photoSw.setChecked(false); }
+                ACC = accent(); buildThemes(); buildSources(); buildFonts(); buildTargets(); buildIntervals(); buildUnlock(); refreshPreview(curContent);
+                showTabBarOnly();
+            });
         }
     }
 
+    void showTabBarOnly() { // refresh accent color of the tab bar without rebuilding page 0
+        String[] names = {"الخلفية", "الآيات", "الأذكار"};
+        for (int k = 0; k < tabBar.getChildCount(); k++) {
+            TextView t = (TextView) tabBar.getChildAt(k);
+            t.setTextColor(k == curTab ? ACC : SUB);
+        }
+    }
+
+    void buildSources() {
+        chips(srcRow, Prefs.SOURCES, Prefs.source(this), i -> { Prefs.setSource(this, i); buildSources(); refreshPreview(null); });
+        srcArea.removeAllViews();
+        int src = Prefs.source(this);
+        if (src == 0) {
+            HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(this); hs.addView(row);
+            String cur = Prefs.category(this);
+            addCatChip(row, "الكل", "", cur.isEmpty());
+            for (String c : Ayat.CATS) addCatChip(row, c, c, c.equals(cur));
+            srcArea.addView(hs);
+        } else if (src == 1) {
+            int n = Prefs.favorites(this).size();
+            srcArea.addView(text(n == 0 ? "ما فيش مفضلة لسه. اضغط ♡ تحت المعاينة أو من تبويب الآيات." : "بيختار من مفضلتك (" + n + " آية).", 12, SUB, false));
+        } else {
+            final EditText et = new EditText(this);
+            et.setText(Prefs.customText(this)); et.setHint("اكتب دعاءك أو نصك هنا");
+            et.setHintTextColor(SUB); et.setTextColor(TXT); et.setTextSize(15); et.setTypeface(Fonts.get(this, 0));
+            et.setMinLines(3); et.setGravity(Gravity.TOP | Gravity.RIGHT); et.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            et.setPadding(dp(14), dp(12), dp(14), dp(12)); et.setBackground(round(CARD, 14, 0, 0));
+            et.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+                @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+                @Override public void afterTextChanged(Editable e) { Prefs.setCustomText(MainActivity.this, e.toString()); }
+            });
+            srcArea.addView(et);
+            Button pv = button("معاينة", false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)); lp.topMargin = dp(8);
+            srcArea.addView(pv, lp);
+            pv.setOnClickListener(v -> {
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                imm.hideSoftInputFromWindow(et.getWindowToken(), 0);
+                refreshPreview(null);
+            });
+        }
+    }
+
+    void addCatChip(LinearLayout row, String label, final String val, boolean on) {
+        TextView t = text(label, 13, on ? Color.WHITE : TXT, on);
+        t.setGravity(Gravity.CENTER); t.setPadding(dp(16), 0, dp(16), 0);
+        t.setBackground(round(on ? ACC : CARD, 14, 0, 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)); lp.setMarginEnd(dp(8));
+        row.addView(t, lp);
+        t.setOnClickListener(v -> { Prefs.setCategory(this, val); buildSources(); refreshPreview(null); });
+    }
+
+    void buildFonts() { chips(fontRow, Fonts.NAMES, Prefs.font(this), i -> { Prefs.setFont(this, i); buildFonts(); refreshPreview(curContent); }); }
+    void buildTargets() { chips(targetRow, Prefs.TARGETS, Prefs.target(this), i -> { Prefs.setTarget(this, i); buildTargets(); }); }
+    void buildIntervals() {
+        chips(intervalRow, Prefs.INTERVALS, Prefs.interval(this), i -> { Prefs.setInterval(this, i); buildIntervals(); if (Prefs.auto(this)) schedule(); });
+    }
+    void buildUnlock() {
+        chips(unlockEvRow, Prefs.UNLOCK_EVENTS, Prefs.unlockEvent(this), i -> { Prefs.setUnlockEvent(this, i); buildUnlock(); });
+        chips(unlockGapRow, Prefs.GAPS, Prefs.unlockGap(this), i -> { Prefs.setUnlockGap(this, i); buildUnlock(); });
+    }
+
     void schedule() {
-        if (!auto) { Scheduler.cancel(this); return; }
+        if (!Prefs.auto(this)) { Scheduler.cancel(this); return; }
         Scheduler.schedule(this);
-        Toast.makeText(this, "التغيير التلقائي: كل " + Prefs.INTERVALS[selInterval], Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "التغيير التلقائي: كل " + Prefs.INTERVALS[Prefs.interval(this)], Toast.LENGTH_SHORT).show();
     }
 
-    @Override protected void onResume() {
-        super.onResume();
-        if (auto) Scheduler.schedule(this); // self-heal if the system dropped the jobs
-        updateBattery();
+    // ---------------------------------------------------------------- photo
+
+    void pickPhoto() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+        try { startActivityForResult(Intent.createChooser(i, "اختار صورة"), 11); }
+        catch (Exception e) { Toast.makeText(this, "مفيش تطبيق معرض متاح", Toast.LENGTH_SHORT).show(); }
     }
 
-    boolean ignoring() {
-        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        return pm.isIgnoringBatteryOptimizations(getPackageName());
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 11 || res != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri u = data.getData();
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+                try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+                int sample = 1; while (Math.max(o.outWidth, o.outHeight) / sample > 2000) sample *= 2;
+                BitmapFactory.Options o2 = new BitmapFactory.Options(); o2.inSampleSize = sample;
+                Bitmap b;
+                try (InputStream in = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o2); }
+                if (b != null) {
+                    try (FileOutputStream fo = new FileOutputStream(Renderer.photoFile(this))) { b.compress(Bitmap.CompressFormat.JPEG, 90, fo); }
+                    b.recycle(); ok = true;
+                }
+            } catch (Exception ignored) { }
+            final boolean fin = ok;
+            runOnUiThread(() -> {
+                if (fin) { Prefs.setPhotoOn(this, true); photoSw.setChecked(true); refreshPreview(curContent); }
+                else Toast.makeText(this, "ما قدرتش أقرأ الصورة", Toast.LENGTH_SHORT).show();
+            });
+        }).start();
     }
+
+    // ---------------------------------------------------------------- page 1: ayat
+
+    View buildAyahPage() {
+        LinearLayout root = new LinearLayout(this);
+        ScrollView sv = scroll(root);
+        root.addView(text("آية اليوم", 24, TXT, true));
+        TextView sub = text("آية جديدة كل يوم مع تفسيرها الميسر", 13, SUB, false); sub.setPadding(0, dp(4), 0, dp(14)); root.addView(sub);
+        root.addView(ayahCard(Ayat.ofDay(this), true));
+        TextView w = text("ضيف ويدجت «آية اليوم» من شاشة الويدجتس في الموبايل.", 12, SUB, false); w.setPadding(0, dp(8), 0, 0); root.addView(w);
+
+        List<String> favs = new ArrayList<>(Prefs.favorites(this));
+        if (!favs.isEmpty()) {
+            root.addView(section("مفضلتي (" + favs.size() + ")"));
+            for (String k : favs) { Ayat.A a = Ayat.find(this, k); if (a != null) { View v = ayahCard(a, false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); root.addView(v, lp); } }
+        }
+
+        root.addView(section("تصفّح حسب الموضوع"));
+        HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this); hs.addView(row); root.addView(hs);
+        addBrowseChip(row, "الكل", "");
+        for (String c : Ayat.CATS) addBrowseChip(row, c, c);
+        LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(0, dp(12), 0, 0);
+        for (Ayat.A a : Ayat.byCategory(this, browseCat)) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); list.addView(ayahCard(a, false), lp); }
+        root.addView(list);
+        TextView src = text("النص: Tanzil (الرسم العثماني) عبر api.alquran.cloud. التفسير: التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف. الآيات اخترتها بمواضيعها كاختيار عام، والنص نفسه مطابق للمصدر.", 11, SUB, false);
+        src.setPadding(0, dp(14), 0, 0); root.addView(src);
+        return sv;
+    }
+
+    void addBrowseChip(LinearLayout row, String label, final String val) {
+        boolean on = val.equals(browseCat);
+        TextView t = text(label, 13, on ? Color.WHITE : TXT, on);
+        t.setGravity(Gravity.CENTER); t.setPadding(dp(16), 0, dp(16), 0); t.setBackground(round(on ? ACC : CARD, 14, 0, 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)); lp.setMarginEnd(dp(8));
+        row.addView(t, lp);
+        t.setOnClickListener(v -> { browseCat = val; showTab(1); });
+    }
+
+    View ayahCard(final Ayat.A a, boolean expanded) {
+        LinearLayout c = card();
+        TextView t = text(a.t, 19, TXT, false); t.setLineSpacing(0, 1.4f); t.setGravity(Gravity.CENTER); c.addView(t);
+        TextView r = text(a.ref(), 12, ACC, true); r.setGravity(Gravity.CENTER); r.setPadding(0, dp(8), 0, dp(4)); c.addView(r);
+        final LinearLayout tafsir = new LinearLayout(this); tafsir.setOrientation(LinearLayout.VERTICAL);
+        tafsir.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        TextView th = text("التفسير الميسر", 12, SUB, true); th.setPadding(0, dp(6), 0, dp(4)); tafsir.addView(th);
+        TextView tt = text(a.m, 14, TXT, false); tt.setLineSpacing(0, 1.3f); tafsir.addView(tt);
+        c.addView(tafsir);
+        LinearLayout acts = new LinearLayout(this); acts.setPadding(0, dp(10), 0, 0);
+        final TextView fav = text(Prefs.isFav(this, a.key()) ? "♥ مفضلة" : "♡ مفضلة", 13, ACC, true);
+        fav.setGravity(Gravity.CENTER);
+        fav.setOnClickListener(v -> { Prefs.toggleFav(this, a.key()); showTab(1); });
+        TextView tf = text("التفسير", 13, ACC, true); tf.setGravity(Gravity.CENTER);
+        tf.setOnClickListener(v -> tafsir.setVisibility(tafsir.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        TextView wp = text("خلفية", 13, ACC, true); wp.setGravity(Gravity.CENTER);
+        wp.setOnClickListener(v -> applyNow(Applier.of(a)));
+        acts.addView(fav, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        acts.addView(tf, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        acts.addView(wp, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        c.addView(acts);
+        return c;
+    }
+
+    // ---------------------------------------------------------------- page 2: adhkar
+
+    View buildAdhkarPage() {
+        LinearLayout root = new LinearLayout(this);
+        ScrollView sv = scroll(root);
+        root.addView(text("أذكار الصباح والمساء", 24, TXT, true));
+        TextView sub = text("نصوص حصن المسلم، من مشروع rn0x/Adhkar-json", 13, SUB, false); sub.setPadding(0, dp(4), 0, dp(14)); root.addView(sub);
+
+        LinearLayout nc = card();
+        nc.addView(text("تذكير بالإشعارات", 15, TXT, true));
+        nc.addView(reminderRow("أذكار الصباح", true));
+        nc.addView(reminderRow("أذكار المساء", false));
+        TextView nn = text("الإشعار بيظهر قريب من الوقت (ممكن يتأخر دقايق بحسب نظام الموبايل) وفيه ذكر قصير. اضغط عليه يفتح القائمة كاملة.", 12, SUB, false); nn.setPadding(0, dp(8), 0, 0);
+        nc.addView(nn); root.addView(nc);
+
+        root.addView(section("الأذكار"));
+        for (Adhkar.D d : Adhkar.all(this)) {
+            LinearLayout c = card();
+            TextView t = text(d.t, 17, TXT, false); t.setLineSpacing(0, 1.4f); c.addView(t);
+            if (d.n > 1) { TextView n = text("× " + d.n, 12, ACC, true); n.setPadding(0, dp(8), 0, 0); c.addView(n); }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10);
+            root.addView(c, lp);
+        }
+        return sv;
+    }
+
+    View reminderRow(String label, final boolean morning) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(0, dp(10), 0, 0);
+        final Switch sw = new Switch(this); sw.setText(label); sw.setTextColor(TXT); sw.setTextSize(14); sw.setTypeface(Fonts.get(this, 0));
+        sw.setChecked(morning ? Prefs.morningOn(this) : Prefs.eveningOn(this));
+        row.addView(sw, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        int mins = morning ? Prefs.morningTime(this) : Prefs.eveningTime(this);
+        final Button tb = button(fmt(mins), false); tb.setMinWidth(dp(86));
+        row.addView(tb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
+        sw.setOnCheckedChangeListener((b, on) -> {
+            if (morning) Prefs.setMorningOn(this, on); else Prefs.setEveningOn(this, on);
+            if (on) askNotif();
+            Notifier.schedule(this);
+        });
+        tb.setOnClickListener(v -> {
+            int m = morning ? Prefs.morningTime(this) : Prefs.eveningTime(this);
+            new TimePickerDialog(this, (tp, h, mi) -> {
+                if (morning) Prefs.setMorningTime(this, h * 60 + mi); else Prefs.setEveningTime(this, h * 60 + mi);
+                tb.setText(fmt(h * 60 + mi)); Notifier.schedule(this);
+            }, m / 60, m % 60, false).show();
+        });
+        return row;
+    }
+
+    String fmt(int m) {
+        int h = m / 60, mi = m % 60; String ap = h >= 12 ? "م" : "ص"; int h12 = h % 12 == 0 ? 12 : h % 12;
+        return h12 + ":" + (mi < 10 ? "0" : "") + mi + " " + ap;
+    }
+
+    void askNotif() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5);
+    }
+
+    // ---------------------------------------------------------------- battery
+
+    boolean ignoring() { return ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()); }
 
     void updateBattery() {
         if (batteryStatus == null) return;
@@ -247,31 +613,23 @@ public class MainActivity extends Activity {
         String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
         if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco"))
             return "شاومي: فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وبعدها من «توفير البطارية» اختار للتطبيق «بدون قيود».";
-        if (m.contains("samsung"))
-            return "سامسونج: الإعدادات > البطارية > حدود استخدام الخلفية > «التطبيقات التي لا تنام أبداً» وضيف التطبيق.";
-        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus"))
-            return "أوبو/ريلمي/ون بلس: فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» للتطبيق.";
-        if (m.contains("vivo") || m.contains("iqoo"))
-            return "فيفو: فعّل «التشغيل التلقائي» و«استهلاك عالي للطاقة في الخلفية» للتطبيق.";
-        if (m.contains("huawei") || m.contains("honor"))
-            return "هواوي/هونر: إدارة التشغيل > التطبيق > إدارة يدوية، وفعّل التشغيل التلقائي والخلفية.";
+        if (m.contains("samsung")) return "سامسونج: الإعدادات > البطارية > حدود استخدام الخلفية > «التطبيقات التي لا تنام أبداً» وضيف التطبيق.";
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) return "أوبو/ريلمي/ون بلس: فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» للتطبيق.";
+        if (m.contains("vivo") || m.contains("iqoo")) return "فيفو: فعّل «التشغيل التلقائي» و«استهلاك عالي للطاقة في الخلفية» للتطبيق.";
+        if (m.contains("huawei") || m.contains("honor")) return "هواوي/هونر: إدارة التشغيل > التطبيق > إدارة يدوية، وفعّل التشغيل التلقائي والخلفية.";
         return "لو الخلفية بتتوقف: من إعدادات الموبايل خلّي بطارية التطبيق «بدون قيود» وفعّل التشغيل التلقائي لو موجود.";
     }
 
     void explainBattery() {
-        new AlertDialog.Builder(this)
-            .setTitle("عشان الخلفية تتغير فعلاً")
+        new AlertDialog.Builder(this).setTitle("عشان الخلفية تتغير فعلاً")
             .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق بالاستثناء من توفير البطارية.\n\n" + brandHint())
-            .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption())
-            .setNegativeButton("بعدين", null).show();
+            .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption()).setNegativeButton("بعدين", null).show();
     }
 
     void requestExemption() {
-        try {
-            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) {
-            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
-            catch (Exception e2) { openAppDetails(); }
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception e2) { openAppDetails(); }
         }
     }
 
@@ -279,15 +637,14 @@ public class MainActivity extends Activity {
         String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase();
         try {
             if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) {
-                Intent i = new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-                startActivity(i); return;
+                startActivity(new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")));
+                return;
             }
         } catch (Exception ignored) { }
         openAppDetails();
     }
 
     void openAppDetails() {
-        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
-        catch (Exception ignored) { }
+        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
     }
 }

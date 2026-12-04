@@ -7,5 +7,8 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (Prefs.auto(c)) Scheduler.schedule(c);
+        Notifier.schedule(c);
+        PrayerManager.schedule(c);
+        if (Prefs.unlockOn(c)) UnlockService.start(c);
     }
 }
