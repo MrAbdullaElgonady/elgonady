@@ -36,6 +36,12 @@ public class Prefs {
     public static void setCategory(Context c, String v) { sp(c).edit().putString("category", v).apply(); }
     public static String customText(Context c) { return sp(c).getString("custom", ""); }
     public static void setCustomText(Context c, String v) { sp(c).edit().putString("custom", v).apply(); }
+    /** 0 curated, 1 whole Quran, 2 one surah, 3 one juz */
+    public static int poolMode(Context c) { return sp(c).getInt("poolMode", 0); }
+    public static void setPoolMode(Context c, int v) { sp(c).edit().putInt("poolMode", v).apply(); }
+    public static int poolValue(Context c) { return sp(c).getInt("poolValue", 1); }
+    public static void setPoolValue(Context c, int v) { sp(c).edit().putInt("poolValue", v).apply(); }
+    public static final String[] POOLS = {"آيات مختارة", "المصحف كله", "سورة", "جزء"};
     public static int font(Context c) { return sp(c).getInt("font", 0); }
     public static void setFont(Context c, int v) { sp(c).edit().putInt("font", v).apply(); }
     public static boolean photoOn(Context c) { return sp(c).getBoolean("photoOn", false); }

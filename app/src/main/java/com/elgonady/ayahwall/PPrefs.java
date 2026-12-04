@@ -4,8 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 public class PPrefs {
-    public static final String[] SOUNDS = {"أذان (تسجيل ١)", "أذان (تسجيل ٢)", "تنبيه هادئ قصير", "صوت الإشعار الافتراضي"};
-    public static final String[] SOUND_KEYS = {"adhan1", "adhan2", "soft_alert", ""};
+    public static final String[] SOUNDS = {"أذان ١ (قصير)", "أذان ٢", "تنبيه هادئ قصير", "صوت الإشعار الافتراضي", "أذان ٣ (عاصم جاويد)", "أذان ٤ (عاصم جاويد، الثاني)", "أذان ٥ (محمد بابر)", "أذان ٦ (مسجد KLCC)", "أذان ٧ (مسجد النبي، ejaz215)", "ملف صوت من عندي"};
+    public static final String[] SOUND_KEYS = {"adhan1", "adhan2", "soft_alert", "", "adhan3", "adhan4", "adhan5", "adhan6", "adhan7", "custom"};
+    public static final int CUSTOM = 9;
     public static final String[] ASR = {"الجمهور (ظل مثل الشيء)", "الحنفي (ظل مثلين)"};
     public static final String[] PRAYERS = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
     static final int[] PRAYER_IDX = {0, 2, 3, 4, 5}; // index into PrayerCalc arrays
@@ -27,6 +28,12 @@ public class PPrefs {
     public static void setFajrSound(Context c, int v) { sp(c).edit().putInt("sFajr", v).apply(); }
     public static int otherSound(Context c) { return sp(c).getInt("sOther", 0); }
     public static void setOtherSound(Context c, int v) { sp(c).edit().putInt("sOther", v).apply(); }
+
+    public static String customName(Context c) { return sp(c).getString("customName", ""); }
+    public static void setCustomName(Context c, String v) { sp(c).edit().putString("customName", v).apply(); }
+    public static java.io.File customFile(Context c) { return new java.io.File(c.getFilesDir(), "custom_adhan.bin"); }
+    public static boolean onboarded(Context c) { return sp(c).getBoolean("onboarded", false); }
+    public static void setOnboarded(Context c, boolean v) { sp(c).edit().putBoolean("onboarded", v).apply(); }
 
     /** -1 = GPS (last known), else index in Cities */
     public static int city(Context c) { return sp(c).getInt("pCity", 0); }

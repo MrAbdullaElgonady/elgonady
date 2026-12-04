@@ -20,7 +20,7 @@ import android.widget.*;
 public class PrayerPage {
     final MainActivity a;
     LinearLayout root; QiblaView qibla; MediaPlayer mp;
-    TextView locView, exactView;
+    TextView locView, exactView, heroLabel, heroName, heroCount, heroTime;
 
     PrayerPage(MainActivity a) { this.a = a; }
 
@@ -39,20 +39,36 @@ public class PrayerPage {
         root.addView(a.text("مواقيت الصلاة", 24, a.TXT, true));
         TextView sub = a.text("بتتحسب على الموبايل من غير إنترنت", 13, a.SUB, false); sub.setPadding(0, a.dp(4), 0, a.dp(14)); root.addView(sub);
 
-        // today
+        // hero: next prayer + countdown
         long[] t = PrayerManager.dayMillis(a, 0);
         PrayerManager.Next nx = PrayerManager.next(a, false);
+        LinearLayout hero = new LinearLayout(a); hero.setOrientation(LinearLayout.VERTICAL); hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setPadding(a.dp(20), a.dp(26), a.dp(20), a.dp(26));
+        hero.setBackground(a.round(a.ACC, 30, 0, 0));
+        heroLabel = a.text("الصلاة الجاية", 13, 0xCCFFFFFF, false);
+        heroName = a.text(nx != null ? PPrefs.PRAYERS[nx.prayer] : "-", 34, 0xFFFFFFFF, true);
+        heroCount = a.text("", 30, 0xFFE8D9A8, true); heroCount.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        heroTime = a.text(nx != null ? PrayerManager.fmt(nx.at) : "", 14, 0xCCFFFFFF, false);
+        hero.addView(heroLabel); hero.addView(heroName); hero.addView(heroCount); hero.addView(heroTime);
+        root.addView(hero);
+
         LinearLayout tc = a.card();
         tc.addView(a.text(PPrefs.locationName(a) + "  •  " + PrayerCalc.METHODS[PPrefs.method(a)], 12, a.SUB, false));
+        long now = System.currentTimeMillis();
         for (int i = 0; i < 6; i++) {
-            LinearLayout row = new LinearLayout(a); row.setPadding(0, a.dp(9), 0, 0);
-            boolean isNext = nx != null && i != 1 && PPrefs.PRAYER_IDX[nx.prayer] == i;
-            int col = isNext ? a.ACC : a.TXT;
+            boolean isNext = nx != null && i != 1 && PPrefs.PRAYER_IDX[nx.prayer] == i && nx.at == t[i];
+            boolean past = t[i] > 0 && t[i] < now;
+            int col = isNext ? 0xFFFFFFFF : (past ? a.SUB : a.TXT);
+            LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12));
+            if (isNext) row.setBackground(a.round(a.ACC, 16, 0, 0));
             row.addView(a.text(PrayerCalc.NAMES[i], 17, col, isNext), new LinearLayout.LayoutParams(0, -2, 1f));
             row.addView(a.text(t[i] > 0 ? PrayerManager.fmt(t[i]) : "-", 17, col, isNext));
-            tc.addView(row);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = a.dp(6);
+            tc.addView(row, rl);
         }
-        root.addView(tc);
+        LinearLayout.LayoutParams tcl = new LinearLayout.LayoutParams(-1, -2); tcl.topMargin = a.dp(14);
+        root.addView(tc, tcl);
 
         // alerts
         root.addView(a.section("التنبيهات"));
@@ -76,17 +92,21 @@ public class PrayerPage {
         exactView.setOnClickListener(v -> askExact());
         root.addView(ac);
 
-        root.addView(a.section("صوت أذان الفجر"));
-        LinearLayout r1 = new LinearLayout(a); root.addView(r1);
-        soundChips(r1, true);
-        root.addView(a.section("صوت باقي الصلوات"));
-        LinearLayout r2 = new LinearLayout(a); root.addView(r2);
-        soundChips(r2, false);
-        TextView sn = a.text("الأذان: تسجيلين CC0 من Wikimedia Commons. التنبيه الهادئ نغمة مولّدة داخل المشروع. لو غيّرت الصوت وكان الإشعار اتعمل قبل كده، الصوت الجديد بيشتغل من الإشعار الجاي.", 12, a.SUB, false);
-        sn.setPadding(0, a.dp(8), 0, 0); root.addView(sn);
-        Button test = a.button("جرّب الصوت المختار للفجر", false);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, a.dp(46)); tl.topMargin = a.dp(8);
-        root.addView(test, tl); test.setOnClickListener(v -> preview());
+        root.addView(a.section("الأصوات"));
+        LinearLayout sc = a.card();
+        soundRow(sc, "صوت الفجر", true);
+        soundRow(sc, "باقي الصلوات", false);
+        Button pick = a.button("أضف ملف صوت من عندي", false);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, a.dp(48)); pl.topMargin = a.dp(14);
+        sc.addView(pick, pl);
+        pick.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("audio/*");
+            try { a.startActivityForResult(Intent.createChooser(i, "اختار ملف الأذان"), 12); }
+            catch (Exception e) { Toast.makeText(a, "مفيش تطبيق ملفات متاح", Toast.LENGTH_SHORT).show(); }
+        });
+        TextView sn = a.text("٧ تسجيلات أذان بتراخيص حرة (CC0 وCC BY) مذكورة مصادرها في NOTICE.md، وتنبيه هادئ مولّد داخل المشروع. لو غيّرت الصوت وكان الإشعار اتعمل قبل كده، الصوت الجديد بيشتغل من الإشعار الجاي.", 12, a.SUB, false);
+        sn.setLineSpacing(0, 1.25f); sn.setPadding(0, a.dp(10), 0, 0); sc.addView(sn);
+        root.addView(sc);
 
         // location
         root.addView(a.section("الموقع"));
@@ -158,24 +178,44 @@ public class PrayerPage {
         return s;
     }
 
-    void soundChips(LinearLayout row, boolean fajr) {
-        a.chips(row, new String[]{"أذان ١", "أذان ٢", "هادئ", "افتراضي"}, fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a), i -> {
+    void soundRow(LinearLayout parent, String label, boolean fajr) {
+        LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(0, a.dp(8), 0, a.dp(4));
+        LinearLayout mid = new LinearLayout(a); mid.setOrientation(LinearLayout.VERTICAL);
+        mid.addView(a.text(label, 12, a.SUB, false));
+        int cur = fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a);
+        TextView name = a.text(PPrefs.SOUNDS[cur], 15, a.TXT, true); name.setPadding(0, a.dp(2), 0, 0); mid.addView(name);
+        row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button ch = a.button("تغيير", false); Button pl = a.button("▶", false);
+        row.addView(ch, new LinearLayout.LayoutParams(a.dp(76), a.dp(44)));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(a.dp(52), a.dp(44)); plp.setMarginStart(a.dp(8));
+        row.addView(pl, plp);
+        parent.addView(row);
+        ch.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle(label).setSingleChoiceItems(PPrefs.SOUNDS, fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a), (d, i) -> {
+            if (i == PPrefs.CUSTOM && !PPrefs.customFile(a).exists()) { Toast.makeText(a, "أضف ملف صوت الأول", Toast.LENGTH_SHORT).show(); return; }
             if (fajr) PPrefs.setFajrSound(a, i); else PPrefs.setOtherSound(a, i);
-            soundChips(row, fajr);
-        });
+            d.dismiss(); rebuild();
+        }).show());
+        pl.setOnClickListener(v -> preview(fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a)));
     }
 
-    void preview() {
+    void preview(int s) {
         try {
             if (mp != null) { mp.release(); mp = null; }
-            int s = PPrefs.fajrSound(a);
-            if (PPrefs.SOUND_KEYS[s].isEmpty()) { Toast.makeText(a, "ده صوت إشعار الموبايل الافتراضي", Toast.LENGTH_SHORT).show(); return; }
-            int id = a.getResources().getIdentifier(PPrefs.SOUND_KEYS[s], "raw", a.getPackageName());
-            mp = MediaPlayer.create(a, id);
+            if (s != PPrefs.CUSTOM && PPrefs.SOUND_KEYS[s].isEmpty()) { Toast.makeText(a, "ده صوت إشعار الموبايل الافتراضي", Toast.LENGTH_SHORT).show(); return; }
+            if (s == PPrefs.CUSTOM) {
+                mp = new MediaPlayer(); mp.setDataSource(PPrefs.customFile(a).getAbsolutePath()); mp.prepare();
+            } else {
+                int id = a.getResources().getIdentifier(PPrefs.SOUND_KEYS[s], "raw", a.getPackageName());
+                mp = MediaPlayer.create(a, id);
+            }
             mp.setOnCompletionListener(m -> { m.release(); mp = null; });
             mp.start();
-            Toast.makeText(a, "بيشتغل... اضغط تاني على الزر للإيقاف وإعادة التشغيل", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, "بيشتغل... اضغط ▶ تاني لإعادة التشغيل", Toast.LENGTH_SHORT).show();
         } catch (Exception e) { Toast.makeText(a, "تعذّر تشغيل الصوت", Toast.LENGTH_SHORT).show(); }
+    }
+
+    void tick(PrayerManager.Next n, long secs, String left) {
+        if (heroCount != null) { heroCount.setText(left); heroName.setText(PPrefs.PRAYERS[n.prayer]); heroTime.setText(PrayerManager.fmt(n.at)); }
     }
 
     void changed() { PrayerManager.schedule(a); a.updateBanner(); rebuild(); }

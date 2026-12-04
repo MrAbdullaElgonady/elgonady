@@ -1,4 +1,4 @@
-# AyahWall (آيات القفل)
+# نور الجنيدي (Nur Al-Gunaidy)
 Offline Android app (no accounts, no subscriptions, everything unlocked).
 
 Features: rotating Quran-ayah wallpapers (22 themes, time-of-day theme, own photo background, fonts, categories, favorites,
@@ -15,4 +15,6 @@ Alerts use AlarmManager.setAlarmClock when exact alarms are allowed, otherwise a
 Compare against your local mosque / official timetable and use the minute adjustments if needed.
 
 ## Sources and licenses (see NOTICE.md)
-Adhan audio: two CC0 recordings from Wikimedia Commons plus a generated soft chime. Details in NOTICE.md.
+Adhan audio: 7 recordings under CC0 / CC BY plus a generated soft chime, and a picker for your own audio file. Details in NOTICE.md.
+Whole Quran offline (6236 ayat) with pools: curated, whole Quran, surah, juz, favorites; long ayat are split into readable parts.
+Package id stays com.elgonady.ayahwall so updates install over earlier versions.

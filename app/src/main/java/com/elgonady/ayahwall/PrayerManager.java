@@ -115,7 +115,8 @@ public class PrayerManager {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         for (int s = 0; s < PPrefs.SOUNDS.length; s++) {
             NotificationChannel ch = new NotificationChannel(channelId(s), "مواقيت الصلاة: " + PPrefs.SOUNDS[s], NotificationManager.IMPORTANCE_HIGH);
-            if (!PPrefs.SOUND_KEYS[s].isEmpty()) {
+            if (s == PPrefs.CUSTOM) ch.setSound(null, null);
+            else if (!PPrefs.SOUND_KEYS[s].isEmpty()) {
                 Uri u = Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + PPrefs.SOUND_KEYS[s]);
                 ch.setSound(u, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             }
@@ -133,6 +134,7 @@ public class PrayerManager {
     public static void notifyPrayer(Context c, int k) {
         channels(c);
         int snd = k == 0 ? PPrefs.fajrSound(c) : PPrefs.otherSound(c);
+        if (snd == PPrefs.CUSTOM && !PPrefs.customFile(c).exists()) snd = 0;
         Intent open = new Intent(c, MainActivity.class).putExtra("tab", 3).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 32, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, channelId(snd))
@@ -141,7 +143,9 @@ public class PrayerManager {
             .setContentText(PPrefs.locationName(c))
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(tap).setAutoCancel(true);
-        if (Build.VERSION.SDK_INT < 26 && !PPrefs.SOUND_KEYS[snd].isEmpty())
+        if (snd == PPrefs.CUSTOM) {
+            try { AdhanService.start(c, PPrefs.PRAYERS[k]); } catch (Exception ignored) { }
+        } else if (Build.VERSION.SDK_INT < 26 && !PPrefs.SOUND_KEYS[snd].isEmpty())
             b.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + PPrefs.SOUND_KEYS[snd]));
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(40 + k, b.build()); }
         catch (SecurityException ignored) { }

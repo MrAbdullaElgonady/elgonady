@@ -21,12 +21,46 @@ public class Applier {
         if (src == 1) {
             list = new ArrayList<>();
             for (String k : Prefs.favorites(c)) { Ayat.A a = Ayat.find(c, k); if (a != null) list.add(a); }
-            if (list.isEmpty()) list = Ayat.byCategory(c, Prefs.category(c));
-        } else list = Ayat.byCategory(c, Prefs.category(c));
+            if (list.isEmpty()) list = Ayat.pool(c);
+        } else list = Ayat.pool(c);
         return of(list.get(RND.nextInt(list.size())));
     }
 
-    public static Renderer.Content of(Ayat.A a) { return new Renderer.Content(a.t, a.ref(), a); }
+    static final int MAX_CHARS = 230;
+
+    /** Splits a long ayah into readable parts (at waqf signs where possible, else at spaces). */
+    public static List<String> parts(String t) {
+        List<String> out = new ArrayList<>();
+        t = t.trim();
+        if (t.length() <= MAX_CHARS) { out.add(t); return out; }
+        int n = (int) Math.ceil(t.length() / (double) MAX_CHARS);
+        int target = t.length() / n;
+        int start = 0;
+        while (out.size() < n - 1) {
+            int want = start + target, best = -1, bestD = Integer.MAX_VALUE;
+            for (int i = start + target / 2; i < Math.min(t.length() - 20, start + MAX_CHARS); i++) {
+                char ch = t.charAt(i);
+                boolean waqf = ch >= '\u06D6' && ch <= '\u06DC';
+                boolean sp = ch == ' ';
+                if (!waqf && !sp) continue;
+                int d = Math.abs(i - want) + (waqf ? 0 : 25);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            if (best < 0) break;
+            int cut = t.charAt(best) == ' ' ? best : best + 1;
+            out.add(t.substring(start, cut).trim());
+            start = cut;
+        }
+        out.add(t.substring(start).trim());
+        return out;
+    }
+
+    public static Renderer.Content of(Ayat.A a) {
+        List<String> ps = parts(a.t);
+        if (ps.size() == 1) return new Renderer.Content(a.t, a.ref(), a);
+        int i = RND.nextInt(ps.size());
+        return new Renderer.Content(ps.get(i), a.ref() + " (" + (i + 1) + "/" + ps.size() + ")", a);
+    }
 
     public static Themes.T theme(Context c) {
         if (Prefs.photoOn(c) && Renderer.photoFile(c).exists()) return Themes.PHOTO_THEME;
