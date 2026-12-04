@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,15 +18,16 @@ jobs:
       - name: Accept Android licenses (SDK is preinstalled on the runner)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
+        with: { gradle-version: '8.9', cache-disabled: true }
       - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AyahWall-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
       - name: Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk AyahWall.apk
           gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "Debug-signed APK"
-
+      - name: Keep only the latest 2 releases
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[2:] | .[].tagName' | while read -r tag; do
+            [ -n "$tag" ] && gh release delete "$tag" --cleanup-tag --yes
+          done
