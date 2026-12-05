@@ -1,0 +1,20 @@
+{
+  "appId": "com.elgonady.platform",
+  "appName": "منصة الجنيدي",
+  "webDir": "out",
+  "server": {
+    "url": "https://elgonady.com",
+    "cleartext": true,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "ios": {
+    "allowsLinkPreview": false,
+    "scrollEnabled": true,
+    "contentInset": "always",
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
