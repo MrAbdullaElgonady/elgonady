@@ -71,7 +71,10 @@ public class Prefs {
     public static void setRLoud(Context c, boolean v) { sp(c).edit().putBoolean("rLoud", v).apply(); }
     public static boolean rSpeak(Context c) { return sp(c).getBoolean("rSpeak", true); }
     public static void setRSpeak(Context c, boolean v) { sp(c).edit().putBoolean("rSpeak", v).apply(); }
-    public static boolean needService(Context c) { return unlockOn(c) || rOn(c); }
+    public static boolean needService(Context c) { return unlockOn(c) || rOn(c) || shadeOn(c); }
+    /** Opt-in: one calm ongoing notification in the shade with the next prayer and quick buttons. */
+    public static boolean shadeOn(Context c) { return sp(c).getBoolean("shadeOn", false); }
+    public static void setShadeOn(Context c, boolean v) { sp(c).edit().putBoolean("shadeOn", v).apply(); }
     public static int font(Context c) { return sp(c).getInt("font", 0); }
     public static void setFont(Context c, int v) { sp(c).edit().putInt("font", v).apply(); }
     public static boolean photoOn(Context c) { return sp(c).getBoolean("photoOn", false); }

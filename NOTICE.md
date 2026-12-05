@@ -114,3 +114,10 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 
 ## v21 (short salawat clip kept as a normal option)
 - res/raw/sal_2.ogg ("محمد ﷺ" by باسم, Wikimedia Commons, CC BY 4.0) stays in the unlock-voice list as an ordinary choice, alongside the full Ibrahimiya and the random option. Its title now reads "صلاة قصيرة على النبي ﷺ" instead of the note-like "صيغة قصيرة: محمد ﷺ".
+
+## v22 (one calm notification in the shade)
+- Every notification channel the app uses is now created at app start (الأذكار، تغيير الخلفية مع القفل، إشعار المواقيت في الشريط، تنبيه الصلاة، تشغيل الأذان، تذكرة عند فتح الموبايل، الختمة). Android only lists an app in the system notification settings once a channel exists, which is why نور الجنيدي did not appear there before: the channels were only created when a notification was first posted.
+- New opt-in setting "خلّي نور الجنيدي في الشريط" (off by default). When it is on, the background service's one notification becomes the quick-actions notification: next prayer and the time left, the same low-priority silent channel, with three buttons (المصحف، الأذكار، المواقيت) and the wallpaper/remembrance line as subtext when those are on. The countdown refreshes every thirty seconds while the screen is on.
+- The old silent wallpaper notification and the new one are the same notification (same id, same service), so there is never more than one.
+- Settings gained "إعدادات إشعارات التطبيق", which opens the system screen for the app's notification categories.
+

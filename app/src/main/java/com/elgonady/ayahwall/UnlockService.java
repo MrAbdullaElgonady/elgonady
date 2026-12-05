@@ -36,6 +36,13 @@ public class UnlockService extends Service {
     };
 
     final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Keeps the shade notification's countdown current. Only runs while the user turned the shade notification on. */
+    final Runnable tick = new Runnable() { @Override public void run() {
+        if (!Prefs.shadeOn(UnlockService.this)) return;
+        try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(7, quietNotif()); } catch (Throwable ignored) { }
+        rh.postDelayed(this, 30_000L);
+    } };
     final Runnable repeat = new Runnable() { @Override public void run() {
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         if (Prefs.rOn(UnlockService.this) && pm.isInteractive()) { Remembrance.show(UnlockService.this, true); armRepeat(); }
@@ -66,11 +73,48 @@ public class UnlockService extends Service {
             registered = true;
         }
         if (Prefs.unlockOn(this)) prepare();
+        rh.removeCallbacks(tick);
+        if (Prefs.shadeOn(this)) rh.postDelayed(tick, 30_000L);
         return START_STICKY;
     }
 
     /** Minimal, collapsed, silent: a short dhikr or ayah, tap opens the app. */
+    /** The one calm notification: next prayer and how long is left, plus three quick buttons. */
+    Notification shadeNotif() {
+        String text = "المواقيت مش متظبطة لسه";
+        try {
+            PrayerManager.Next nx = PrayerManager.next(this, false);
+            if (nx != null) {
+                long left = Math.max(0, nx.at - System.currentTimeMillis());
+                long h = left / 3_600_000L, m = (left % 3_600_000L) / 60_000L;
+                String rem = h > 0 ? (h + " س و" + m + " د") : (m + " دقيقة");
+                text = "الصلاة الجاية: " + PPrefs.PRAYERS[nx.prayer] + " " + PrayerManager.fmt(nx.at) + "  ·  فاضل " + rem;
+            }
+        } catch (Throwable ignored) { }
+        String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : (Prefs.rOn(this) ? "التذكرة بعد الفتح شغّالة" : null);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, Notifier.CH_SHADE)
+            .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+            .setContentTitle("نور الجنيدي").setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(tabPi(3))
+            .setOngoing(true).setSilent(true).setShowWhen(false).setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .addAction(0, "المصحف", tabPi(0))
+            .addAction(0, "الأذكار", tabPi(2))
+            .addAction(0, "المواقيت", tabPi(3));
+        if (sub != null) b.setSubText(sub);
+        return b.build();
+    }
+
+    PendingIntent tabPi(int tab) {
+        Intent i = new Intent(this, MainActivity.class).putExtra("tab", tab)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, 40 + tab, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     Notification quietNotif() {
+        if (Prefs.shadeOn(this)) return shadeNotif();
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(this, 5, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String text = "التطبيق شغّال بهدوء";
@@ -118,6 +162,7 @@ public class UnlockService extends Service {
     @Override public void onDestroy() {
         running = false;
         rh.removeCallbacks(repeat);
+        rh.removeCallbacks(tick);
         if (registered) { try { unregisterReceiver(rec); } catch (Exception ignored) { } registered = false; }
         ex.shutdownNow();
         if (Prefs.needService(this)) ReviveReceiver.rearm(this, 3000);

@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         Crash.install(getApplicationContext());
+        try { Notifier.allChannels(this); } catch (Throwable ignored) { }
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         BG = dark ? 0xFF0F1610 : 0xFFF3F6EC; CARD = dark ? 0xFF1A261B : 0xFFE6EDD8;
         TXT = dark ? 0xFFE9EFE4 : 0xFF1F2B1B; SUB = dark ? 0xFFA9B8A2 : 0xFF64715C;
@@ -372,6 +373,23 @@ public class MainActivity extends Activity {
         Button b2 = button("افتح إعدادات التطبيق", false); b2.setOnClickListener(v -> openAppDetails()); bc.addView(b2);
         root.addView(bc);
         buildKeepCheck();
+
+        root.addView(section("إشعار في شريط الإشعارات"));
+        LinearLayout shc = card();
+        Switch ssw = new Switch(this);
+        ssw.setText("خلّي نور الجنيدي في الشريط"); ssw.setTextColor(TXT); ssw.setTextSize(15); ssw.setTypeface(Fonts.get(this, 0));
+        ssw.setChecked(Prefs.shadeOn(this)); shc.addView(ssw);
+        TextView shd = text("إشعار واحد هادي من غير صوت: الصلاة الجاية وفاضل قد إيه، ومعاه زراير سريعة للمصحف والأذكار والمواقيت. مغلق افتراضياً، ولو قفلته بيختفي خالص.", 12, SUB, false);
+        shd.setPadding(0, dp(6), 0, dp(10)); shd.setLineSpacing(0, 1.3f); shc.addView(shd);
+        Button nst = button("إعدادات إشعارات التطبيق", false); shc.addView(nst);
+        nst.setOnClickListener(v -> openNotifSettings());
+        ssw.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setShadeOn(this, on);
+            if (on) { askNotif(); UnlockService.start(this); }
+            else if (!Prefs.needService(this)) UnlockService.stop(this);
+            else UnlockService.start(this);
+        });
+        root.addView(shc);
 
         Button now = button("طبّق الآن", true); now.setTextSize(16);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)); bl.topMargin = dp(22);
@@ -694,7 +712,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 21.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 22.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
@@ -1052,6 +1070,12 @@ public class MainActivity extends Activity {
 
     void openAppDetails() {
         try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+    }
+
+    /** The system screen where he can see the app's notification categories and let them through. */
+    void openNotifSettings() {
+        try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        catch (Exception e) { openAppDetails(); }
     }
 
     // ---------------------------------------------------------------- onboarding

@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat;
 import java.util.Calendar;
 
 public class Notifier {
-    public static final String CH_ADHKAR = "adhkar", CH_SERVICE = "service";
+    public static final String CH_ADHKAR = "adhkar", CH_SERVICE = "service", CH_SHADE = "shade";
 
     public static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -20,6 +20,33 @@ public class Notifier {
         NotificationChannel s = new NotificationChannel(CH_SERVICE, "تغيير الخلفية مع القفل", NotificationManager.IMPORTANCE_MIN);
         s.setShowBadge(false);
         nm.createNotificationChannel(s);
+        NotificationChannel sh = new NotificationChannel(CH_SHADE, "إشعار المواقيت في الشريط", NotificationManager.IMPORTANCE_LOW);
+        sh.setShowBadge(false);
+        sh.setSound(null, null);
+        sh.enableVibration(false);
+        nm.createNotificationChannel(sh);
+    }
+
+    /**
+     * Creates every channel the app uses, at app start. Android lists an app in the system notification
+     * settings only after at least one channel exists, so this is what makes نور الجنيدي appear there
+     * even before the first notification. Creating an existing channel again changes nothing the user
+     * has already set.
+     */
+    public static void allChannels(Context c) {
+        channels(c);
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationChannel alert = new NotificationChannel(PrayerManager.CH_ALERT, "تنبيه الصلاة", NotificationManager.IMPORTANCE_HIGH);
+        nm.createNotificationChannel(alert);
+        NotificationChannel adhan = new NotificationChannel(AdhanService.CH, "تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
+        adhan.setShowBadge(false);
+        nm.createNotificationChannel(adhan);
+        NotificationChannel rem = new NotificationChannel("remember", "تذكرة عند فتح الموبايل", NotificationManager.IMPORTANCE_HIGH);
+        nm.createNotificationChannel(rem);
+        NotificationChannel kh = new NotificationChannel("khatma", "الختمة", NotificationManager.IMPORTANCE_LOW);
+        kh.setShowBadge(false);
+        nm.createNotificationChannel(kh);
     }
 
     static PendingIntent pi(Context c, boolean morning) {
