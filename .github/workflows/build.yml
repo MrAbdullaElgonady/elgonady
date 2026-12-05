@@ -24,7 +24,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk AyahWall.apk
-          gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "النسخة 19"
+          gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "النسخة 20"
       - name: Keep only the latest 2 releases
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

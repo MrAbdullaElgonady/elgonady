@@ -108,3 +108,6 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 - The khatma reminder time is now chosen by the user: a time button sits next to the "remind me every day" switch, defaults to 8 pm, opens the system time picker, and is saved. Changing it re-arms the reminder immediately.
 - The reminder is one exact alarm at the chosen time (exact-and-allow-while-idle when exact alarms are permitted, otherwise allow-while-idle), re-armed for tomorrow as soon as it fires, restored after a reboot, an app update and a timezone or clock change, and re-armed by the six-hourly refresh.
 - The unlock voice stays silent while the adhan is playing and for ten seconds after it ends; the unlock card still shows, and the settings log records why the voice was skipped. The adhan now takes audio focus and stops cleanly when a call or another app takes the sound.
+
+## v20 (about page)
+- The about card now says he owns and supervises both the app and the platform: "مالك ومشرف تطبيق «نور الجنيدي» ومنصة الجنيدي التعليمية..." The list of subjects uses a colon and commas instead of parentheses, which also keeps every glyph in the app's own font.

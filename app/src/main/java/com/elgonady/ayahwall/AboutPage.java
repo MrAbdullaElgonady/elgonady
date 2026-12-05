@@ -21,7 +21,7 @@ public class AboutPage {
         root.addView(a.section("عن عبدالله الجنيدي"));
         LinearLayout t = a.card();
         t.addView(a.text("الأستاذ عبدالله الجنيدي", 18, a.TXT, true));
-        TextView d = a.text("مالك ومشرف منصة الجنيدي التعليمية، المتخصصة في تدريس اللغة العربية (النحو، الصرف، البلاغة، الأدب، النصوص، التعبير، القراءة) وبرامج التأسيس لطلاب مصر في المراحل الابتدائية والإعدادية والثانوية.", 14, a.TXT, false);
+        TextView d = a.text("مالك ومشرف تطبيق «نور الجنيدي» ومنصة الجنيدي التعليمية، المتخصصة في تدريس اللغة العربية: النحو والصرف والبلاغة والأدب والنصوص والتعبير والقراءة، وبرامج التأسيس لطلاب مصر في المراحل الابتدائية والإعدادية والثانوية.", 14, a.TXT, false);
         d.setLineSpacing(0, 1.3f); d.setPadding(0, a.dp(8), 0, a.dp(6)); t.addView(d);
         TextView d2 = a.text("المنصة فيها حصص مباشرة، بنك أسئلة وامتحانات إلكترونية، وألعاب نحو ولغة، وبتشتغل على الويب والأندرويد والآيفون وويندوز.", 13, a.SUB, false);
         d2.setLineSpacing(0, 1.25f); d2.setPadding(0, 0, 0, a.dp(12)); t.addView(d2);
@@ -36,7 +36,7 @@ public class AboutPage {
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        TextView ver = a.text("نور الجنيدي  •  الإصدار 19.0", 16, a.TXT, true);
+        TextView ver = a.text("نور الجنيدي  •  الإصدار 20.0", 16, a.TXT, true);
         ver.setOnLongClickListener(v -> { showCrash(a); return true; });
         p.addView(ver);
         String[] feats = {
