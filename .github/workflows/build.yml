@@ -28,6 +28,6 @@ jobs:
       - name: Keep only the latest 2 releases
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[2:] | .[].tagName' | while read -r tag; do
+          gh release list --limit 100 --json tagName,createdAt --jq '[.[] | select(.tagName | test("^v1\\.[0-9]+$"))] | sort_by(.createdAt) | reverse | .[2:] | .[].tagName' | while read -r tag; do
             [ -n "$tag" ] && gh release delete "$tag" --cleanup-tag --yes
           done
