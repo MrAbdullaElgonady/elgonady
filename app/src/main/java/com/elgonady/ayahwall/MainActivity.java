@@ -694,7 +694,7 @@ public class MainActivity extends Activity {
         View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 18.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
+        TextView foot = text("الإصدار 19.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
 
         drawerPanel = panel;
         int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
@@ -810,11 +810,25 @@ public class MainActivity extends Activity {
             }
 
             root.addView(section("تنبيه هادي"));
-            Switch sw = new Switch(this); sw.setText("فكّرني كل يوم الساعة ٨ بالليل"); sw.setTextSize(14); sw.setChecked(Khatma.remind(this));
-            sw.setOnCheckedChangeListener((v, on) -> Khatma.setRemind(this, on));
-            root.addView(sw);
-            TextView note = text("تنبيه واحد بس، وبيقف لوحده أول ما تعلّم ورد النهاردة.", 11, SUB, false);
-            note.setPadding(0, dp(2), 0, dp(10)); root.addView(note);
+            LinearLayout rc = card();
+            LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
+            final Switch sw = new Switch(this); sw.setText("فكّرني كل يوم"); sw.setTextColor(TXT); sw.setTextSize(14); sw.setTypeface(Fonts.get(this, 0));
+            sw.setChecked(Khatma.remind(this));
+            row.addView(sw, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            final Button tb = button(fmt(Khatma.remindMin(this)), false); tb.setMinWidth(dp(86));
+            row.addView(tb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
+            sw.setOnCheckedChangeListener((b, on) -> { Khatma.setRemind(this, on); if (on) askNotif(); });
+            tb.setOnClickListener(v -> {
+                int m = Khatma.remindMin(this);
+                new TimePickerDialog(this, (tp, h, mi) -> {
+                    Khatma.setRemindMin(this, h * 60 + mi);
+                    tb.setText(fmt(h * 60 + mi));
+                }, m / 60, m % 60, false).show();
+            });
+            rc.addView(row);
+            TextView note = text("تنبيه واحد بس في الوقت اللي تختاره، وبيقف لوحده أول ما تعلّم ورد النهاردة.", 11, SUB, false);
+            note.setPadding(0, dp(8), 0, 0); note.setLineSpacing(0, 1.25f); rc.addView(note);
+            root.addView(rc);
 
             TextView re = text("ابدأ ختمة جديدة", 13, SUB, true);
             re.setGravity(Gravity.CENTER); re.setPadding(0, dp(18), 0, 0);

@@ -36,7 +36,7 @@ public class AboutPage {
         // ---- about the app
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
-        TextView ver = a.text("نور الجنيدي  •  الإصدار 18.0", 16, a.TXT, true);
+        TextView ver = a.text("نور الجنيدي  •  الإصدار 19.0", 16, a.TXT, true);
         ver.setOnLongClickListener(v -> { showCrash(a); return true; });
         p.addView(ver);
         String[] feats = {

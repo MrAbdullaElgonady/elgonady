@@ -30,6 +30,7 @@ public class PrayerReceiver extends BroadcastReceiver {
                     PrayerManager.schedule(c);
                     Notifier.schedule(c);
                     NurWidget.schedule(c);
+                    Khatma.schedule(c);
                     if (Prefs.needService(c)) UnlockService.start(c);
                 }
             } else if (PrayerManager.ACTION_PRAYER.equals(a)) {

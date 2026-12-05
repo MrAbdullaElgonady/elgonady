@@ -52,6 +52,7 @@ public class Speaker {
         final Context c = ctx.getApplicationContext();
         try {
             if (Prefs.rVoice(c) == 0) { log(c, "الصوت مقفول من الإعدادات"); return; }
+            if (AdhanService.busy()) { skip(c, "الأذان كان شغّال، والتذكرة ظهرت من غير صوت"); log(c, "اتخطّى: الأذان شغّال"); return; }
             String why = blocked(c);
             if (why != null) { skip(c, why); log(c, "اتخطّى: " + why); return; }
             skip(c, "");

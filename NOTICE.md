@@ -103,3 +103,8 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 - UnlockService returns START_STICKY, is marked stopWithTask="false", and on task removal or on destroy it asks ReviveReceiver (a short alarm, allowed to start a foreground service from the background) to bring itself back.
 - Settings gained a "keep it running" checklist: notifications, exact alarms, unrestricted battery, service state, plus one-tap buttons for the OEM autostart and background-activity screens (ColorOS/Oppo/Realme, MIUI, Funtouch, EMUI, One UI) with a fallback to the app info page.
 - The prayer page gained "اختبر الأذان بعد دقيقة": a real alarm sixty seconds ahead, so the user can swipe the app away and hear exactly what Fajr will do.
+
+## v19 (khatma reminder time, quiet during the adhan)
+- The khatma reminder time is now chosen by the user: a time button sits next to the "remind me every day" switch, defaults to 8 pm, opens the system time picker, and is saved. Changing it re-arms the reminder immediately.
+- The reminder is one exact alarm at the chosen time (exact-and-allow-while-idle when exact alarms are permitted, otherwise allow-while-idle), re-armed for tomorrow as soon as it fires, restored after a reboot, an app update and a timezone or clock change, and re-armed by the six-hourly refresh.
+- The unlock voice stays silent while the adhan is playing and for ten seconds after it ends; the unlock card still shows, and the settings log records why the voice was skipped. The adhan now takes audio focus and stops cleanly when a call or another app takes the sound.
