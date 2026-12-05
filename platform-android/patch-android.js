@@ -24,6 +24,9 @@ if (fs.existsSync(manifestPath)) {
     
     <!-- Push Notifications (Android 13+) & Haptics -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Self update: the app downloads the newer APK and opens the system installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
@@ -618,6 +621,7 @@ if (fs.existsSync(mainActivityPath)) {
     const imports = `
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
 import android.content.Context;
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -853,7 +857,7 @@ import android.media.AudioRecordingConfiguration;
                             android.util.Log.i("AudioDiagnostic", "getAvailableCommunicationDevices (" + (commDevs != null ? commDevs.size() : 0) + "):");
                             if (commDevs != null) {
                                 for (AudioDeviceInfo dev : commDevs) {
-                                    android.util.Log.i("AudioDiagnostic", "  -> CommDev: id=" + dev.getId() + ", name=\"" + dev.getProductName() + "\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
+                                    android.util.Log.i("AudioDiagnostic", "  -> CommDev: id=" + dev.getId() + ", name=\\"" + dev.getProductName() + "\\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
                                 }
                             }
                         } catch (Throwable t) {
@@ -869,7 +873,7 @@ import android.media.AudioRecordingConfiguration;
                         android.util.Log.i("AudioDiagnostic", "getDevices(GET_DEVICES_INPUTS) (" + (inDevs != null ? inDevs.length : 0) + "):");
                         if (inDevs != null) {
                             for (AudioDeviceInfo dev : inDevs) {
-                                android.util.Log.i("AudioDiagnostic", "  -> Input: id=" + dev.getId() + ", name=\"" + dev.getProductName() + "\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
+                                android.util.Log.i("AudioDiagnostic", "  -> Input: id=" + dev.getId() + ", name=\\"" + dev.getProductName() + "\\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
                             }
                         }
                     } catch (Throwable t) {
@@ -881,7 +885,7 @@ import android.media.AudioRecordingConfiguration;
                         android.util.Log.i("AudioDiagnostic", "getDevices(GET_DEVICES_OUTPUTS) (" + (outDevs != null ? outDevs.length : 0) + "):");
                         if (outDevs != null) {
                             for (AudioDeviceInfo dev : outDevs) {
-                                android.util.Log.i("AudioDiagnostic", "  -> Output: id=" + dev.getId() + ", name=\"" + dev.getProductName() + "\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
+                                android.util.Log.i("AudioDiagnostic", "  -> Output: id=" + dev.getId() + ", name=\\"" + dev.getProductName() + "\\", type=" + dev.getType() + " (" + getAudioDeviceTypeName(dev.getType()) + ")");
                             }
                         }
                     } catch (Throwable t) {
@@ -982,7 +986,7 @@ import android.media.AudioRecordingConfiguration;
                                 if (Build.VERSION.SDK_INT >= 31) {
                                     AudioDeviceInfo activeComm = amDelayed.getCommunicationDevice();
                                     if (activeComm != null) {
-                                        android.util.Log.i("AudioDiagnostic", "=== [applySplitAudioRoute +1500ms] getCommunicationDevice: id=" + activeComm.getId() + ", name=\"" + activeComm.getProductName() + "\", type=" + activeComm.getType() + " (" + getAudioDeviceTypeName(activeComm.getType()) + "), isSpeakerphoneOn=" + amDelayed.isSpeakerphoneOn() + ", isBluetoothScoOn=" + amDelayed.isBluetoothScoOn());
+                                        android.util.Log.i("AudioDiagnostic", "=== [applySplitAudioRoute +1500ms] getCommunicationDevice: id=" + activeComm.getId() + ", name=\\"" + activeComm.getProductName() + "\\", type=" + activeComm.getType() + " (" + getAudioDeviceTypeName(activeComm.getType()) + "), isSpeakerphoneOn=" + amDelayed.isSpeakerphoneOn() + ", isBluetoothScoOn=" + amDelayed.isBluetoothScoOn());
                                     } else {
                                         android.util.Log.i("AudioDiagnostic", "=== [applySplitAudioRoute +1500ms] getCommunicationDevice: NULL (System Default Routing), isSpeakerphoneOn=" + amDelayed.isSpeakerphoneOn() + ", isBluetoothScoOn=" + amDelayed.isBluetoothScoOn());
                                     }
@@ -999,7 +1003,7 @@ import android.media.AudioRecordingConfiguration;
                                             for (AudioRecordingConfiguration config : configs) {
                                                 AudioDeviceInfo inDev = config.getAudioDevice();
                                                 if (inDev != null) {
-                                                    android.util.Log.i("AudioDiagnostic", "  -> ActiveRecordingDev: id=" + inDev.getId() + ", name=\"" + inDev.getProductName() + "\", type=" + inDev.getType() + " (" + getAudioDeviceTypeName(inDev.getType()) + "), clientAudioSource=" + config.getClientAudioSource());
+                                                    android.util.Log.i("AudioDiagnostic", "  -> ActiveRecordingDev: id=" + inDev.getId() + ", name=\\"" + inDev.getProductName() + "\\", type=" + inDev.getType() + " (" + getAudioDeviceTypeName(inDev.getType()) + "), clientAudioSource=" + config.getClientAudioSource());
                                                 }
                                             }
                                         } else {
@@ -1099,7 +1103,7 @@ import android.media.AudioRecordingConfiguration;
     public class AndroidAudioBridge {
         @JavascriptInterface
         public void autoRoute() {
-            autoRouteAudio("bridge_autoRoute");
+            MainActivity.this.autoRouteAudio("bridge_autoRoute");
         }
 
         @JavascriptInterface
@@ -1258,7 +1262,7 @@ import android.media.AudioRecordingConfiguration;
 
                 return json.toString();
             } catch (Throwable t) {
-                return "{\"error\":\"" + t.getMessage() + "\"}";
+                return "{\\"error\\":\\"" + t.getMessage() + "\\"}";
             }
         }
 
@@ -1303,7 +1307,7 @@ import android.media.AudioRecordingConfiguration;
                 sUserPreferredSpeaker = "earpiece";
                 applySplitAudioRoute(sUserPreferredMic != null ? sUserPreferredMic : "auto", "earpiece");
             } else {
-                autoRouteAudio("bridge_setRoute_fallback:" + target);
+                MainActivity.this.autoRouteAudio("bridge_setRoute_fallback:" + target);
             }
         }
         @JavascriptInterface
@@ -1803,6 +1807,29 @@ import android.media.AudioRecordingConfiguration;
             }, mediaFilter);
         } catch (Exception ignored) {}
 
+        // Notification channels + self-update plumbing (added with the update check)
+        try {
+            ensureNotificationChannels();
+            IntentFilter downloadFilter = new IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            androidx.core.content.ContextCompat.registerReceiver(this, new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    try {
+                        long finishedId = intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                        if (finishedId != -1L && finishedId == lastUpdateDownloadId) {
+                            openDownloadedApk(finishedId);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }, downloadFilter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+            new Handler().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    checkForAppUpdate(false);
+                }
+            }, 3500);
+        } catch (Throwable ignored) {}
+
         // Request Post Notifications on Android 13+ (Standard, Non-blocking)
         if (Build.VERSION.SDK_INT >= 33) {
             try {
@@ -1871,11 +1898,19 @@ import android.media.AudioRecordingConfiguration;
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                try {
-                                    request.grant(request.getResources());
-                                } catch (Exception ignored) {}
+                                // Ask Android for RECORD_AUDIO / CAMERA first, then answer the page.
+                                // Granting here without the Android grant makes getUserMedia fail silently.
+                                handleWebViewPermissionRequest(request);
                             }
                         });
+                    }
+
+                    @Override
+                    public void onProgressChanged(WebView view, int newProgress) {
+                        super.onProgressChanged(view, newProgress);
+                        if (newProgress >= 100) {
+                            installNotificationPolyfill(view);
+                        }
                     }
 
                     @Override
@@ -1915,6 +1950,7 @@ import android.media.AudioRecordingConfiguration;
 
                 webView.addJavascriptInterface(new AndroidAudioBridge(), "AndroidAudio");
                 webView.addJavascriptInterface(new AndroidScreenShareBridge(), "AndroidScreenShare");
+                webView.addJavascriptInterface(new PlatformNativeBridge(), "PlatformNative");
                 
                 webView.setDownloadListener(new DownloadListener() {
                     @Override
@@ -2034,6 +2070,412 @@ import android.media.AudioRecordingConfiguration;
                     webView.evaluateJavascript("if (typeof window.__onAndroidScreenShareFailed === 'function') window.__onAndroidScreenShareFailed('CANCELED');", null);
                 }
             }
+        }
+    }
+    // ═══════════════════════════════════════════════════════════════════
+    // Elgonady platform native layer: WebView permissions, notifications,
+    // calm in-app update check. Added on top of the existing bridges.
+    // ═══════════════════════════════════════════════════════════════════
+
+    private static final int REQ_WEBVIEW_PERMISSIONS = 2101;
+    private static final int REQ_NOTIFICATION_PERMISSION = 2102;
+    private android.webkit.PermissionRequest pendingWebViewPermission = null;
+
+    public static final String REMINDER_CHANNEL_ID = "elgonady_reminders";
+    public static final String UPDATE_CHANNEL_ID = "elgonady_updates";
+    public static final String ALERTS_CHANNEL_ID = "elgonady_alerts";
+    public static final String UPDATE_MANIFEST_URL = "https://elgonady.com/downloads/platform-version.json";
+    public static final String UPDATE_FALLBACK_APK = "https://elgonady.com/downloads/elgonady-platform.apk";
+    private static final String UPDATE_PREFS = "elgonady_update_state";
+
+    private boolean updateCheckRunning = false;
+    private long lastUpdateDownloadId = -1L;
+
+    // ── Mic / camera: ask Android first, then answer the page ──────────
+    private void handleWebViewPermissionRequest(final android.webkit.PermissionRequest request) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                request.grant(request.getResources());
+                return;
+            }
+            java.util.List<String> needed = new java.util.ArrayList<>();
+            for (String resource : request.getResources()) {
+                if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                        && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    needed.add(Manifest.permission.RECORD_AUDIO);
+                }
+                if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                        && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    needed.add(Manifest.permission.CAMERA);
+                }
+            }
+            if (needed.isEmpty()) {
+                request.grant(request.getResources());
+                return;
+            }
+            if (pendingWebViewPermission != null) {
+                try { pendingWebViewPermission.deny(); } catch (Throwable ignored) {}
+                pendingWebViewPermission = null;
+            }
+            pendingWebViewPermission = request;
+            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQ_WEBVIEW_PERMISSIONS);
+        } catch (Throwable t) {
+            try { request.deny(); } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == REQ_WEBVIEW_PERMISSIONS) {
+            final android.webkit.PermissionRequest request = pendingWebViewPermission;
+            pendingWebViewPermission = null;
+            if (request != null) {
+                try {
+                    boolean allGranted = true;
+                    for (String resource : request.getResources()) {
+                        if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                                && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            allGranted = false;
+                        }
+                        if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                            allGranted = false;
+                        }
+                    }
+                    if (allGranted) {
+                        request.grant(request.getResources());
+                    } else {
+                        request.deny();
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+
+        try {
+            org.json.JSONObject result = new org.json.JSONObject();
+            for (int i = 0; i < permissions.length; i++) {
+                boolean granted = i < grantResults.length && grantResults[i] == PackageManager.PERMISSION_GRANTED;
+                result.put(permissions[i], granted);
+            }
+            final String payload = result.toString();
+            final WebView webView = this.bridge != null ? this.bridge.getWebView() : null;
+            if (webView != null) {
+                webView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            webView.evaluateJavascript("if (typeof window.__onNativePermissionResult === 'function') window.__onNativePermissionResult(" + payload + ");", null);
+                            webView.evaluateJavascript("if (typeof window.__elgonadyPermissionUpdate === 'function') window.__elgonadyPermissionUpdate(" + payload + ");", null);
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // ── Notification channels (so the app shows up in system settings) ─
+    public void ensureNotificationChannels() {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            NotificationChannel reminders = new NotificationChannel(
+                REMINDER_CHANNEL_ID, "تنبيهات الحصص والواجبات", NotificationManager.IMPORTANCE_DEFAULT);
+            reminders.setDescription("تنبيهات الحصص المباشرة والواجبات");
+            nm.createNotificationChannel(reminders);
+            NotificationChannel updates = new NotificationChannel(
+                UPDATE_CHANNEL_ID, "تحديثات التطبيق", NotificationManager.IMPORTANCE_LOW);
+            updates.setDescription("رسالة واحدة عند توفر نسخة أحدث");
+            updates.setShowBadge(false);
+            updates.setSound(null, null);
+            nm.createNotificationChannel(updates);
+            NotificationChannel alerts = new NotificationChannel(
+                ALERTS_CHANNEL_ID, "إشعارات المنصة", NotificationManager.IMPORTANCE_DEFAULT);
+            alerts.setDescription("إشعارات الدروس والرسائل داخل المنصة");
+            nm.createNotificationChannel(alerts);
+        } catch (Throwable ignored) {}
+    }
+
+    public void postPlatformNotification(final String title, final String body, final String tag) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
+                    : PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(this, ALERTS_CHANNEL_ID)
+                : new Notification.Builder(this);
+            String safeTitle = (title != null && !title.isEmpty()) ? title : "منصة الجنيدي";
+            String safeBody = body != null ? body : "";
+            builder.setContentTitle(safeTitle)
+                   .setContentText(safeBody)
+                   .setSmallIcon(R.mipmap.ic_launcher)
+                   .setAutoCancel(true)
+                   .setContentIntent(contentIntent);
+            builder.setStyle(new Notification.BigTextStyle().bigText(safeBody));
+            int notificationId = (tag != null && !tag.isEmpty()) ? tag.hashCode() : (int) (System.currentTimeMillis() % 100000);
+            nm.notify(notificationId, builder.build());
+        } catch (Throwable ignored) {}
+    }
+
+    // The platform site calls the standard Notification API. A WebView has
+    // none, so map it onto real system notifications.
+    private void installNotificationPolyfill(final WebView webView) {
+        if (webView == null) return;
+        final String js =
+            "(function(){try{" +
+            "if (window.__elgonadyNotifyReady) return;" +
+            "if (typeof window.PlatformNative === 'undefined') return;" +
+            "window.__elgonadyNotifyReady = true;" +
+            "if (window.Notification) return;" +
+            "var P = window.PlatformNative;" +
+            "function N(title, options){" +
+            "  options = options || {};" +
+            "  try { P.notify(String(title == null ? '' : title), String(options.body == null ? '' : options.body), String(options.tag == null ? '' : options.tag)); } catch (e) {}" +
+            "  this.title = title; this.body = options.body || ''; this.tag = options.tag || '';" +
+            "}" +
+            "N.permission = P.notificationPermission();" +
+            "N.requestPermission = function(){ try { P.requestNotificationPermission(); } catch (e) {} return Promise.resolve(N.permission); };" +
+            "window.Notification = N;" +
+            "window.__elgonadyPermissionUpdate = function(map){" +
+            "  try { if (map && map['android.permission.POST_NOTIFICATIONS'] !== undefined) { N.permission = map['android.permission.POST_NOTIFICATIONS'] ? 'granted' : 'denied'; } } catch (e) {}" +
+            "};" +
+            "}catch(e){}})();";
+        try { webView.evaluateJavascript(js, null); } catch (Throwable ignored) {}
+    }
+
+    // ── Version info ──────────────────────────────────────────────────
+    public int getInstalledVersionCode() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    public String getInstalledVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    // ── Calm update check ─────────────────────────────────────────────
+    public void checkForAppUpdate(final boolean manual) {
+        if (updateCheckRunning) return;
+        updateCheckRunning = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final android.content.SharedPreferences prefs = getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE);
+                    long lastCheck = prefs.getLong("last_check", 0L);
+                    if (!manual && System.currentTimeMillis() - lastCheck < 86400000L) {
+                        updateCheckRunning = false;
+                        return;
+                    }
+                    prefs.edit().putLong("last_check", System.currentTimeMillis()).apply();
+
+                    java.net.HttpURLConnection connection =
+                        (java.net.HttpURLConnection) new java.net.URL(UPDATE_MANIFEST_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(8000);
+                    connection.setRequestProperty("Cache-Control", "no-cache");
+                    connection.setRequestProperty("User-Agent", "ElgonadyPlatform/" + getInstalledVersionName());
+                    if (connection.getResponseCode() != 200) {
+                        connection.disconnect();
+                        updateCheckRunning = false;
+                        return;
+                    }
+                    java.io.InputStream stream = connection.getInputStream();
+                    java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[4096];
+                    int read;
+                    while ((read = stream.read(chunk)) > 0 && buffer.size() < 262144) {
+                        buffer.write(chunk, 0, read);
+                    }
+                    stream.close();
+                    connection.disconnect();
+
+                    JSONObject root = new JSONObject(buffer.toString("UTF-8"));
+                    JSONObject android = root.optJSONObject("android");
+                    if (android == null) {
+                        updateCheckRunning = false;
+                        return;
+                    }
+                    final int latestCode = android.optInt("versionCode", 0);
+                    final String latestName = android.optString("versionName", "");
+                    final String downloadUrl = android.optString("url", UPDATE_FALLBACK_APK);
+                    if (latestCode <= getInstalledVersionCode()) {
+                        updateCheckRunning = false;
+                        return;
+                    }
+                    if (!manual && prefs.getInt("dismissed_code", 0) >= latestCode) {
+                        updateCheckRunning = false;
+                        return;
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            showUpdateCard(latestCode, latestName, downloadUrl);
+                        }
+                    });
+                } catch (Throwable t) {
+                    android.util.Log.w("UpdateCheck", "silent failure: " + t.getMessage());
+                }
+                updateCheckRunning = false;
+            }
+        }).start();
+    }
+
+    public void showUpdateCard(final int latestCode, final String latestName, final String downloadUrl) {
+        try {
+            if (isFinishing()) return;
+            if (Build.VERSION.SDK_INT >= 17 && isDestroyed()) return;
+            androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+            builder.setTitle("فيه نسخة أحدث");
+            builder.setMessage("نسخة جديدة من منصة الجنيدي جاهزة. التحديث مش هيمسح أي حاجة عندك.");
+            builder.setPositiveButton("تحديث", new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    downloadAndInstallUpdate(downloadUrl, latestName, latestCode);
+                }
+            });
+            builder.setNegativeButton("لاحقاً", new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    try {
+                        getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE).edit().putInt("dismissed_code", latestCode).apply();
+                    } catch (Throwable ignored) {}
+                }
+            });
+            androidx.appcompat.app.AlertDialog dialog = builder.create();
+            dialog.setCanceledOnTouchOutside(true);
+            dialog.show();
+            try {
+                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(Color.parseColor("#4C6B2F"));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            android.util.Log.w("UpdateCheck", "could not show card: " + t.getMessage());
+        }
+    }
+
+    public void downloadAndInstallUpdate(final String url, final String versionName, final int latestCode) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                try {
+                    Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settings);
+                    Toast.makeText(this, "اسمح بتثبيت التطبيقات من المنصة، وبعدها اضغط تحديث تاني.", Toast.LENGTH_LONG).show();
+                } catch (Throwable t) {
+                    Toast.makeText(this, "افتح إعدادات الجهاز واسمح بتثبيت التطبيقات من المنصة.", Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
+            android.app.DownloadManager manager = (android.app.DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) return;
+            android.app.DownloadManager.Request request = new android.app.DownloadManager.Request(Uri.parse(url));
+            String safeName = (versionName != null && !versionName.isEmpty()) ? versionName : "جديدة";
+            request.setTitle("منصة الجنيدي " + safeName);
+            request.setDescription("تحميل النسخة الجديدة");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "elgonady-platform.apk");
+            lastUpdateDownloadId = manager.enqueue(request);
+            Toast.makeText(this, "بنحمّل النسخة الجديدة. لما تخلص هيطلب منك تثبيتها.", Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            try {
+                Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_FALLBACK_APK));
+                browser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(browser);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    public void openDownloadedApk(long downloadId) {
+        try {
+            android.app.DownloadManager manager = (android.app.DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri uri = manager != null ? manager.getUriForDownloadedFile(downloadId) : null;
+            if (uri == null) return;
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(uri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Throwable t) {
+            Toast.makeText(this, "الملف اتحمّل. افتحه من مجلد التنزيلات عشان تكمّل التحديث.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // ── JS bridge for the web side (optional, safe to ignore) ──────────
+    public class PlatformNativeBridge {
+        @JavascriptInterface
+        public String getVersion() {
+            return getInstalledVersionName();
+        }
+
+        @JavascriptInterface
+        public int getVersionCode() {
+            return getInstalledVersionCode();
+        }
+
+        @JavascriptInterface
+        public String notificationPermission() {
+            try {
+                if (Build.VERSION.SDK_INT < 33) return "granted";
+                return ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    ? "granted" : "default";
+            } catch (Throwable t) {
+                return "granted";
+            }
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 33
+                                && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            ActivityCompat.requestPermissions(MainActivity.this,
+                                new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION_PERMISSION);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void notify(final String title, final String body, final String tag) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    postPlatformNotification(title, body, tag);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void checkForUpdate() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    checkForAppUpdate(true);
+                }
+            });
         }
     }
 `;

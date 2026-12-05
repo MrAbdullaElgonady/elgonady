@@ -1,0 +1,331 @@
+
+// ═══════════════════════════════════════════════════════════════════
+// Elgonady platform native layer (appended by patch-ios.js)
+// Real notifications, audio route control, calm update card.
+// Safe to append twice: patch-ios.js checks for this marker first.
+// ═══════════════════════════════════════════════════════════════════
+import WebKit
+import UserNotifications
+
+final class ElgonadyPlatformNative: NSObject, WKScriptMessageHandler {
+
+    static let shared = ElgonadyPlatformNative()
+
+    private static let manifestURL = "https://elgonady.com/downloads/platform-version.json"
+    private static let downloadPage = "https://elgonady.com/apps/platform"
+    private static let lastCheckKey = "elgonady_update_last_check"
+    private static let dismissedKey = "elgonady_update_dismissed_build"
+
+    private weak var attachedWebView: WKWebView?
+    private var attempts = 0
+    private var started = false
+
+    func start() {
+        if started { return }
+        started = true
+        attemptAttach()
+    }
+
+    private func attemptAttach() {
+        if let webView = ElgonadyPlatformNative.findWebView() {
+            attach(to: webView)
+            return
+        }
+        attempts += 1
+        if attempts > 30 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            self?.attemptAttach()
+        }
+    }
+
+    private static func findWebView() -> WKWebView? {
+        var windows: [UIWindow] = []
+        for scene in UIApplication.shared.connectedScenes {
+            if let windowScene = scene as? UIWindowScene {
+                windows.append(contentsOf: windowScene.windows)
+            }
+        }
+        if windows.isEmpty {
+            windows = UIApplication.shared.windows
+        }
+        for window in windows {
+            if let root = window.rootViewController?.view, let found = search(root) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private static func search(_ view: UIView) -> WKWebView? {
+        if let webView = view as? WKWebView { return webView }
+        for subview in view.subviews {
+            if let found = search(subview) { return found }
+        }
+        return nil
+    }
+
+    private func attach(to webView: WKWebView) {
+        if attachedWebView === webView { return }
+        attachedWebView = webView
+
+        let controller = webView.configuration.userContentController
+        controller.removeScriptMessageHandler(forName: "elgonadyNative")
+        controller.add(self, name: "elgonadyNative")
+        controller.addUserScript(WKUserScript(source: ElgonadyPlatformNative.bootstrapScript,
+                                              injectionTime: .atDocumentStart,
+                                              forMainFrameOnly: false))
+        webView.evaluateJavaScript(ElgonadyPlatformNative.bootstrapScript, completionHandler: nil)
+
+        currentPermissionState { [weak webView] state in
+            webView?.evaluateJavaScript("window.__elgonadyNativePermission && window.__elgonadyNativePermission('" + state + "');", completionHandler: nil)
+        }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        webView.evaluateJavaScript("window.__elgonadyVersionInfo && window.__elgonadyVersionInfo('" + version + "', '" + build + "');", completionHandler: nil)
+
+        NotificationCenter.default.addObserver(self, selector: #selector(handleRouteChange(_:)),
+                                               name: AVAudioSession.routeChangeNotification, object: nil)
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
+            self?.checkForUpdate(manual: false)
+        }
+    }
+
+    // ── Messages coming from the web page ────────────────────────────
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
+        switch action {
+        case "notify":
+            postNotification(title: body["title"] as? String,
+                             body: body["body"] as? String,
+                             tag: body["tag"] as? String,
+                             date: nil)
+        case "schedule":
+            postNotification(title: body["title"] as? String,
+                             body: body["body"] as? String,
+                             tag: body["id"] as? String,
+                             date: ElgonadyPlatformNative.parseDate(body["at"] as? String))
+        case "cancel":
+            if let identifier = body["id"] as? String, !identifier.isEmpty {
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+            }
+        case "permission":
+            requestPermission()
+        case "audioRoute":
+            applyAudioRoute(body["route"] as? String ?? "auto")
+        case "update":
+            checkForUpdate(manual: true)
+        case "open":
+            if let raw = body["url"] as? String, let url = URL(string: raw) {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        default:
+            break
+        }
+    }
+
+    private static func parseDate(_ raw: String?) -> Date? {
+        guard let raw = raw, !raw.isEmpty else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: raw) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: raw)
+    }
+
+    // ── Notifications ────────────────────────────────────────────────
+    func currentPermissionState(_ completion: @escaping (String) -> Void) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            var state = "default"
+            switch settings.authorizationStatus {
+            case .authorized, .provisional:
+                state = "granted"
+            case .denied:
+                state = "denied"
+            default:
+                state = "default"
+            }
+            completion(state)
+        }
+    }
+
+    func requestPermission() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
+            let state = granted ? "granted" : "denied"
+            self?.sendPermissionState(state)
+        }
+    }
+
+    private func sendPermissionState(_ state: String) {
+        DispatchQueue.main.async { [weak self] in
+            self?.attachedWebView?.evaluateJavaScript("window.__elgonadyNativePermission && window.__elgonadyNativePermission('" + state + "');", completionHandler: nil)
+        }
+    }
+
+    func postNotification(title: String?, body: String?, tag: String?, date: Date?) {
+        currentPermissionState { state in
+            guard state == "granted" else { return }
+            let content = UNMutableNotificationContent()
+            content.title = (title?.isEmpty == false) ? title! : "منصة الجنيدي"
+            content.body = body ?? ""
+            content.sound = .default
+            let identifier = (tag?.isEmpty == false) ? tag! : UUID().uuidString
+            var trigger: UNNotificationTrigger? = nil
+            if let date = date, date.timeIntervalSinceNow > 1 {
+                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            }
+            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+            UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+        }
+    }
+
+    // ── Audio route ──────────────────────────────────────────────────
+    func applyAudioRoute(_ route: String) {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            if route == "release" {
+                try session.setActive(false, options: .notifyOthersOnDeactivation)
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                return
+            }
+            try session.setCategory(.playAndRecord, mode: .videoChat,
+                                    options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
+            try session.setActive(true)
+            if route == "speaker" {
+                try session.overrideOutputAudioPort(.speaker)
+            } else if route == "earpiece" {
+                try session.overrideOutputAudioPort(.none)
+            }
+        } catch {
+            print("[ElgonadyAudio] route error: \(error)")
+        }
+    }
+
+    @objc private func handleRouteChange(_ notification: Notification) {
+        let session = AVAudioSession.sharedInstance()
+        let hasExternalOutput = session.currentRoute.outputs.contains { output in
+            switch output.portType {
+            case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE, .headphones, .lineOut, .usbAudio, .airPlay, .carAudio, .hdmi:
+                return true
+            default:
+                return false
+            }
+        }
+        guard session.category == .playAndRecord else { return }
+        do {
+            if hasExternalOutput {
+                try session.overrideOutputAudioPort(.none)
+            }
+        } catch {
+            print("[ElgonadyAudio] route override error: \(error)")
+        }
+    }
+
+    // ── Calm update check (iPhone cannot install by itself) ──────────
+    func checkForUpdate(manual: Bool) {
+        let defaults = UserDefaults.standard
+        if !manual {
+            if let last = defaults.object(forKey: ElgonadyPlatformNative.lastCheckKey) as? Date,
+               Date().timeIntervalSince(last) < 86400 {
+                return
+            }
+        }
+        defaults.set(Date(), forKey: ElgonadyPlatformNative.lastCheckKey)
+
+        guard let base = URL(string: ElgonadyPlatformNative.manifestURL) else { return }
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
+        guard let url = components?.url else { return }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            guard let data = data,
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let ios = root["ios"] as? [String: Any] else { return }
+            let latestBuild = ElgonadyPlatformNative.intValue(ios["build"])
+            let installedBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0") ?? 0
+            guard latestBuild > installedBuild else { return }
+            let dismissed = UserDefaults.standard.integer(forKey: ElgonadyPlatformNative.dismissedKey)
+            if !manual && dismissed >= latestBuild { return }
+            DispatchQueue.main.async {
+                ElgonadyPlatformNative.shared.showUpdateCard(latestBuild: latestBuild)
+            }
+        }.resume()
+    }
+
+    private static func intValue(_ raw: Any?) -> Int {
+        if let value = raw as? Int { return value }
+        if let value = raw as? String { return Int(value) ?? 0 }
+        if let value = raw as? NSNumber { return value.intValue }
+        return 0
+    }
+
+    func showUpdateCard(latestBuild: Int) {
+        guard let window = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) ?? UIApplication.shared.windows.first,
+              var presenter = window.rootViewController else { return }
+        while let presented = presenter.presentedViewController {
+            presenter = presented
+        }
+        if presenter is UIAlertController { return }
+
+        let alert = UIAlertController(title: "فيه نسخة أحدث",
+                                      message: "نسخة جديدة من منصة الجنيدي جاهزة. تحديثها مش هيمسح أي حاجة عندك.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "تحديث", style: .default) { _ in
+            if let url = URL(string: ElgonadyPlatformNative.downloadPage) {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        })
+        alert.addAction(UIAlertAction(title: "لاحقاً", style: .cancel) { _ in
+            UserDefaults.standard.set(latestBuild, forKey: ElgonadyPlatformNative.dismissedKey)
+        })
+        presenter.present(alert, animated: true, completion: nil)
+    }
+
+    // ── JS injected into every page ──────────────────────────────────
+    static let bootstrapScript = """
+(function(){
+  try {
+    if (window.__elgonadyIOSReady) { return; }
+    window.__elgonadyIOSReady = true;
+    var post = function(payload){ try { window.webkit.messageHandlers.elgonadyNative.postMessage(payload); } catch (e) {} };
+    window.IOSNative = {
+      getVersion: function(){ return window.__elgonadyVersion || ''; },
+      getBuild: function(){ return window.__elgonadyBuild || ''; },
+      notify: function(title, body, tag){ post({action:'notify', title:String(title || ''), body:String(body || ''), tag:String(tag || '')}); },
+      scheduleReminder: function(id, title, body, iso){ post({action:'schedule', id:String(id || ''), title:String(title || ''), body:String(body || ''), at:String(iso || '')}); },
+      cancelReminder: function(id){ post({action:'cancel', id:String(id || '')}); },
+      notificationPermission: function(){ return window.__elgonadyNotificationPermission || 'default'; },
+      requestNotificationPermission: function(){ post({action:'permission'}); },
+      setAudioRoute: function(route){ post({action:'audioRoute', route:String(route || 'auto')}); },
+      checkForUpdate: function(){ post({action:'update'}); },
+      openUrl: function(url){ post({action:'open', url:String(url || '')}); }
+    };
+    window.__elgonadyNativePermission = function(state){
+      window.__elgonadyNotificationPermission = state;
+      try { if (window.Notification) { window.Notification.permission = state; } } catch (e) {}
+    };
+    window.__elgonadyVersionInfo = function(version, build){
+      window.__elgonadyVersion = version;
+      window.__elgonadyBuild = build;
+    };
+    if (!window.Notification) {
+      var N = function(title, options){
+        options = options || {};
+        try { post({action:'notify', title:String(title == null ? '' : title), body:String(options.body == null ? '' : options.body), tag:String(options.tag == null ? '' : options.tag)}); } catch (e) {}
+        this.title = title;
+        this.body = options.body || '';
+        this.tag = options.tag || '';
+      };
+      N.permission = window.__elgonadyNotificationPermission || 'default';
+      N.requestPermission = function(){ post({action:'permission'}); return Promise.resolve(N.permission); };
+      window.Notification = N;
+    }
+  } catch (e) {}
+})();
+"""
+}

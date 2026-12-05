@@ -19,3 +19,39 @@ There is no certificate or provisioning profile here, and none should be added. 
 ## How to send changes back
 
 Edit `patch-ios.js` and/or `capacitor.config.json` here and hand back a diff, or open a PR against this folder. The maintainer applies the same change in the private repo, where the CI builds and publishes the IPA. This public copy is a mirror of the private source; the private repo is authoritative.
+
+## Native behaviour added in `patch-ios.js` (next build)
+
+`patch-ios.js` now appends a Swift layer to `AppDelegate.swift` from
+`ElgonadyPlatformNative.swift.txt`. **Both files must be copied together** —
+the script stops the build with an error if the `.swift.txt` file is missing,
+so a release cannot ship silently without it.
+
+### Notifications
+The site calls `new Notification(title, { body, tag })`. A WKWebView has no such
+API, so a shim is injected at document start and maps it to
+`UNUserNotificationCenter` local notifications. Permission is requested only
+when the page asks (the site asks on the user's first tap), never at launch.
+`window.IOSNative` also exposes `scheduleReminder(id, title, body, isoDate)`
+and `cancelReminder(id)` for real reminders.
+No push notifications: those need a paid Apple developer account and APNs.
+
+### Audio route
+`window.IOSNative.setAudioRoute('speaker' | 'earpiece' | 'auto' | 'release')`
+switches the session between call mode and normal playback, keeps Bluetooth
+output when an accessory is connected, and returns to playback when a call ends.
+
+### Update card
+The same `platform-version.json` is read once a day; the installed
+`CFBundleVersion` is compared with `ios.build`. A newer build shows one
+UIAlertController: "فيه نسخة أحدث" with تحديث and لاحقاً. تحديث opens
+`https://elgonady.com/apps/platform` in Safari, because iOS apps cannot install
+their own update. "لاحقاً" remembers the build.
+
+### Deployment target
+`IPHONEOS_DEPLOYMENT_TARGET` is raised to 14.3: `getUserMedia` inside a WKWebView
+does not exist on older iOS.
+
+### Not verified
+The Swift layer has not been compiled here (no Xcode). It is plain UIKit,
+WebKit and UserNotifications code with no third-party dependencies.

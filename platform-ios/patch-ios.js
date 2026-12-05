@@ -38,8 +38,8 @@ if (fs.existsSync(infoPlistPath)) {
         'plutil -replace CFBundleURLTypes -xml "<array><dict><key>CFBundleURLName</key><string>com.elgonady.platform</string><key>CFBundleURLSchemes</key><array><string>elgonady</string></array></dict></array>" ios/App/App/Info.plist || plutil -insert CFBundleURLTypes -xml "<array><dict><key>CFBundleURLName</key><string>com.elgonady.platform</string><key>CFBundleURLSchemes</key><array><string>elgonady</string></array></dict></array>" ios/App/App/Info.plist',
 
         // 8. Incremental Versioning (v1.2.0)
-        'plutil -replace CFBundleShortVersionString -string "1.2.0" ios/App/App/Info.plist || plutil -insert CFBundleShortVersionString -string "1.2.0" ios/App/App/Info.plist',
-        'plutil -replace CFBundleVersion -string "13" ios/App/App/Info.plist || plutil -insert CFBundleVersion -string "13" ios/App/App/Info.plist',
+        'plutil -replace CFBundleShortVersionString -string "1.2.1" ios/App/App/Info.plist || plutil -insert CFBundleShortVersionString -string "1.2.1" ios/App/App/Info.plist',
+        'plutil -replace CFBundleVersion -string "14" ios/App/App/Info.plist || plutil -insert CFBundleVersion -string "14" ios/App/App/Info.plist',
 
         // 9. Apple Package Visibility Queries (WhatsApp & Web links)
         'plutil -replace LSApplicationQueriesSchemes -xml "<array><string>whatsapp</string><string>https</string><string>http</string><string>elgonady</string></array>" ios/App/App/Info.plist || plutil -insert LSApplicationQueriesSchemes -xml "<array><string>whatsapp</string><string>https</string><string>http</string><string>elgonady</string></array>" ios/App/App/Info.plist'
@@ -58,10 +58,23 @@ if (fs.existsSync(infoPlistPath)) {
     console.warn('Info.plist not found at path:', infoPlistPath);
 }
 
-// 2. Patch AppDelegate.swift for Full-Duplex Loudspeaker Audio & Bluetooth Routing
+// 2. Patch AppDelegate.swift: audio session + native platform layer
+//    (notifications, audio route control, calm update card)
+const swiftLayerPath = path.join(__dirname, 'ElgonadyPlatformNative.swift.txt');
+let swiftLayerCode = '';
+try {
+    swiftLayerCode = fs.readFileSync(swiftLayerPath, 'utf8');
+} catch (err) {
+    // Fail loudly: shipping an IPA without this file silently loses notifications,
+    // audio route control and the update card.
+    console.error('Native platform layer source missing at', swiftLayerPath, '-', err.message);
+    process.exit(1);
+}
+
 if (fs.existsSync(appDelegatePath)) {
     try {
         let appDelegate = fs.readFileSync(appDelegatePath, 'utf8');
+        const launchLine = 'func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {';
 
         // Ensure AVFoundation is imported
         if (!appDelegate.includes('import AVFoundation')) {
@@ -132,17 +145,40 @@ if (fs.existsSync(appDelegatePath)) {
         }
         `;
 
-        if (!appDelegate.includes('WebRTC & Live Classroom Loudspeaker')) {
-            if (appDelegate.includes('func application(_ application: UIApplication, didFinishLaunchingWithOptions')) {
-                const targetStr = 'func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {';
-                appDelegate = appDelegate.replace(targetStr, targetStr + '\n' + audioSetupCode);
-                fs.writeFileSync(appDelegatePath, appDelegate, 'utf8');
-                console.log('Successfully patched AppDelegate.swift with full-duplex loudspeaker audio session.');
-            }
+        if (!appDelegate.includes('WebRTC & Live Classroom Loudspeaker') && appDelegate.includes(launchLine)) {
+            appDelegate = appDelegate.replace(launchLine, launchLine + '\n' + audioSetupCode);
+            console.log('Successfully patched AppDelegate.swift with full-duplex loudspeaker audio session.');
         }
+
+        // Start the native platform layer (notifications, audio route, calm update card)
+        if (!appDelegate.includes('ElgonadyPlatformNative.shared.start()') && appDelegate.includes(launchLine)) {
+            appDelegate = appDelegate.replace(launchLine, launchLine + '\n        ElgonadyPlatformNative.shared.start()');
+            console.log('Successfully hooked ElgonadyPlatformNative into app launch.');
+        }
+
+        // Append the native platform layer once
+        if (swiftLayerCode && !appDelegate.includes('final class ElgonadyPlatformNative')) {
+            appDelegate = appDelegate + '\n' + swiftLayerCode;
+            console.log('Successfully appended ElgonadyPlatformNative to AppDelegate.swift.');
+        }
+
+        fs.writeFileSync(appDelegatePath, appDelegate, 'utf8');
     } catch (err) {
         console.warn('Could not patch AppDelegate.swift:', err.message);
     }
 } else {
     console.log('AppDelegate.swift not found yet (will be patched after cap sync in workflow).');
+}
+
+// 3. Raise the deployment target: getUserMedia inside a WKWebView needs iOS 14.3+
+const pbxprojPath = path.join(__dirname, '..', 'ios', 'App', 'App.xcodeproj', 'project.pbxproj');
+if (fs.existsSync(pbxprojPath)) {
+    try {
+        let pbxproj = fs.readFileSync(pbxprojPath, 'utf8');
+        pbxproj = pbxproj.replace(/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/g, 'IPHONEOS_DEPLOYMENT_TARGET = 14.3;');
+        fs.writeFileSync(pbxprojPath, pbxproj, 'utf8');
+        console.log('Successfully raised iOS deployment target to 14.3.');
+    } catch (err) {
+        console.warn('Could not raise iOS deployment target:', err.message);
+    }
 }
