@@ -111,3 +111,6 @@ The hamburger and the bookmark star are drawn in code (Glyph.java) as vector pat
 
 ## v20 (about page)
 - The about card now says he owns and supervises both the app and the platform: "مالك ومشرف تطبيق «نور الجنيدي» ومنصة الجنيدي التعليمية..." The list of subjects uses a colon and commas instead of parentheses, which also keeps every glyph in the app's own font.
+
+## v21 (short salawat clip kept as a normal option)
+- res/raw/sal_2.ogg ("محمد ﷺ" by باسم, Wikimedia Commons, CC BY 4.0) stays in the unlock-voice list as an ordinary choice, alongside the full Ibrahimiya and the random option. Its title now reads "صلاة قصيرة على النبي ﷺ" instead of the note-like "صيغة قصيرة: محمد ﷺ".
