@@ -31,4 +31,4 @@ jobs:
         run: |
           $ver = (Get-Content package.json | ConvertFrom-Json).version
           $tag = "desktop-v$ver.${{ github.run_number }}"
-          gh release create $tag "dist/Nur-Elgonady-Setup-$ver.exe" --title "نور الجنيدي للويندوز $ver.${{ github.run_number }}" --notes "Windows installer (unsigned): adhan, opt-in start with Windows, unlock sound, tray."
+          gh release create $tag --latest=false "dist/Nur-Elgonady-Setup-$ver.exe" --title "نور الجنيدي للويندوز $ver.${{ github.run_number }}" --notes "Windows installer (unsigned): adhan, opt-in start with Windows, unlock sound, tray."
