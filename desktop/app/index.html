@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F4A24">
+<title>نور الجنيدي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hd">
+  <button class="menu" id="menuBtn" aria-label="القائمة">☰</button>
+  <div class="brand">
+    <div class="b1">نور الجنيدي</div>
+    <div class="b2">آيات وأذكار هادية على شاشتك</div>
+  </div>
+  <div class="hgold" aria-hidden="true">﷽</div>
+</header>
+<div class="banner" id="banner" hidden></div>
+<main id="view" class="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="mushaf" class="on">المصحف</button>
+  <button data-tab="adhkar">الأذكار</button>
+  <button data-tab="qibla">القبلة</button>
+  <button data-tab="khatma">الختمة</button>
+  <button data-tab="prayer">المواقيت</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheetCard" id="sheetCard"></div></div>
+<script src="desktop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

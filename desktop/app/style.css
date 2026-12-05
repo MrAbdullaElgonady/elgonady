@@ -1,0 +1,62 @@
+@font-face{font-family:naskh;src:url(fonts/naskh.ttf) format('truetype');font-display:swap}
+@font-face{font-family:quran;src:url(fonts/amiriquran.ttf) format('truetype');font-display:swap}
+:root{
+  --bg:#F3F6EC; --card:#E6EDD8; --stroke:#D0DCB8; --txt:#1F2B1B; --sub:#64715C;
+  --acc:#4F6F3A; --accd:#2F4A24; --gold:#E8D9A8; --pill:#D8E4C2;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0F1610; --card:#1A261B; --stroke:#3E5A2C; --txt:#E9EFE4; --sub:#A9B8A2; --acc:#6B8F4B; --accd:#16251A; --gold:#E8D9A8; --pill:#24381F; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:naskh,system-ui,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+.hd{background:var(--accd);color:#fff;display:flex;align-items:center;gap:10px;padding:14px 16px 12px;position:sticky;top:0;z-index:20}
+.hd .menu{background:none;border:0;color:var(--gold);font-size:22px;line-height:1;padding:4px 6px;cursor:pointer}
+.brand{flex:1}
+.b1{font-size:19px;font-weight:700;letter-spacing:.2px}
+.b2{font-size:12px;color:#CFE0BE;margin-top:2px}
+.hgold{font-size:22px;color:var(--gold);opacity:.9}
+.banner{background:var(--acc);color:#fff;font-size:13px;padding:8px 14px;text-align:center}
+.view{flex:1;padding:14px 16px 24px;max-width:760px;width:100%;margin:0 auto}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--stroke);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tabs button{flex:1;background:none;border:0;font-family:inherit;font-size:13px;color:var(--sub);padding:14px 2px;cursor:pointer}
+.tabs button.on{color:var(--acc);font-weight:700}
+h1{font-size:24px;margin:2px 0 6px}
+h2{font-size:16px;color:var(--acc);margin:22px 0 8px}
+p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:24px;padding:18px;margin:12px 0}
+.card.flat{border-radius:20px;padding:14px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:26px;padding:13px;font-family:inherit;font-size:15px;background:var(--pill);color:var(--txt);cursor:pointer}
+.btn.primary{background:var(--acc);color:#fff;font-weight:700}
+.btn.small{width:auto;padding:9px 16px;font-size:13px;border-radius:20px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{background:var(--pill);border-radius:18px;padding:9px 14px;font-size:13px;color:var(--txt);border:0;font-family:inherit;cursor:pointer}
+.chip.on{background:var(--acc);color:#fff}
+.sel{font-family:inherit;font-size:14px;padding:10px 12px;border-radius:16px;border:1px solid var(--stroke);background:var(--card);color:var(--txt);width:100%}
+.ayah{font-family:quran,serif;font-size:23px;line-height:2.05;text-align:justify;text-align-last:center;cursor:pointer}
+.ayah b{color:var(--acc);font-weight:400;font-size:18px}
+.surah{text-align:center;color:var(--acc);font-size:17px;margin:16px 0 6px;font-weight:700}
+.basmala{text-align:center;font-family:quran,serif;font-size:20px;color:var(--sub);margin:2px 0 10px}
+.pager{display:flex;align-items:center;gap:10px;margin:14px 0}
+.pager .btn{flex:1}
+.pnum{font-size:13px;color:var(--sub);min-width:92px;text-align:center}
+.meta{color:var(--sub);font-size:12px}
+.big{font-size:30px;font-weight:700;font-family:naskh}
+.dial{display:block;margin:10px auto;max-width:300px;width:100%}
+.adhkar .item{background:var(--card);border:1px solid var(--stroke);border-radius:20px;padding:16px;margin:10px 0}
+.adhkar .item .t{font-size:18px;line-height:1.9;font-family:quran,serif}
+.adhkar .item .n{margin-top:8px;font-size:13px;color:var(--acc);font-weight:700}
+.adhkar .item.done{opacity:.55}
+.bar{height:10px;border-radius:6px;background:var(--stroke);overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;z-index:40}
+.sheet[hidden]{display:none}
+.sheetCard{background:var(--bg);width:100%;max-height:78vh;overflow:auto;border-radius:26px 26px 0 0;padding:20px 18px 26px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.sheetCard h3{margin:0 0 8px;font-size:18px;color:var(--acc)}
+.sheetCard .tx{font-size:15px;line-height:1.8;white-space:pre-wrap}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--accd);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.lic{font-size:12px;color:var(--sub);line-height:1.6}

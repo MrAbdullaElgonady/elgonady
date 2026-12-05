@@ -1,0 +1,57 @@
+{
+  "name": "nur-elgonady-desktop",
+  "version": "1.0.0",
+  "description": "نور الجنيدي للويندوز: مصحف وأذكار وقبلة وختمة ومواقيت وأذان، من غير حساب ومن غير إنترنت.",
+  "main": "main.js",
+  "author": "Abdullah Elgonady",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.elgonady.nurdesktop",
+    "productName": "Nur Elgonady",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "prayer.js",
+      "audio.html",
+      "voices-desktop.json",
+      "NOTICE.md",
+      "app/**",
+      "assets/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "نور الجنيدي",
+      "artifactName": "Nur-Elgonady-Setup-${version}.exe",
+      "uninstallDisplayName": "نور الجنيدي"
+    }
+  }
+}

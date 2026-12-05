@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>audio</title></head>
+<body>
+<audio id="a" preload="auto"></audio>
+<script>
+  const a = document.getElementById('a');
+  window.playSound = (url) => { try { a.pause(); a.src = url; a.currentTime = 0; a.play().catch(() => {}); return true; } catch (e) { return false; } };
+  window.stopSound = () => { try { a.pause(); } catch (e) { } };
+</script>
+</body></html>

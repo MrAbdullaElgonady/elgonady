@@ -1,0 +1,123 @@
+{
+ "unlock": [
+  {
+   "id": "",
+   "title": "من غير صوت",
+   "file": "",
+   "seconds": 0
+  },
+  {
+   "id": "bas_1",
+   "title": "بسملة بصوت هادي",
+   "file": "bas_1.ogg",
+   "seconds": 4.6,
+   "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Bismillah_Al-Rahman_Al-Rahim-ar.wav)"
+  },
+  {
+   "id": "bas_2",
+   "title": "بسملة بصوت تاني",
+   "file": "bas_2.ogg",
+   "seconds": 3.83,
+   "credit": "تسجيل: Fenakhay، مشروع Lingua Libre على ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:LL-Q13955_(ara)-Fenakhay-بسم_الله_الرحمن_الرحيم.wav)"
+  },
+  {
+   "id": "bas_3",
+   "title": "بسملة بتلاوة",
+   "file": "bas_3.ogg",
+   "seconds": 8.65,
+   "credit": "مقتطع من تلاوة سورة الفاتحة للقارئ Atcovi، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3)"
+  },
+  {
+   "id": "bas_4",
+   "title": "بسملة بترتيل",
+   "file": "bas_4.ogg",
+   "seconds": 3.55,
+   "credit": "تسجيل: PeaceSeekers (تسجيله هو)، ويكيميديا كومنز، رخصة CC0 1.0 (commons.wikimedia.org/wiki/File:Al_Fatiha_in_Hamzah_al-Kufi_qiraat_style_or_harf.ogg) — مقتطع من تلاوة سورة الفاتحة"
+  },
+  {
+   "id": "bas_5",
+   "title": "بسملة بصوت واضح",
+   "file": "bas_5.ogg",
+   "seconds": 6.3,
+   "credit": "تسجيل: Anasskoko (تسجيله هو)، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:سورة_الفاتحة_الكتاب.ogg) — مقتطع من تلاوة سورة الفاتحة"
+  },
+  {
+   "id": "sal_1",
+   "title": "الصلاة الإبراهيمية كاملة",
+   "file": "sal_1.ogg",
+   "seconds": 16.43,
+   "credit": "تسجيل: أحمد ناجي، ويكيميديا كومنز، رخصة CC BY-SA 4.0 (commons.wikimedia.org/wiki/File:الصلاة_الإبراهيمية.mp3)"
+  },
+  {
+   "id": "sal_2",
+   "title": "صلاة قصيرة على النبي ﷺ",
+   "file": "sal_2.ogg",
+   "seconds": 5.3,
+   "credit": "تسجيل: باسم، ويكيميديا كومنز، رخصة CC BY 4.0 (commons.wikimedia.org/wiki/File:Muhammad_Peace_be_Upon_Him-ar.wav)"
+  }
+ ],
+ "adhan": [
+  {
+   "id": "",
+   "title": "من غير صوت",
+   "file": "",
+   "seconds": 0
+  },
+  {
+   "id": "adhan1",
+   "title": "أذان ١ (قصير)",
+   "file": "adhan1.ogg",
+   "seconds": 42.1,
+   "credit": "تسجيل: Aishatu98، ويكيميديا كومنز، CC0 (commons.wikimedia.org/wiki/File:Adhan.ogg)"
+  },
+  {
+   "id": "adhan2",
+   "title": "أذان ٢",
+   "file": "adhan2.ogg",
+   "seconds": 154.02,
+   "credit": "تسجيل: Adam-synagda، ويكيميديا كومنز، CC0 (commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg)"
+  },
+  {
+   "id": "adhan3",
+   "title": "أذان ٣",
+   "file": "adhan3.ogg",
+   "seconds": 219.8,
+   "credit": "الأذان الأول لصلاة الجمعة بمركز ICR، بصوت عاصم جافيد، أرشيف الإنترنت، CC0"
+  },
+  {
+   "id": "adhan4",
+   "title": "أذان ٤",
+   "file": "adhan4.ogg",
+   "seconds": 75.0,
+   "credit": "الأذان التاني لصلاة الجمعة بمركز ICR، بصوت عاصم جافيد، أرشيف الإنترنت، CC0"
+  },
+  {
+   "id": "adhan5",
+   "title": "أذان ٥",
+   "file": "adhan5.ogg",
+   "seconds": 198.3,
+   "credit": "أذان محمد بابر رشيدي، أرشيف الإنترنت، CC0"
+  },
+  {
+   "id": "adhan6",
+   "title": "أذان ٦",
+   "file": "adhan6.ogg",
+   "seconds": 186.7,
+   "credit": "أذان ظهر مسجد KLCC بكوالالمبور (تسجيل ميداني)، أرشيف الإنترنت، CC0"
+  },
+  {
+   "id": "adhan7",
+   "title": "أذان ٧ (المسجد النبوي)",
+   "file": "adhan7.ogg",
+   "seconds": 186.58,
+   "credit": "أذان من المسجد النبوي، تسجيل ejaz215 (Freesound 33937)، رخصة CC BY 3.0"
+  },
+  {
+   "id": "soft_alert",
+   "title": "تنبيه هادئ قصير",
+   "file": "soft_alert.ogg",
+   "seconds": 3.4,
+   "credit": "نغمة هادية من تصميم المشروع (مفيش تسجيل خارجي)"
+  }
+ ]
+}

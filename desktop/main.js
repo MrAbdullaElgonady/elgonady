@@ -1,0 +1,345 @@
+'use strict';
+/* نور الجنيدي — نسخة الويندوز. كل حاجة محلية: مفيش حساب ومفيش إنترنت. */
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, powerMonitor, protocol, net, nativeImage, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { CITIES, prayerTimes } = require('./prayer');
+
+const PRAYERS = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+const ICON = path.join(__dirname, 'build', 'icon.png');
+const TRAY_ICON = path.join(__dirname, 'build', 'tray.png');
+const APP_DIR = path.join(__dirname, 'app');
+const AUDIO_DIR = path.join(__dirname, 'assets', 'audio');
+
+const DEFAULTS = {
+  startWithWindows: false,
+  adhanEnabled: true,
+  adhanSound: 'adhan1',
+  unlockSound: '',
+  city: 0, method: 0, hanafi: false, adj: [0, 0, 0, 0, 0, 0], gps: null
+};
+let S = Object.assign({}, DEFAULTS);
+let VOICES = { unlock: [], adhan: [] };
+
+function settingsFile() { return path.join(app.getPath('userData'), 'settings.json'); }
+function loadSettings() {
+  try { S = Object.assign({}, DEFAULTS, JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))); } catch (e) { }
+  if (!Array.isArray(S.adj) || S.adj.length !== 6) S.adj = [0, 0, 0, 0, 0, 0];
+}
+function saveSettings() {
+  try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(S, null, 2)); } catch (e) { }
+}
+function loadVoices() {
+  try { VOICES = JSON.parse(fs.readFileSync(path.join(__dirname, 'voices-desktop.json'), 'utf8')); } catch (e) { VOICES = { unlock: [], adhan: [] }; }
+}
+
+let win = null, tray = null, audioWin = null, quitting = false, balloonShown = false;
+let timers = [];
+let playingUntil = 0;
+let lastUnlockAt = 0;
+
+/* ------------------------------------------------------------------ window */
+
+function createWindow(showNow) {
+  win = new BrowserWindow({
+    width: 1120, height: 860, minWidth: 900, minHeight: 620,
+    show: false, backgroundColor: '#F3F6EC', title: 'نور الجنيدي', icon: ICON,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false
+    }
+  });
+  win.loadURL('nur://app/index.html');
+  win.once('ready-to-show', () => { if (showNow) win.show(); });
+  win.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    win.hide();
+    if (!balloonShown) {
+      balloonShown = true;
+      try { if (tray && tray.displayBalloon) tray.displayBalloon({ title: 'نور الجنيدي', content: 'التطبيق شغّال في الشريط تحت، عشان الأذان يوصل في معاده. اقفل من هنا في أي وقت.' }); } catch (e) { }
+    }
+  });
+  win.on('closed', () => { win = null; });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+function showWindow() {
+  if (!win) { createWindow(true); return; }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+/* ------------------------------------------------------------------- audio */
+
+function ensureAudioWindow() {
+  if (audioWin && !audioWin.isDestroyed()) return audioWin;
+  audioWin = new BrowserWindow({
+    show: false, width: 240, height: 140,
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false }
+  });
+  audioWin.loadFile(path.join(__dirname, 'audio.html'));
+  audioWin.on('closed', () => { audioWin = null; });
+  return audioWin;
+}
+
+/** Plays one of the bundled sounds. Returns how long it lasts, in ms. */
+function playSound(id, kind) {
+  const list = VOICES[kind] || [];
+  const v = list.find(x => x.id === id);
+  if (!v || !v.file) return 0;
+  const file = path.join(AUDIO_DIR, v.file);
+  if (!fs.existsSync(file)) return 0;
+  const url = pathToFileURL(file).href;
+  const w = ensureAudioWindow();
+  const run = () => w.webContents.executeJavaScript('window.playSound(' + JSON.stringify(url) + ')').catch(() => { });
+  if (w.webContents.isLoading()) w.webContents.once('did-finish-load', run); else run();
+  const ms = Math.max(1000, Math.round((v.seconds || 30) * 1000));
+  playingUntil = Math.max(playingUntil, Date.now() + ms);
+  return ms;
+}
+
+/* ------------------------------------------------------------------ prayer */
+
+function placeCoords() {
+  if (S.gps && S.gps.lat && S.gps.lng) return { lat: S.gps.lat, lng: S.gps.lng };
+  const c = CITIES[S.city] || CITIES[0];
+  return { lat: c[1], lng: c[2] };
+}
+
+function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
+
+function msUntilMidnight() {
+  const n = new Date();
+  const m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5, 0);
+  return Math.max(60000, m.getTime() - n.getTime());
+}
+
+function schedulePrayers() {
+  clearTimers();
+  const p = placeCoords();
+  const now = Date.now();
+  for (let d = 0; d < 2; d++) {
+    const day = new Date(); day.setDate(day.getDate() + d);
+    const tz = -day.getTimezoneOffset() / 60;
+    let t;
+    try { t = prayerTimes(day, p.lat, p.lng, tz, S.method, S.hanafi); } catch (e) { continue; }
+    const base = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0).getTime();
+    for (let i = 0; i < 6; i++) {
+      if (i === 1 || isNaN(t[i])) continue; // no sound at shuruq
+      const at = base + Math.round((t[i] + (S.adj[i] || 0) / 60) * 60) * 60000;
+      if (at <= now + 1000) continue;
+      timers.push(setTimeout(() => onPrayer(i), at - now));
+    }
+  }
+  timers.push(setTimeout(schedulePrayers, msUntilMidnight()));
+}
+
+function onPrayer(i) {
+  try {
+    if (S.adhanEnabled) {
+      playSound(S.adhanSound, 'adhan');
+      playingUntil = Math.max(playingUntil, Date.now() + 60_000); // quiet window after the adhan
+      if (Notification.isSupported()) {
+        const n = new Notification({ title: 'حان وقت صلاة ' + PRAYERS[i], body: 'نور الجنيدي', icon: ICON, silent: true });
+        n.on('click', showWindow);
+        n.show();
+      }
+    }
+  } catch (e) { }
+  schedulePrayers();
+}
+
+function onUnlock() {
+  const now = Date.now();
+  if (now - lastUnlockAt < 20_000) return;
+  lastUnlockAt = now;
+  if (!S.unlockSound) return;
+  if (now < playingUntil) return; // never talk over the adhan, or right after it
+  playSound(S.unlockSound, 'unlock');
+}
+
+/* -------------------------------------------------------------------- tray */
+
+function buildTrayMenu() {
+  return Menu.buildFromTemplate([
+    { label: 'افتح نور الجنيدي', click: showWindow },
+    {
+      label: 'الأذان في المواقيت', type: 'checkbox', checked: !!S.adhanEnabled,
+      click: (m) => { S.adhanEnabled = m.checked; saveSettings(); pushSettings(); }
+    },
+    {
+      label: 'الصوت بعد فتح الجهاز', type: 'checkbox', checked: !!S.unlockSound,
+      click: (m) => { S.unlockSound = m.checked ? (S.unlockSound || 'bas_1') : ''; saveSettings(); pushSettings(); }
+    },
+    { type: 'separator' },
+    { label: 'إعدادات الكمبيوتر', click: () => { showWindow(); sendToRenderer('desktop:open-panel'); } },
+    { label: 'خروج', click: () => { quitting = true; app.quit(); } }
+  ]);
+}
+
+function refreshTray() {
+  if (!tray) return;
+  tray.setContextMenu(buildTrayMenu());
+}
+
+function createTray() {
+  try {
+    let img = nativeImage.createFromPath(TRAY_ICON);
+    if (img.isEmpty()) img = nativeImage.createFromPath(ICON);
+    tray = new Tray(img);
+    tray.setToolTip('نور الجنيدي');
+    refreshTray();
+    tray.on('click', showWindow);
+  } catch (e) { tray = null; }
+}
+
+/* ------------------------------------------------------------------- wiring */
+
+function pushSettings() {
+  sendToRenderer('settings:changed', publicSettings());
+}
+
+function sendToRenderer(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function publicSettings() {
+  return {
+    startWithWindows: !!S.startWithWindows,
+    adhanEnabled: !!S.adhanEnabled,
+    adhanSound: S.adhanSound,
+    unlockSound: S.unlockSound,
+    city: S.city, method: S.method, hanafi: !!S.hanafi,
+    voices: VOICES
+  };
+}
+
+function applyLoginItem() {
+  if (process.platform !== 'win32') return;
+  try { app.setLoginItemSettings({ openAtLogin: !!S.startWithWindows, args: ['--hidden'] }); } catch (e) { }
+}
+
+function registerIpc() {
+  ipcMain.handle('settings:get', () => publicSettings());
+  ipcMain.handle('settings:set', (_e, patch) => {
+    if (!patch || typeof patch !== 'object') return publicSettings();
+    const prayerKeys = ['city', 'method', 'hanafi', 'adj', 'gps'];
+    const touchedPrayer = prayerKeys.some(k => k in patch);
+    Object.assign(S, patch);
+    if (!Array.isArray(S.adj) || S.adj.length !== 6) S.adj = [0, 0, 0, 0, 0, 0];
+    saveSettings();
+    if ('startWithWindows' in patch) applyLoginItem();
+    if (touchedPrayer) schedulePrayers();
+    refreshTray();
+    pushSettings();
+    return publicSettings();
+  });
+  ipcMain.handle('sound:test', (_e, arg) => {
+    if (!arg) return false;
+    const ms = playSound(arg.id, arg.kind);
+    if (arg.kind === 'adhan' && ms) playingUntil = Math.max(playingUntil, Date.now() + 5000);
+    return ms > 0;
+  });
+  ipcMain.handle('prayer:sync', (_e, p) => {
+    if (!p || typeof p !== 'object') return false;
+    let changed = false;
+    ['city', 'method', 'hanafi', 'adj', 'gps'].forEach(k => {
+      if (!(k in p)) return;
+      if (JSON.stringify(S[k]) !== JSON.stringify(p[k])) { S[k] = p[k]; changed = true; }
+    });
+    if (changed) { saveSettings(); schedulePrayers(); }
+    return changed;
+  });
+  ipcMain.handle('app:quit', () => { quitting = true; app.quit(); });
+  ipcMain.handle('app:hide', () => { if (win) win.hide(); return true; });
+}
+
+/* --------------------------------------------------------------------- boot */
+
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'nur',
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
+}]);
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => showWindow());
+
+  app.whenReady().then(() => {
+    loadSettings();
+    loadVoices();
+
+    protocol.handle('nur', (req) => {
+      let rel = '/';
+      try { rel = decodeURIComponent(new URL(req.url).pathname || '/'); } catch (e) { }
+      rel = rel.replace(/^\/+/, '');
+      if (!rel) rel = 'index.html';
+      const file = path.normalize(path.join(APP_DIR, rel));
+      if (!file.startsWith(APP_DIR)) return new Response('not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).href);
+    });
+
+    registerIpc();
+    const hiddenStart = process.argv.includes('--hidden');
+    createWindow(!hiddenStart);
+    createTray();
+    applyLoginItem();
+    schedulePrayers();
+
+    try { powerMonitor.on('unlock-screen', onUnlock); } catch (e) { }
+    try { powerMonitor.on('resume', () => { setTimeout(onUnlock, 2500); schedulePrayers(); }); } catch (e) { }
+
+    app.on('activate', () => showWindow());
+
+    // Dev-only: --selftest checks the bridge, the sound window and the schedule, prints JSON and quits.
+    if (process.argv.includes('--selftest') && win) {
+      win.webContents.once('did-finish-load', async () => {
+        await new Promise(r => setTimeout(r, 3500));
+        let r = {};
+        try {
+          r = await win.webContents.executeJavaScript(`(async () => {
+            const s = await window.nurDesktop.get();
+            const played = await window.nurDesktop.test('unlock', 'bas_1');
+            const after = await window.nurDesktop.set({ adhanSound: 'adhan3' });
+            const synced = await window.nurDesktop.syncPrayer({ city: 2, method: 1, hanafi: true, adj: [0,0,0,0,0,0], gps: null });
+            return { bridge: !!window.nurDesktop, unlockVoices: s.voices.unlock.length, adhanVoices: s.voices.adhan.length, played: played, adhanAfterSet: after.adhanSound, synced: synced };
+          })()`);
+        } catch (e) { r = { error: String(e) }; }
+        await new Promise(r2 => setTimeout(r2, 1500));
+        let audio = 'no-window';
+        try {
+          if (audioWin) audio = await audioWin.webContents.executeJavaScript('(() => { const a = document.getElementById("a"); return { paused: a.paused, tail: a.src.slice(-18), at: Math.round(a.currentTime * 10) / 10 }; })()');
+        } catch (e) { audio = 'error'; }
+        console.log('SELFTEST ' + JSON.stringify({ r, audio, timers: timers.length, settings: { city: S.city, method: S.method, hanafi: S.hanafi } }));
+        quitting = true; app.quit();
+      });
+    }
+
+    // Dev-only: --shot <file> captures the window and quits (used to check the layout on a real render).
+    const shotAt = process.argv.indexOf('--shot');
+    if (shotAt > -1 && win) {
+      const out = process.argv[shotAt + 1] || '/tmp/shot.png';
+      const withPanel = process.argv.includes('--shot-panel');
+      win.webContents.once('did-finish-load', () => setTimeout(async () => {
+        try {
+          if (withPanel) await win.webContents.executeJavaScript('window.desktopSheet && window.desktopSheet()');
+          await new Promise(r => setTimeout(r, withPanel ? 1500 : 500));
+          const img = await win.webContents.capturePage();
+          fs.writeFileSync(out, img.toPNG());
+        } catch (e) { }
+        quitting = true; app.quit();
+      }, 5000));
+    }
+  });
+
+  app.on('window-all-closed', () => { /* stays in the tray */ });
+  app.on('before-quit', () => { quitting = true; });
+}
