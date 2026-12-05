@@ -1,0 +1,50 @@
+name: Build iPhone app
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Add iOS platform (only if it is not in the repo yet)
+        run: test -d ios/App || npx cap add ios
+      - name: Sync the web build into the app
+        run: npx cap sync ios
+      - name: App permission texts
+        run: |
+          P="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'عشان نحسب مواقيت الصلاة والقبلة من مكانك. لو مش عايز، اختار مدينتك يدوي.'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSMotionUsageDescription string 'عشان البوصلة تعرف اتجاه القبلة.'" "$P" || true
+      - name: Build (unsigned)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -30
+      - name: Package the IPA
+        run: |
+          APP=$(find ios/App/build/Build/Products/Release-iphoneos -maxdepth 1 -name 'App.app' | head -1)
+          cp resources/adhan-notify.wav "$APP/"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry Nur-Elgonady-unsigned.ipa Payload
+          ls -l Nur-Elgonady-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nur-Elgonady-ipa
+          path: ios/Nur-Elgonady-unsigned.ipa
+          retention-days: 1
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release create --latest=false "ios-v$V.${{ github.run_number }}" Nur-Elgonady-unsigned.ipa --title "نور الجنيدي للآيفون $V.${{ github.run_number }}" --notes "Unsigned IPA. Needs re-signing (AltStore/Sideloadly) to install. Mushaf, adhkar, qibla, khatma, prayer times, adhan notification with a 30s sound. Lock-screen wallpaper and unlock sound are impossible on iOS."

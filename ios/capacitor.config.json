@@ -1,0 +1,16 @@
+{
+  "appId": "com.elgonady.nur",
+  "appName": "نور الجنيدي",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#F3F6EC",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "",
+      "iconColor": "#2F4A24"
+    }
+  }
+}
