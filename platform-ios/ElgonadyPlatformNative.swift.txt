@@ -204,14 +204,14 @@ final class ElgonadyPlatformNative: NSObject, WKScriptMessageHandler {
 
     @objc private func handleRouteChange(_ notification: Notification) {
         let session = AVAudioSession.sharedInstance()
-        let hasExternalOutput = session.currentRoute.outputs.contains { output in
+        let hasExternalOutput = session.currentRoute.outputs.contains(where: { (output: AVAudioSessionPortDescription) -> Bool in
             switch output.portType {
-            case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE, .headphones, .lineOut, .usbAudio, .airPlay, .carAudio, .hdmi:
+            case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE, .headphones, .lineOut, .usbAudio, .airPlay, .carAudio, .HDMI:
                 return true
             default:
                 return false
             }
-        }
+        })
         guard session.category == .playAndRecord else { return }
         do {
             if hasExternalOutput {

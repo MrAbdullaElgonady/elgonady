@@ -2514,7 +2514,7 @@ if (fs.existsSync(buildGradlePath)) {
     }
 
     if (storePassStr && keyPassStr) {
-        const signingAndBuildTypes = `    signingConfigs {
+        const signingConfigsBlock = `    signingConfigs {
         release {
             storeFile file('${storeFileStr}')
             storePassword '${storePassStr}'
@@ -2524,7 +2524,26 @@ if (fs.existsSync(buildGradlePath)) {
             v2SigningEnabled true
         }
     }
-    buildTypes {
+`;
+
+        // Insert the signingConfigs block once, right before buildTypes.
+        if (!/signingConfigs\s*\{/.test(gradle)) {
+            gradle = gradle.replace(/(\n\s*buildTypes\s*\{)/, '\n' + signingConfigsBlock + '$1');
+        }
+
+        // Rewrite the whole buildTypes block so it stays balanced whatever the
+        // Capacitor template looks like (brace-matched, not a partial replace).
+        const btIndex = gradle.search(/\n\s*buildTypes\s*\{/);
+        if (btIndex !== -1) {
+            const openBrace = gradle.indexOf('{', btIndex);
+            let depth = 0;
+            let closeBrace = -1;
+            for (let i = openBrace; i < gradle.length; i++) {
+                if (gradle[i] === '{') depth++;
+                else if (gradle[i] === '}') { depth--; if (depth === 0) { closeBrace = i; break; } }
+            }
+            if (closeBrace !== -1) {
+                const newBuildTypes = `    buildTypes {
         debug {
             signingConfig signingConfigs.release
         }
@@ -2532,10 +2551,13 @@ if (fs.existsSync(buildGradlePath)) {
             signingConfig signingConfigs.release
             minifyEnabled false
             shrinkResources false
-        }`;
-
-        if (!gradle.includes('signingConfigs {')) {
-            gradle = gradle.replace(/buildTypes\s*\{\s*release\s*\{/, signingAndBuildTypes);
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }`;
+                gradle = gradle.slice(0, btIndex + 1) + newBuildTypes + gradle.slice(closeBrace + 1);
+            } else {
+                console.warn('buildTypes block could not be closed; leaving build.gradle untouched.');
+            }
         }
     }
 

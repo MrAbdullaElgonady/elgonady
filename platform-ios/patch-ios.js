@@ -116,7 +116,7 @@ if (fs.existsSync(appDelegatePath)) {
             print("[iOS Audio] RouteChange (\\(reasonStr)) | Inputs: \\(inputsInfo.isEmpty ? "None" : inputsInfo) | Outputs: \\(outputsInfo.isEmpty ? "None" : outputsInfo)")
 
             // Check if current output is an external peripheral (Bluetooth, Wired, USB, AirPlay)
-            let isExternalOutput = session.currentRoute.outputs.contains { output in
+            let isExternalOutput = session.currentRoute.outputs.contains(where: { (output: AVAudioSessionPortDescription) -> Bool in
                 let pt = output.portType
                 return pt == .bluetoothHFP ||
                        pt == .bluetoothA2DP ||
@@ -126,8 +126,8 @@ if (fs.existsSync(appDelegatePath)) {
                        pt == .usbAudio ||
                        pt == .airPlay ||
                        pt == .carAudio ||
-                       pt == .hdmi
-            }
+                       pt == .HDMI
+            })
 
             // Only force speakerphone if NO external headset/bluetooth/USB are connected!
             // When an external device is connected, clear speaker override (.none) to preserve external routing.
