@@ -11,19 +11,22 @@ const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = n => String(n).replace(/[0-9]/g, d => AR[+d]);
 const pad = n => (n < 10 ? '0' : '') + n;
 
-const DATA = { quran: null, pages: null, quarters: null, sajda: null, tafsir: null, adhkar: null, remember: null, surahNames: [] };
+const DATA = { quran: null, pages: null, quarters: null, sajda: null, tafsir: null, adhkar: null, remember: null, ayat: null, surahNames: [] };
+const APP_VER = '1.33';
+const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 /* ------------------------------------------------------------------ data */
 
 async function loadCore() {
   if (DATA.quran) return;
-  const [q, p, qq, sj, ad, rm] = await Promise.all([
+  const [q, p, qq, sj, ad, rm, ay] = await Promise.all([
     fetch('data/quran.txt').then(r => r.text()),
     fetch('data/pages.txt').then(r => r.text()),
     fetch('data/quarters.txt').then(r => r.text()),
     fetch('data/sajda.txt').then(r => r.text()),
     fetch('data/adhkar.json').then(r => r.json()),
-    fetch('data/remember.json').then(r => r.json()).catch(() => ({ salawat: [], hadith: [] }))
+    fetch('data/remember.json').then(r => r.json()).catch(() => ({ salawat: [], hadith: [] })),
+    fetch('data/ayat.json').then(r => r.json()).catch(() => [])
   ]);
   const lines = q.split('\n');
   DATA.surahNames = lines.slice(0, 114).map(s => s.trim());
@@ -41,6 +44,7 @@ async function loadCore() {
   DATA.sajda = new Set(sj.trim().split(',').filter(Boolean).map(x => +x.trim()));
   DATA.adhkar = ad;
   DATA.remember = rm;
+  DATA.ayat = ay;
 }
 
 async function loadTafsir() {
@@ -191,21 +195,28 @@ function sheet(html) {
 }
 function closeSheet() { $('#sheet').hidden = true; }
 
-let current = 'mushaf';
+let current = 'home';
 
-const TABS = ['mushaf', 'adhkar', 'qibla', 'khatma', 'prayer'];
+const TABS = ['home', 'mushaf', 'ayat', 'adhkar', 'tasbeeh', 'prayer', 'khatma', 'wall', 'about', 'support'];
 
 function route(tab) {
+  if (tab === 'support') { openSupport(); return; }
   current = tab;
   LS.set('tab', tab);
   if (('#' + tab) !== location.hash) { try { history.replaceState(null, '', '#' + tab); } catch (e) { } }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   view.scrollTop = 0; window.scrollTo(0, 0);
-  if (tab === 'mushaf') renderMushaf();
+  clearInterval(prayerTimer);
+  try { if (typeof stopQibla === 'function') stopQibla(); } catch (e) { }
+  if (tab === 'home') renderHome();
+  else if (tab === 'mushaf') renderMushaf();
+  else if (tab === 'ayat') renderAyat();
   else if (tab === 'adhkar') renderAdhkar();
-  else if (tab === 'qibla') renderQibla();
+  else if (tab === 'tasbeeh') renderTasbeeh();
+  else if (tab === 'prayer') renderPrayer();
   else if (tab === 'khatma') renderKhatma();
-  else renderPrayer();
+  else if (tab === 'wall') renderWall();
+  else renderAbout();
   updateBanner();
 }
 
@@ -474,6 +485,11 @@ function renderPrayer() {
       <div class="row" style="margin-top:12px"><div class="grow" style="font-size:14px">العصر على مذهب الحنفي (ظل مثلين)</div>
         <input type="checkbox" id="hanafi" ${st.hanafi ? 'checked' : ''} style="width:22px;height:22px"></div>
     </div>
+    <h2>القبلة</h2>
+    <div class="card">
+      <div class="meta">اتجاه القبلة من مكانك، بالبوصلة.</div>
+      <button class="btn primary" id="qGo" style="margin-top:10px">افتح بوصلة القبلة</button>
+    </div>
     <h2>تعديل بالدقايق</h2>
     <div class="card">
       ${NAMES.map((n, i) => `<div class="row" style="padding:6px 0">
@@ -494,6 +510,7 @@ function renderPrayer() {
       }, () => toast('مش قادر أجيب موقعك'), { timeout: 12000 });
     } else { LS.set('city', +v); renderPrayer(); }
   };
+  $('#qGo').onclick = () => { renderQibla(); window.scrollTo(0, 0); };
   $('#method').onchange = e => { LS.set('method', +e.target.value); renderPrayer(); };
   $('#hanafi').onchange = e => { LS.set('hanafi', e.target.checked); renderPrayer(); };
   view.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => {
@@ -536,7 +553,6 @@ function openMenu() {
     <button class="btn" id="mAbout">عن التطبيق والمصادر</button>
     <button class="btn" id="mPriv" style="margin-top:8px">الخصوصية والشروط</button>
     <button class="btn" id="mWa" style="margin-top:8px">تواصل معنا على واتساب</button>
-    ${window.nurIos ? '<button class="btn" id="mIos" style="margin-top:8px">الأذان على الآيفون</button>' : ''}
     <p class="lic" style="margin-top:14px">نص القرآن برسم المصحف العثماني، والتفسير الميسر من مجمع الملك فهد، والأذكار من حصن المسلم.</p>`);
   $('#mAbout').onclick = () => {
     sheet(`<h3>عن عبدالله الجنيدي</h3>
@@ -557,7 +573,6 @@ function openMenu() {
     sheet(`<h3>الخصوصية والشروط</h3><div class="tx" style="font-size:14px">${md.replace(/^# .*$/m, '').replace(/^## (.*)$/gm, '\n$1\n').replace(/^- (.*)$/gm, '• $1').trim()}</div>`);
   };
   $('#mWa').onclick = () => location.href = 'https://wa.me/201507952002';
-  if (window.nurIos) $('#mIos').onclick = () => window.nurIosSheet();
 }
 
 /* ----------------------------------------------------------------- boot */
@@ -572,11 +587,320 @@ async function boot() {
     view.innerHTML = `<div class="card"><div class="big" style="font-size:20px">مش قادر أحمّل البيانات</div><p class="sub" style="margin-top:8px">افتح الصفحة مرة واحدة والنت شغّال، وبعد كده هتشتغل من غير إنترنت.</p></div>`;
     return;
   }
+  try { document.documentElement.dataset.theme = LS.get('theme', 'auto'); } catch (e) { }
+  applyFontSize();
   const want = (location.hash || '').replace('#', '');
-  route(TABS.includes(want) ? want : LS.get('tab', 'mushaf'));
+  route(TABS.includes(want) ? want : 'home');
   setInterval(updateBanner, 1000);
   updateBanner();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 
 boot();
+
+/* ------------------------------------------------------------------ home */
+
+const TILES = [
+  ['mushaf', 'المصحف', '٦٠٤ صفحات وتفسير'],
+  ['adhkar', 'الأذكار', 'صباح ومساء بعدّاد'],
+  ['tasbeeh', 'السبحة', 'عدّاد التسبيح'],
+  ['prayer', 'الصلاة والقبلة', 'المواقيت والأذان'],
+  ['khatma', 'الختمة', 'وردك اليومي'],
+  ['wall', 'الخلفيات', 'آية على شاشتك']
+];
+
+function ayahOfDay() {
+  if (!DATA.ayat || !DATA.ayat.length) return null;
+  const off = -new Date().getTimezoneOffset() * 60000;
+  const day = Math.floor((Date.now() + off) / 86400000);
+  return DATA.ayat[day % DATA.ayat.length];
+}
+function findIndex(n, a) {
+  for (let i = 0; i < DATA.quran.length; i++) if (DATA.quran[i].n === n && DATA.quran[i].a === a) return i;
+  return -1;
+}
+function openAyah(n, a) {
+  const i = findIndex(n, a);
+  if (i < 0) return;
+  LS.set('page', pageOf(i));
+  route('mushaf');
+  openTafsir(i);
+}
+
+function renderHome() {
+  const day = ayahOfDay();
+  const lp = LS.get('page', 0);
+  let h = `<h1>نور الجنيدي</h1><p class="sub">القرآن والأذكار والصلاة، في مكان واحد</p>`;
+  h += `<div class="card flat row tap" id="hSearch"><div class="grow" style="color:var(--sub);font-size:14px">دوّر على آية أو كلمة</div><span class="btn small primary">بحث</span></div>`;
+  if (day) {
+    h += `<h2>آية اليوم</h2><div class="card tap" id="hDay"><div class="ayahDay">${esc(day.t)}</div>
+      <div class="meta" style="color:var(--acc);font-weight:700;margin-top:10px">سورة ${esc(day.s)}، آية ${ar(day.a)}</div></div>`;
+  }
+  if (lp > 0) {
+    h += `<div class="card flat row tap" id="hResume"><div class="grow"><div style="font-weight:700;font-size:14px">كمّل من حيث وقفت</div>
+      <div class="meta">صفحة ${ar(lp)}</div></div><span class="btn small primary">افتح</span></div>`;
+  }
+  h += `<h2>الأقسام</h2><div class="grid">` + TILES.map(t =>
+    `<div class="tile" data-go="${t[0]}"><div class="l">${t[1]}</div><div class="h">${t[2]}</div></div>`).join('') + `</div>`;
+  h += `<p class="lic" style="margin-top:18px">عايز آية على شاشتك؟ من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»، والتطبيق بيشتغل من غير إنترنت.</p>`;
+  view.innerHTML = h;
+  $('#hSearch').onclick = openSearch;
+  if (day) $('#hDay').onclick = () => openAyah(day.n, day.a);
+  if (lp > 0) $('#hResume').onclick = () => route('mushaf');
+  view.querySelectorAll('[data-go]').forEach(el => el.onclick = () => route(el.dataset.go));
+}
+
+/* ---------------------------------------------------------------- search */
+
+function norm(s) {
+  return String(s).replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+}
+function openSearch() {
+  sheet(`<h3>بحث في القرآن</h3>
+    <input id="sq" class="sel" placeholder="اكتب كلمة أو جزء من آية" autocomplete="off">
+    <div id="sr" style="margin-top:12px"><div class="meta">اكتب حرفين على الأقل.</div></div>`);
+  const inp = $('#sq');
+  if (inp) { try { inp.focus(); } catch (e) { } }
+  let t = null;
+  inp.oninput = () => { clearTimeout(t); t = setTimeout(() => runSearch(inp.value), 180); };
+}
+function runSearch(q) {
+  const box = $('#sr');
+  if (!box) return;
+  const nq = norm(q);
+  if (nq.length < 2) { box.innerHTML = `<div class="meta">اكتب حرفين على الأقل.</div>`; return; }
+  const hits = [];
+  for (let i = 0; i < DATA.quran.length && hits.length < 80; i++) if (norm(DATA.quran[i].t).includes(nq)) hits.push(i);
+  if (!hits.length) { box.innerHTML = `<div class="meta">مفيش نتايج للكلمة دي. جرّب كلمة تانية.</div>`; return; }
+  box.innerHTML = hits.map(i => {
+    const a = DATA.quran[i];
+    return `<div class="tap" data-i="${i}" style="background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:12px;margin:8px 0">
+      <div style="font-family:quran,serif;font-size:19px;line-height:1.8">${esc(a.t)}</div>
+      <div class="meta" style="margin-top:6px;color:var(--acc);font-weight:700">سورة ${esc(DATA.surahNames[a.n - 1])}، آية ${ar(a.a)}</div></div>`;
+  }).join('') + (hits.length >= 80 ? `<div class="meta">ظهر أول ٨٠ نتيجة، قرّب البحث أكتر.</div>` : '');
+  box.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
+    const a = DATA.quran[+el.dataset.i];
+    closeSheet();
+    openAyah(a.n, a.a);
+  });
+}
+
+/* ----------------------------------------------------------------- ayat */
+
+const CATS = ['سكينة', 'رزق', 'صبر', 'توكل', 'استغفار', 'شكر', 'دعاء', 'فرج', 'نور وهداية', 'رحمة'];
+const catsOf = a => a.cats || a.c || [];
+
+function renderAyat() {
+  const favs = LS.get('favs', []);
+  const cat = LS.get('ayCat', '');
+  let list = (DATA.ayat || []).filter(a => !cat || catsOf(a).includes(cat));
+  const favList = (DATA.ayat || []).filter(a => favs.includes(a.n + ':' + a.a));
+  let h = `<h1>الآيات</h1><p class="sub">دوّر على آية بكلمة، أو اختار موضوع، أو ارجع لمفضلتك.</p>`;
+  h += `<div class="card flat row"><input id="aq" class="sel grow" placeholder="دوّر على آية أو كلمة"><button class="btn small primary" id="aqb">بحث</button></div>`;
+  h += `<h2>مفضلتي</h2>`;
+  if (!favList.length) h += `<div class="card flat"><div style="font-weight:700;font-size:14px">لسه مفيش آيات محفوظة</div>
+    <div class="meta" style="margin-top:6px">اضغط على النجمة في أي آية تحت، وهتلاقيها هنا في أي وقت.</div></div>`;
+  else h += favList.map(a => ayahCard(a, true)).join('');
+  h += `<h2>تصفّح حسب الموضوع</h2><div class="chips"><button class="chip ${cat === '' ? 'on' : ''}" data-cat="">الكل</button>` +
+    CATS.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('') + `</div>`;
+  h += `<div id="alist">` + list.slice(0, 40).map(a => ayahCard(a, favs.includes(a.n + ':' + a.a))).join('') + `</div>`;
+  if (list.length > 40) h += `<div class="meta" style="margin-top:10px">ظهر أول ٤٠ آية من ${ar(list.length)}. اختار موضوع تاني أو استخدم البحث.</div>`;
+  view.innerHTML = h;
+  $('#aqb').onclick = () => openSearch();
+  $('#aq').onkeydown = e => { if (e.key === 'Enter') openSearch(); };
+  view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { LS.set('ayCat', b.dataset.cat); renderAyat(); });
+  view.querySelectorAll('[data-fav]').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    const k = b.dataset.fav;
+    let f = LS.get('favs', []);
+    f = f.includes(k) ? f.filter(x => x !== k) : f.concat([k]);
+    LS.set('favs', f);
+    renderAyat();
+    toast(f.includes(k) ? 'اتحفظت في مفضلتك' : 'اتشالت من مفضلتك');
+  });
+  view.querySelectorAll('[data-ayah]').forEach(el => el.onclick = () => {
+    const [n, a] = el.dataset.ayah.split(':').map(Number);
+    openAyah(n, a);
+  });
+}
+
+function ayahCard(a, on) {
+  const key = a.n + ':' + a.a;
+  return `<div class="card" data-ayah="${key}" style="cursor:pointer">
+    <div style="font-family:quran,serif;font-size:19px;line-height:1.85">${esc(a.t)}</div>
+    <div class="row" style="margin-top:10px">
+      <div class="grow meta" style="color:var(--acc);font-weight:700">سورة ${esc(a.s)}، آية ${ar(a.a)}</div>
+      <button class="fav" data-fav="${key}" aria-label="مفضلة">${on ? '★' : '☆'}</button>
+    </div></div>`;
+}
+
+/* --------------------------------------------------------------- tasbeeh */
+
+function renderTasbeeh() {
+  const st = LS.get('tasbeeh', { n: 0, target: 33 });
+  const done = st.target > 0 && st.n >= st.target;
+  view.innerHTML = `<h1>السبحة</h1><p class="sub">اضغط في أي مكان في الدايرة، والعدد بيتحفظ لوحده.</p>
+    <div class="card tap" id="tapArea" style="text-align:center">
+      <div class="meta">${done ? 'خلصت الورد، تقبّل الله' : 'باقي ' + ar(Math.max(0, st.target - st.n)) + ' من ' + ar(st.target)}</div>
+      <div class="counter">${ar(st.n)}</div>
+      <div class="meta">اضغط للتسبيح</div>
+    </div>
+    <div class="chips" style="margin-top:14px">
+      ${[33, 99, 100].map(t => `<button class="chip ${st.target === t ? 'on' : ''}" data-t="${t}">${ar(t)}</button>`).join('')}
+    </div>
+    <button class="btn" id="reset" style="margin-top:14px">ابدأ من جديد</button>
+    <div class="card flat" style="margin-top:16px"><div class="meta">سبحان الله وبحمده، سبحان الله العظيم.</div></div>`;
+  $('#tapArea').onclick = () => {
+    const s2 = LS.get('tasbeeh', { n: 0, target: 33 });
+    s2.n += 1;
+    LS.set('tasbeeh', s2);
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { } }
+    renderTasbeeh();
+  };
+  view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { LS.set('tasbeeh', { n: 0, target: +b.dataset.t }); renderTasbeeh(); });
+  $('#reset').onclick = () => { LS.set('tasbeeh', { n: 0, target: LS.get('tasbeeh', { target: 33 }).target || 33 }); renderTasbeeh(); toast('بدأنا من جديد'); };
+}
+
+/* ----------------------------------------------------- wallpapers + settings */
+
+let wallAyah = null;
+function renderWall() {
+  const th = LS.get('theme', 'auto');
+  const fs = LS.get('fontSize', 'mid');
+  if (!wallAyah) wallAyah = ayahOfDay();
+  view.innerHTML = `<h1>الخلفيات والإعدادات</h1><p class="sub">اعمل خلفية بآية تنزّلها على موبايلك، وظبط شكل التطبيق.</p>
+    <h2>خلفية بآية</h2>
+    <div class="card">
+      <canvas id="wc" class="wallPrev" width="1080" height="1920" style="height:auto"></canvas>
+      <div class="row" style="margin-top:12px">
+        <button class="btn small" id="wNew">آية تانية</button>
+        <button class="btn small primary grow" id="wDl">نزّل الصورة</button>
+      </div>
+      <div class="meta" style="margin-top:8px">الصورة بتنزل على جهازك بحجم شاشة الموبايل.</div>
+    </div>
+    <h2>الشكل</h2>
+    <div class="card">
+      <div class="chips">${[['auto', 'زي الموبايل'], ['light', 'فاتح'], ['dark', 'غامق']].map(([k, l]) =>
+        `<button class="chip ${th === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}</div>
+      <div class="meta" style="margin-top:10px">حجم خط المصحف</div>
+      <div class="chips">${[['small', 'صغير'], ['mid', 'وسط'], ['big', 'كبير']].map(([k, l]) =>
+        `<button class="chip ${fs === k ? 'on' : ''}" data-fs="${k}">${l}</button>`).join('')}</div>
+    </div>
+    <h2>بياناتي</h2>
+    <div class="card">
+      <div class="meta">كل حاجة محفوظة على جهازك بس: آخر صفحة، المفضلة، عدّاد الأذكار والسبحة.</div>
+      <button class="btn" id="wipe" style="margin-top:12px">امسح كل البيانات</button>
+    </div>`;
+  $('#wNew').onclick = () => { const l = DATA.ayat || []; wallAyah = l[Math.floor(Math.random() * l.length)] || wallAyah; drawWall(); };
+  $('#wDl').onclick = () => {
+    try {
+      const a = document.createElement('a');
+      a.download = 'nur-ayah.png';
+      a.href = $('#wc').toDataURL('image/png');
+      a.click();
+      toast('الصورة نزلت');
+    } catch (e) { toast('مش قادر أنزّل الصورة، جرّب من متصفح تاني'); }
+  };
+  view.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
+    LS.set('theme', b.dataset.th);
+    document.documentElement.dataset.theme = b.dataset.th;
+    renderWall();
+  });
+  view.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { LS.set('fontSize', b.dataset.fs); applyFontSize(); renderWall(); });
+  $('#wipe').onclick = () => {
+    ['page', 'favs', 'adhkarCounts', 'tasbeeh', 'ayCat'].forEach(k => { try { localStorage.removeItem('nur_' + k); } catch (e) { } });
+    toast('اتمسحت'); route('home');
+  };
+  drawWall();
+}
+
+async function drawWall() {
+  const c = $('#wc');
+  if (!c || !wallAyah) return;
+  const g = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const dark = document.documentElement.dataset.theme === 'dark' ||
+    (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const bg1 = dark ? '#16251A' : '#F3F6EC', bg2 = dark ? '#0F1610' : '#E6EDD8';
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, bg1); grd.addColorStop(1, bg2);
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  try { await document.fonts.load('40px naskh'); await document.fonts.load('40px quran'); } catch (e) { }
+  const ink = dark ? '#E9EFE4' : '#1F2B1B', acc = dark ? '#9DBE7A' : '#3E5A2C';
+  // wrap the ayah
+  g.textAlign = 'center'; g.direction = 'rtl';
+  let size = 46;
+  const maxW = W - 160;
+  const words = String(wallAyah.t).split(' ');
+  let lines = [];
+  for (let guard = 0; guard < 40; guard++) {
+    g.font = `${size}px quran, naskh, serif`;
+    lines = []; let cur = '';
+    for (const w of words) {
+      const t = (cur ? cur + ' ' : '') + w;
+      if (g.measureText(t).width <= maxW || !cur) cur = t;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length * size * 1.9 <= H * 0.62 || size <= 26) break;
+    size -= 2;
+  }
+  const lh = size * 1.9;
+  let y = H / 2 - (lines.length * lh) / 2 + lh * 0.7;
+  g.fillStyle = ink;
+  g.font = `${size}px quran, naskh, serif`;
+  for (const ln of lines) { g.fillText(ln, W / 2, y); y += lh; }
+  g.fillStyle = acc;
+  g.font = '34px naskh, serif';
+  g.fillText(`سورة ${wallAyah.s}، آية ${ar(wallAyah.a)}`, W / 2, y + 40);
+  // quiet signature, bottom corner, away from the text
+  g.fillStyle = dark ? 'rgba(233,239,228,.55)' : 'rgba(31,43,27,.45)';
+  g.font = '26px naskh, serif';
+  g.textAlign = 'left';
+  g.fillText('نور الجنيدي', 40, H - 46);
+}
+
+function applyFontSize() {
+  const fs = LS.get('fontSize', 'mid');
+  const size = fs === 'small' ? 20 : fs === 'big' ? 27 : 23;
+  document.documentElement.style.setProperty('--qfs', size + 'px');
+  document.querySelectorAll('.ayah').forEach(el => el.style.fontSize = size + 'px');
+}
+
+/* ----------------------------------------------------------- about/support */
+
+function renderAbout() {
+  view.innerHTML = `<h1>عن التطبيق</h1>
+    <p class="sub">نور الجنيدي ${APP_VER} — نسخة الويب.</p>
+    <div class="card">
+      <div style="font-weight:700">إيه اللي في التطبيق</div>
+      <div class="meta" style="margin-top:8px;line-height:1.9">
+        مصحف كامل ٦٠٤ صفحات بتفسير ميسر، أذكار بعدّاد، سبحة، مواقيت صلاة وقبلة، ختمة، وخلفيات بآيات.
+        كل ده من غير حساب، ومن غير اشتراك، ومن غير إنترنت بعد أول فتحة.
+      </div>
+    </div>
+    <h2>عن عبدالله الجنيدي</h2>
+    <div class="card"><div style="line-height:1.9">مالك ومشرف تطبيق «نور الجنيدي» ومنصة الجنيدي التعليمية، المتخصصة في تدريس اللغة العربية: النحو والصرف والبلاغة والأدب والنصوص والتعبير والقراءة، وبرامج التأسيس لطلاب مصر في المراحل الابتدائية والإعدادية والثانوية.</div></div>
+    <h2>المصادر</h2>
+    <div class="card"><div class="lic" style="line-height:2">
+      • نص القرآن: مشروع Tanzil، رسم عثماني.<br>
+      • التفسير الميسر: مجمع الملك فهد لطباعة المصحف الشريف.<br>
+      • الأذكار: مشروع rn0x/Adhkar-json، من حصن المسلم.<br>
+      • الأحاديث: fawazahmed0/hadith-api.<br>
+      • الخطوط: Noto Naskh Arabic وAmiri Quran، برخصة SIL Open Font License 1.1.<br>
+      • تقسيم الصفحات والأحزاب: مطابق لتقسيم مصحف المدينة.
+    </div></div>
+    <button class="btn" id="aSit" style="margin-top:16px">زيارة منصة الجنيدي التعليمية</button>`;
+  $('#aSit').onclick = () => { location.href = 'https://elgonady.com'; };
+}
+
+function openSupport() {
+  sheet(`<h3>ادعم التطبيق</h3>
+    <p class="sub">التطبيق مجاني بالكامل وكل حاجة فيه مفتوحة. لو حابب تدعمه، ده اختياري تماماً ومش بيأثر على أي حاجة فيه.</p>
+    <button class="btn primary" id="sWa">تواصل على واتساب</button>
+    <button class="btn" id="sTel" style="margin-top:8px">اتصل: ٠١٥٠٧٩٥٢٠٠٢</button>
+    <p class="lic" style="margin-top:14px">شكراً إنك بتستخدم التطبيق. أي ملاحظة بتفرق.</p>`);
+  $('#sWa').onclick = () => { location.href = 'https://wa.me/201507952002'; };
+  $('#sTel').onclick = () => { location.href = 'tel:+201507952002'; };
+}

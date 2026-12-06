@@ -13,15 +13,25 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="chrome">
 <header class="hd">
   <button class="menu" id="menuBtn" aria-label="القائمة">☰</button>
-  <div class="brand">
-    <div class="b1">نور الجنيدي</div>
-    <div class="b2">آيات وأذكار هادية على شاشتك</div>
-  </div>
+  <div class="banner" id="banner" hidden></div>
   <div class="hgold" aria-hidden="true">﷽</div>
 </header>
-<div class="banner" id="banner" hidden></div>
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on">الرئيسية</button>
+  <button data-tab="mushaf">المصحف</button>
+  <button data-tab="ayat">الآيات</button>
+  <button data-tab="adhkar">الأذكار</button>
+  <button data-tab="tasbeeh">السبحة</button>
+  <button data-tab="prayer">الصلاة والأذان</button>
+  <button data-tab="khatma">الختمة</button>
+  <button data-tab="wall">الخلفيات والإعدادات</button>
+  <button data-tab="about">عن التطبيق</button>
+  <button data-tab="support">ادعم التطبيق</button>
+</nav>
+</div>
 <main id="view" class="view"></main>
 <nav class="tabs" id="tabs">
   <button data-tab="mushaf" class="on">المصحف</button>
