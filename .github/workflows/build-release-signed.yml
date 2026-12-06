@@ -1,0 +1,44 @@
+name: Signed release (staged, manual only)
+
+# مشغّل يدويًا فقط. المفتاح الجديد محفوظ في secrets ولسه ما اشتغلش على أي إصدار.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9', cache-disabled: true }
+      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
+      - name: Restore the release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+      - name: Re-sign with the release key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD --ks-key-alias "$KEY_ALIAS" \
+            --out AyahWall.apk app/build/outputs/apk/debug/app-debug.apk
+          "$BT/apksigner" verify --print-certs AyahWall.apk | head -4
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "v2.${{ github.run_number }}" AyahWall.apk \
+            --title "AyahWall v2.${{ github.run_number }}" \
+            --notes "نسخة موقّعة بمفتاح الإصدار الجديد — لازم مسح النسخة القديمة قبل التثبيت"
