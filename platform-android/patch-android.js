@@ -845,6 +845,14 @@ import android.media.AudioRecordingConfiguration;
                     if (am == null) return;
                     am.setMode(AudioManager.MODE_IN_COMMUNICATION);
 
+                    // أول ما صوت الحصة يبدأ: فوكس + أزرار الصوت للحصة + الشاشة تفضل صاحية
+                    if (!classAudioMode) {
+                        classAudioMode = true;
+                        requestClassAudioFocus();
+                        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+                        try { getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable ignored) {}
+                    }
+
                     // ── DIAGNOSTIC LOGGING (Requirement 1 & 1-b) ──
                     android.util.Log.i("AudioDiagnostic", "=== [applySplitAudioRoute] START ===");
                     android.util.Log.i("AudioDiagnostic", "Targets: micTarget=" + micTarget + ", speakerTarget=" + speakerTarget + ", am.getMode()=" + getAudioModeName(am.getMode()));
@@ -1332,6 +1340,7 @@ import android.media.AudioRecordingConfiguration;
                             }
                         }
                     } catch (Exception ignored) {}
+                    enterClassAudioMode("classroom_permissions");
                 }
             });
         }
@@ -1752,8 +1761,17 @@ import android.media.AudioRecordingConfiguration;
     }
 
     @Override
+    public void onDestroy() {
+        try { exitClassAudioMode("activity_destroy"); } catch (Throwable ignored) {}
+        super.onDestroy();
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
+        if (!isPipActive && !isBackgroundMediaActive) {
+            exitClassAudioMode("activity_stop");
+        }
         if (ScreenCaptureService.isStreaming() || isBackgroundMediaActive || isPipActive) {
             try {
                 final WebView webView = MainActivity.this.bridge.getWebView();
@@ -2417,6 +2435,143 @@ import android.media.AudioRecordingConfiguration;
         } catch (Throwable t) {
             Toast.makeText(this, "الملف اتحمّل. افتحه من مجلد التنزيلات عشان تكمّل التحديث.", Toast.LENGTH_LONG).show();
         }
+    }
+
+    // ===== وضع صوت الحصة: فوكس الصوت + أزرار الصوت + الشاشة تفضل صاحية =====
+    private boolean classAudioMode = false;
+    private Object classAudioFocusRequest = null;
+    private android.media.AudioManager.OnAudioFocusChangeListener classAudioFocusListener = null;
+
+    private android.media.AudioManager classAudioManagerRef() {
+        try { return (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE); } catch (Throwable t) { return null; }
+    }
+
+    private void pauseClassMediaForFocus() {
+        try {
+            final WebView wv = MainActivity.this.bridge != null ? MainActivity.this.bridge.getWebView() : null;
+            if (wv == null) return;
+            wv.evaluateJavascript("(function(){try{window.__elgFocusPaused=[];var list=document.querySelectorAll('audio,video');for(var i=0;i<list.length;i++){var m=list[i];if(!m.paused){m.pause();window.__elgFocusPaused.push(m);}}}catch(e){}})();", null);
+        } catch (Throwable ignored) {}
+    }
+
+    private void resumeClassMediaAfterFocus() {
+        try {
+            final WebView wv = MainActivity.this.bridge != null ? MainActivity.this.bridge.getWebView() : null;
+            if (wv == null) return;
+            wv.evaluateJavascript("(function(){try{var list=window.__elgFocusPaused||[];for(var i=0;i<list.length;i++){try{list[i].play().catch(function(){})}catch(e){}}window.__elgFocusPaused=[];}catch(e){}})();", null);
+        } catch (Throwable ignored) {}
+    }
+
+    private void requestClassAudioFocus() {
+        try {
+            final android.media.AudioManager am = classAudioManagerRef();
+            if (am == null || classAudioFocusListener != null) return;
+            classAudioFocusListener = new android.media.AudioManager.OnAudioFocusChangeListener() {
+                @Override
+                public void onAudioFocusChange(final int change) {
+                    android.util.Log.i("ClassAudio", "focus change: " + change);
+                    if (change == android.media.AudioManager.AUDIOFOCUS_LOSS
+                            || change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                            || change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                        pauseClassMediaForFocus();
+                    } else if (change == android.media.AudioManager.AUDIOFOCUS_GAIN) {
+                        resumeClassMediaAfterFocus();
+                    }
+                }
+            };
+            int result;
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                android.media.AudioFocusRequest request = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(attrs)
+                        .setAcceptsDelayedFocusGain(false)
+                        .setOnAudioFocusChangeListener(classAudioFocusListener)
+                        .build();
+                classAudioFocusRequest = request;
+                result = am.requestAudioFocus(request);
+            } else {
+                result = am.requestAudioFocus(classAudioFocusListener, android.media.AudioManager.STREAM_VOICE_CALL, android.media.AudioManager.AUDIOFOCUS_GAIN);
+            }
+            android.util.Log.i("ClassAudio", "requestAudioFocus result=" + result);
+        } catch (Throwable t) {
+            android.util.Log.e("ClassAudio", "requestClassAudioFocus error: " + t.getMessage());
+        }
+    }
+
+    private void abandonClassAudioFocus() {
+        try {
+            final android.media.AudioManager am = classAudioManagerRef();
+            if (am != null) {
+                if (Build.VERSION.SDK_INT >= 26 && classAudioFocusRequest instanceof android.media.AudioFocusRequest) {
+                    am.abandonAudioFocusRequest((android.media.AudioFocusRequest) classAudioFocusRequest);
+                } else if (classAudioFocusListener != null) {
+                    am.abandonAudioFocus(classAudioFocusListener);
+                }
+            }
+        } catch (Throwable ignored) {}
+        classAudioFocusRequest = null;
+        classAudioFocusListener = null;
+    }
+
+    /** بيدخل وضع الحصة: فوكس الصوت + أزرار الصوت للحصة + الشاشة تفضل صاحية + السماعة قبل ما الصوت يبدأ. */
+    public void enterClassAudioMode(final String reason) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (classAudioManagerRef() == null) return;
+                    if (!classAudioMode) {
+                        classAudioMode = true;
+                        requestClassAudioFocus();
+                    }
+                    setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+                    try { getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable ignored) {}
+                    autoRouteAudio("class_enter:" + reason);
+                    final Handler h = new Handler();
+                    h.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!classAudioMode) return;
+                            final android.media.AudioManager am = classAudioManagerRef();
+                            if (am == null) return;
+                            try {
+                                if (am.getMode() != android.media.AudioManager.MODE_IN_COMMUNICATION) {
+                                    am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                                }
+                                boolean external = isBluetoothAudioAvailable() || isUsbAudioConnected();
+                                if (!external && !am.isSpeakerphoneOn()) am.setSpeakerphoneOn(true);
+                            } catch (Throwable ignored) {}
+                        }
+                    }, 700);
+                } catch (Throwable t) {
+                    android.util.Log.e("ClassAudio", "enterClassAudioMode error: " + t.getMessage());
+                }
+            }
+        });
+    }
+
+    /** بيخرج من وضع الحصة: يسيّب فوكس الصوت ويرجّع أزرار الصوت والشاشة زي الأول. */
+    public void exitClassAudioMode(final String reason) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    classAudioMode = false;
+                    abandonClassAudioFocus();
+                    try { setVolumeControlStream(android.media.AudioManager.USE_DEFAULT_STREAM_TYPE); } catch (Throwable ignored) {}
+                    try { getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable ignored) {}
+                    final android.media.AudioManager am = classAudioManagerRef();
+                    if (am != null) {
+                        try { am.setMode(android.media.AudioManager.MODE_NORMAL); } catch (Throwable ignored) {}
+                        try { am.setSpeakerphoneOn(false); } catch (Throwable ignored) {}
+                    }
+                    android.util.Log.i("ClassAudio", "exitClassAudioMode: " + reason);
+                } catch (Throwable ignored) {}
+            }
+        });
     }
 
     // ── JS bridge for the web side (optional, safe to ignore) ──────────
