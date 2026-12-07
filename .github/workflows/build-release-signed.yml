@@ -1,6 +1,8 @@
-name: Signed release (staged, manual only)
+name: Signed release (manual only)
 
-# مشغّل يدويًا فقط. المفتاح الجديد محفوظ في secrets ولسه ما اشتغلش على أي إصدار.
+# Manual only. Builds with the release key from secrets, signs with it, and
+# publishes on the version in package.json. Refuses to publish if the APK is
+# still signed with the old debug key.
 on:
   workflow_dispatch:
 
@@ -12,18 +14,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read the app version
+        id: ver
+        run: |
+          V=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "build=${V#1.}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: Accept Android licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9', cache-disabled: true }
-      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
+      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ steps.ver.outputs.build }}
       - name: Restore the release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_BASE64" || { echo "KEYSTORE_BASE64 secret is missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
       - name: Re-sign with the release key
         env:
@@ -36,9 +44,20 @@ jobs:
             --key-pass env:KEY_PASSWORD --ks-key-alias "$KEY_ALIAS" \
             --out AyahWall.apk app/build/outputs/apk/debug/app-debug.apk
           "$BT/apksigner" verify --print-certs AyahWall.apk | head -4
+          if "$BT/apksigner" verify --print-certs AyahWall.apk | grep -q 94fea7defa9df01dc3781060b2b75cdc59244d6fb70a6a48fbb87623ef236f93; then
+            echo "Still signed with the old debug key - refusing to publish"
+            exit 1
+          fi
+          "$BT/aapt" dump badging AyahWall.apk | head -1
       - name: Publish
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release create "v2.${{ github.run_number }}" AyahWall.apk \
-            --title "AyahWall v2.${{ github.run_number }}" \
-            --notes "نسخة موقّعة بمفتاح الإصدار الجديد — لازم مسح النسخة القديمة قبل التثبيت"
+          set -e
+          TAG="v${{ steps.ver.outputs.version }}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" AyahWall.apk --clobber
+          else
+            gh release create "$TAG" AyahWall.apk --title "AyahWall $TAG" \
+              --notes "نسخة موقّعة بمفتاح الإصدار الجديد. لو التطبيق متثبت عندك من قبل، امسحه مرة واحدة وثبّت النسخة دي."
+          fi
+          gh release edit "$TAG" --latest
