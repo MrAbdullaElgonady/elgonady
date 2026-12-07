@@ -21,10 +21,22 @@ import java.util.List;
  * quietly the next day. Text is the same verified حصن المسلم content already in the app.
  */
 public class AdhkarPage {
-    /** Indices into Adhkar.all(): the morning and evening set. */
-    static final int[] MORNING = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 22};
-    /** Indices into Adhkar.all(): tasbeeh and salawat said at any time. */
-    static final int[] TASBEEH = {16, 17, 18, 19, 21, 23};
+    /** أقسام الأذكار: أسماء الأقسام وفهارس كل قسم في Adhkar.all(). */
+    static final String[] SECTION_NAMES = {"الصباح والمساء", "تسبيح وصلوات", "النوم والاستيقاظ", "المسجد", "الخلاء", "الوضوء", "الطعام والشراب", "المنزل", "السفر", "الهم والكرب", "الاستغفار", "الرقية الشرعية"};
+    static final int[][] SECTIONS = {
+        {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 22},
+        {16, 17, 18, 19, 21, 23},
+        {24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40},
+        {41, 42, 43},
+        {44, 45},
+        {46, 47, 48, 49},
+        {50, 51, 52, 53},
+        {54, 55, 56},
+        {57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68},
+        {69, 70, 71, 72, 73, 74},
+        {75, 76, 77, 78, 79, 80},
+        {0, 1, 81, 82},
+    };
 
     final MainActivity a;
     LinearLayout listBox;
@@ -51,7 +63,7 @@ public class AdhkarPage {
         SharedPreferences.Editor e = sp.edit();
         if (!dayKey().equals(sp.getString("adhDay", ""))) {
             // a new day: clear yesterday's counters
-            for (int i = 0; i < 64; i++) e.remove("adh_" + i);
+            for (int i = 0; i < 200; i++) e.remove("adh_" + i);
             e.putString("adhDay", dayKey());
         }
         e.putInt("adh_" + index, value);
@@ -60,7 +72,7 @@ public class AdhkarPage {
 
     static void resetDay(Context c) {
         SharedPreferences.Editor e = p(c).edit();
-        for (int i = 0; i < 64; i++) e.remove("adh_" + i);
+        for (int i = 0; i < 200; i++) e.remove("adh_" + i);
         e.putString("adhDay", dayKey());
         e.apply();
     }
@@ -131,7 +143,7 @@ public class AdhkarPage {
         root.addView(a.section("الأقسام"));
         LinearLayout secRow = new LinearLayout(a);
         root.addView(a.cardWrap(secRow));
-        a.chips(secRow, new String[]{"الصباح والمساء", "تسبيح وصلوات"}, section, i -> { section = i; render(); });
+        a.chipsScroll(secRow, SECTION_NAMES, section, i -> { section = i; render(); });
 
         summary = a.text("", 12, a.SUB, false);
         summary.setPadding(a.dp(4), a.dp(12), 0, 0);
@@ -158,7 +170,7 @@ public class AdhkarPage {
         if (listBox == null) return;
         listBox.removeAllViews();
         List<Adhkar.D> all = Adhkar.all(a);
-        int[] idx = section == 0 ? MORNING : TASBEEH;
+        int[] idx = SECTIONS[Math.min(Math.max(0, section), SECTIONS.length - 1)];
         int done = 0, total = 0;
         for (int i : idx) {
             if (i >= all.size()) continue;
