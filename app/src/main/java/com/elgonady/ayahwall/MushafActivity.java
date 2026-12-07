@@ -114,7 +114,10 @@ public class MushafActivity extends Activity {
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView srch = chip("بحث", 14, Color.WHITE, false); srch.setOnClickListener(v -> search());
+        TextView srch = chip("بحث", 14, Color.WHITE, false);
+        srch.setBackground(pill(0x33FFFFFF));
+        srch.setPadding(dp(14), dp(6), dp(14), dp(6));
+        srch.setOnClickListener(v -> search());
         top.addView(srch, new LinearLayout.LayoutParams(-2, -2));
         star = new Glyph(this, Glyph.STAR, Color.WHITE);
         star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setKind(on ? Glyph.STAR_ON : Glyph.STAR); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
@@ -128,7 +131,8 @@ public class MushafActivity extends Activity {
         LinearLayout hd = new LinearLayout(this); hd.setPadding(dp(18), dp(8), dp(18), 0);
         hdrJuz = tv("", 13, GOLD, true); hdrSurah = tv("", 13, GOLD, true); hdrSurah.setGravity(Gravity.END);
         hd.addView(hdrJuz, new LinearLayout.LayoutParams(0, -2, 1f)); hd.addView(hdrSurah, new LinearLayout.LayoutParams(0, -2, 1f));
-        hd.setVisibility(View.GONE);
+        hd.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD);
+        rootLl.addView(hd, new LinearLayout.LayoutParams(-1, -2));
 
         sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
@@ -147,6 +151,10 @@ public class MushafActivity extends Activity {
         rootLl.addView(bot, new LinearLayout.LayoutParams(-1, -2));
         setContentView(rootLl);
         if (keepOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (getIntent() != null && getIntent().getBooleanExtra("search", false)) {
+            getIntent().removeExtra("search");
+            pv.postDelayed(() -> search(), 250);
+        }
     }
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
@@ -341,6 +349,14 @@ public class MushafActivity extends Activity {
         TextView t = tv(a.t, 20, TXT, false); t.setLineSpacing(0, 1.4f); l.addView(t);
         TextView h = tv("التفسير الميسر", 14, GOLD, true); h.setPadding(0, dp(14), 0, dp(4)); l.addView(h);
         TextView d = tv(tf2.isEmpty() ? "التفسير مش متاح لالآية دي" : tf2, 15, SUB, false); d.setLineSpacing(0, 1.3f); l.addView(d);
+        TextView shareImg = chip("شارك كصورة", 14, Color.WHITE, true);
+        shareImg.setGravity(Gravity.CENTER);
+        shareImg.setBackground(pill(0xFF4F6F3A));
+        shareImg.setPadding(dp(18), dp(10), dp(18), dp(10));
+        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
+        shlp.topMargin = dp(18);
+        l.addView(shareImg, shlp);
+        shareImg.setOnClickListener(v -> ShareAyah.share(this, a));
         s.addView(l);
         boolean has = MushafData.bookmarks(this).contains(idx);
         new AlertDialog.Builder(this).setTitle("سورة " + a.s + " • آية " + MushafData.ar(a.a)).setView(s)

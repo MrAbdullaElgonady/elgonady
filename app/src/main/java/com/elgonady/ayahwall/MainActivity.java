@@ -42,9 +42,9 @@ public class MainActivity extends Activity {
     boolean dark; int BG, CARD, TXT, SUB, ACC;
     PrayerPage prayerPage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
-    View drawerPanel, drawerScrim, pageKhatma; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
-    final String[] NAV_LABELS = {"المصحف", "الآيات", "الأذكار", "الصلاة والأذان", "الختمة", "الإعدادات", "عن التطبيق"};
-    final int[] NAV_TABS = {100, 1, 2, 3, 5, 0, 4};
+    View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
+    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
+    final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 5, 0, 4, 7};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
     Switch photoSw;
@@ -53,6 +53,20 @@ public class MainActivity extends Activity {
     String browseCat = "";
 
     int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    /** The installed version name, so the about text never goes stale. */
+    String verName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Throwable t) { return ""; }
+    }
+
+    /** Puts a single control row inside a card, so the settings page reads as one surface. */
+    LinearLayout cardWrap(android.view.View inner) {
+        LinearLayout c = card();
+        c.setPadding(dp(14), dp(12), dp(14), dp(14));
+        c.addView(inner, new LinearLayout.LayoutParams(-1, -2));
+        return c;
+    }
 
     GradientDrawable round(int color, float r, int stroke, int strokeColor) {
         GradientDrawable g = new GradientDrawable();
@@ -121,6 +135,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         Crash.install(getApplicationContext());
+        try { Prefs.bumpOpens(this); } catch (Throwable ignored) { }
         try { Notifier.allChannels(this); } catch (Throwable ignored) { }
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         BG = dark ? 0xFF0F1610 : 0xFFF3F6EC; CARD = dark ? 0xFF1A261B : 0xFFE6EDD8;
@@ -146,7 +161,7 @@ public class MainActivity extends Activity {
 
         new Thread(() -> { try { Ayat.whole(getApplicationContext()); MushafData.load(getApplicationContext()); } catch (Throwable ignored) { } }).start(); // warm the Quran index off the UI thread
         page0 = buildWallpaperPage();
-        showTab(getIntent().getIntExtra("tab", 0));
+        showTab(getIntent().getIntExtra("tab", 8));
         autoCheckUpdate();
         if (Prefs.auto(this)) Scheduler.schedule(this);
         Notifier.schedule(this);
@@ -157,7 +172,7 @@ public class MainActivity extends Activity {
         if (!PPrefs.onboarded(this)) showOnboarding();
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 0)); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); showTab(i.getIntExtra("tab", 8)); }
 
     @Override protected void onResume() {
         super.onResume(); updateBattery(); refreshPerms(); updateOverlayStatus(); buildVoiceCheck(); buildKeepCheck();
@@ -210,12 +225,16 @@ public class MainActivity extends Activity {
     void detach(View v) { if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v); }
 
     void showTab(int i) {
+        // The support entry is a dialog, not a section: it never moves the user away.
+        if (i == 7) { Support.show(this); navHighlight(curTab); return; }
         curTab = i;
         content.removeAllViews();
         try {
-            if (i == 0) content.addView(page0);
+            if (i == 8) { pageHome = new HomePage(this).build(); content.addView(pageHome); }
+            else if (i == 0) content.addView(page0);
             else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
             else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
+            else if (i == 6) { if (pageTasbeeh == null) pageTasbeeh = new Tasbeeh(this).build(); detach(pageTasbeeh); content.addView(pageTasbeeh); }
             else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
             else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
             else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
@@ -294,6 +313,24 @@ public class MainActivity extends Activity {
         TextView sub = text("خلفيات هادئة بآيات من القرآن الكريم", 14, SUB, false);
         sub.setPadding(0, dp(4), 0, dp(18)); root.addView(sub);
 
+        // One gentle mention, once in the app's life. Answering it removes it for good.
+        if (!Prefs.supportSeen(this) && Prefs.opens(this) >= 8) {
+            LinearLayout g = card();
+            g.addView(text("التطبيق فادك؟", 15, TXT, true));
+            TextView gd = text("لو حابب تدعمه، ده اختياري تماماً ومش بيأثر على أي حاجة في التطبيق.", 12, SUB, false);
+            gd.setPadding(0, dp(6), 0, dp(12)); gd.setLineSpacing(0, 1.3f); g.addView(gd);
+            LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+            Button gb1 = button("اعرف إزاي", true);
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            Button gb2 = button("مش دلوقتي", false);
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, dp(44), 1f); l2.leftMargin = dp(8);
+            row.addView(gb1, l1); row.addView(gb2, l2); g.addView(row);
+            gb1.setOnClickListener(v -> { Prefs.setSupportSeen(this, true); Support.show(this); detach(g); });
+            gb2.setOnClickListener(v -> { Prefs.setSupportSeen(this, true); detach(g); });
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2); glp.bottomMargin = dp(6);
+            root.addView(g, glp);
+        }
+
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int pw = (int) (dm.widthPixels * 0.5f), ph = (int) (pw * 16f / 9f);
         FrameLayout pcard = new FrameLayout(this);
@@ -312,14 +349,18 @@ public class MainActivity extends Activity {
 
         root.addView(section("الثيم"));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
-        themeRow = new LinearLayout(this); hs.addView(themeRow); root.addView(hs);
+        themeRow = new LinearLayout(this); hs.addView(themeRow); root.addView(cardWrap(hs));
 
         root.addView(section("المحتوى"));
-        srcRow = new LinearLayout(this); root.addView(srcRow);
+        srcRow = new LinearLayout(this);
         srcArea = new LinearLayout(this); srcArea.setOrientation(LinearLayout.VERTICAL); srcArea.setPadding(0, dp(10), 0, 0);
-        root.addView(srcArea);
+        LinearLayout srcCard = card();
+        srcCard.setPadding(dp(14), dp(12), dp(14), dp(14));
+        srcCard.addView(srcRow);
+        srcCard.addView(srcArea);
+        root.addView(srcCard);
         root.addView(section("الخط"));
-        fontRow = new LinearLayout(this); root.addView(fontRow);
+        fontRow = new LinearLayout(this); root.addView(cardWrap(fontRow));
 
         root.addView(section("صورتك كخلفية"));
         LinearLayout pc = card();
@@ -338,13 +379,18 @@ public class MainActivity extends Activity {
         pc.addView(pn); root.addView(pc);
 
         root.addView(section("مكان الخلفية"));
-        targetRow = new LinearLayout(this); root.addView(targetRow);
+        targetRow = new LinearLayout(this); root.addView(cardWrap(targetRow));
 
         root.addView(section("التغيير التلقائي"));
         final Switch sw = new Switch(this);
         sw.setText("شغّل التغيير بالمدة"); sw.setTextColor(TXT); sw.setTextSize(15); sw.setTypeface(Fonts.get(this, 0));
-        sw.setChecked(Prefs.auto(this)); root.addView(sw);
-        intervalRow = new LinearLayout(this); intervalRow.setPadding(0, dp(10), 0, 0); root.addView(intervalRow);
+        sw.setChecked(Prefs.auto(this));
+        intervalRow = new LinearLayout(this); intervalRow.setPadding(0, dp(10), 0, 0);
+        LinearLayout autoCard = card();
+        autoCard.setPadding(dp(14), dp(12), dp(14), dp(14));
+        autoCard.addView(sw);
+        autoCard.addView(intervalRow);
+        root.addView(autoCard);
         sw.setOnCheckedChangeListener((b, on) -> { Prefs.setAuto(this, on); schedule(); if (on && !ignoring()) explainBattery(); });
 
         root.addView(section("تغيير مع كل قفل / فتح"));
@@ -401,7 +447,19 @@ public class MainActivity extends Activity {
 
         buildThemes(); buildSources(); buildFonts(); buildTargets(); buildIntervals(); buildUnlock();
         refreshPreview(null);
+
         root.addView(section("عن التطبيق"));
+        LinearLayout ab = card();
+        ab.addView(text("نور الجنيدي  •  الإصدار " + verName(), 15, TXT, true));
+        TextView abd = text("تطبيق مجاني بالكامل، من غير حسابات، وبيشتغل من غير إنترنت.", 12, SUB, false);
+        abd.setPadding(0, dp(6), 0, dp(12)); ab.addView(abd);
+        Button abOpen = button("عن التطبيق والسياسات", false); ab.addView(abOpen);
+        abOpen.setOnClickListener(v -> goNav(4));
+        Button abSup = button("ادعم التطبيق", false);
+        LinearLayout.LayoutParams aslp = new LinearLayout.LayoutParams(-1, dp(46)); aslp.topMargin = dp(8);
+        ab.addView(abSup, aslp);
+        abSup.setOnClickListener(v -> Support.show(this));
+        root.addView(ab);
         return sv;
     }
 
@@ -650,6 +708,16 @@ public class MainActivity extends Activity {
             for (String k : favs) { Ayat.A a = Ayat.find(this, k); if (a != null) { View v = ayahCard(a, false); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); root.addView(v, lp); } }
         }
 
+        if (favs.isEmpty()) {
+            root.addView(section("مفضلتي"));
+            LinearLayout fe = card();
+            fe.addView(text("لسه مفيش آيات محفوظة", 14, TXT, true));
+            TextView fd = text("اضغط على النجمة في أي آية تحت، وهتلاقيها هنا في أي وقت.", 12, SUB, false);
+            fd.setPadding(0, dp(6), 0, 0); fd.setLineSpacing(0, 1.3f);
+            fe.addView(fd);
+            root.addView(fe);
+        }
+
         root.addView(section("تصفّح حسب الموضوع"));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this); hs.addView(row); root.addView(hs);
@@ -728,7 +796,7 @@ public class MainActivity extends Activity {
         drawerList.removeAllViews();
         for (int k = 0; k < NAV_LABELS.length; k++) {
             final int idx = k; boolean on = NAV_TABS[k] == navSel;
-            TextView t = text(NAV_LABELS[k], 16, on ? Color.WHITE : TXT, on);
+            TextView t = text(NAV_LABELS[k], 16, on ? Color.WHITE : (NAV_TABS[k] == 7 ? ACC : TXT), on);
             t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); t.setPadding(dp(18), 0, dp(18), 0);
             t.setBackground(round(on ? ACC : 0, 20, 0, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50)); lp.bottomMargin = dp(4);
@@ -738,6 +806,7 @@ public class MainActivity extends Activity {
     }
 
     void goNav(int tab) {
+        if (tab == 7) { Support.show(this); fillDrawer(); return; }
         if (tab == 100) { navSel = 100; startActivity(new Intent(MainActivity.this, MushafActivity.class)); fillDrawer(); }
         else { navSel = tab; showTab(tab); }
     }
@@ -860,28 +929,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- page 2: adhkar
 
     View buildAdhkarPage() {
-        LinearLayout root = new LinearLayout(this);
-        ScrollView sv = scroll(root);
-        root.addView(text("أذكار الصباح والمساء", 30, TXT, true));
-        TextView sub = text("من حصن المسلم", 13, SUB, false); sub.setPadding(0, dp(4), 0, dp(14)); root.addView(sub);
-
-        LinearLayout nc = card();
-        nc.addView(text("تذكير بالإشعارات", 15, TXT, true));
-        nc.addView(reminderRow("أذكار الصباح", true));
-        nc.addView(reminderRow("أذكار المساء", false));
-        TextView nn = text("الإشعار بيظهر قريب من الوقت وفيه ذكر قصير. اضغط عليه يفتح القائمة كاملة.", 12, SUB, false); nn.setPadding(0, dp(8), 0, 0);
-        nc.addView(nn); root.addView(nc);
-
-        buildRemember(root);
-        root.addView(section("الأذكار"));
-        for (Adhkar.D d : Adhkar.all(this)) {
-            LinearLayout c = card();
-            TextView t = text(d.t, 17, TXT, false); t.setLineSpacing(0, 1.4f); c.addView(t);
-            if (d.n > 1) { TextView n = text("× " + d.n, 12, ACC, true); n.setPadding(0, dp(8), 0, 0); c.addView(n); }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10);
-            root.addView(c, lp);
-        }
-        return sv;
+        return new AdhkarPage(this).build();
     }
 
     View reminderRow(String label, final boolean morning) {

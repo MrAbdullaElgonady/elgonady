@@ -27,6 +27,12 @@ public class Prefs {
     public static boolean auto(Context c) { return sp(c).getBoolean("auto", false); }
     public static void setAuto(Context c, boolean v) { sp(c).edit().putBoolean("auto", v).apply(); }
     public static long last(Context c) { return sp(c).getLong("last", 0); }
+    /** How many times the app was opened; used for the one-time support mention. */
+    public static int opens(Context c) { return sp(c).getInt("opens", 0); }
+    public static void bumpOpens(Context c) { sp(c).edit().putInt("opens", opens(c) + 1).apply(); }
+    /** True once the support mention was shown and answered; it never comes back. */
+    public static boolean supportSeen(Context c) { return sp(c).getBoolean("supportSeen", false); }
+    public static void setSupportSeen(Context c, boolean v) { sp(c).edit().putBoolean("supportSeen", v).apply(); }
     public static void setLast(Context c, long v) { sp(c).edit().putLong("last", v).apply(); }
 
     /** 0 ayat, 1 favorites, 2 custom text */
