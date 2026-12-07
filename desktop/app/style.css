@@ -77,6 +77,12 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 .counter{font-size:64px;font-weight:700;text-align:center;color:var(--acc);font-family:naskh;padding:10px 0}
 .tap{cursor:pointer;user-select:none}
 .wallPrev{width:100%;border-radius:20px;border:1px solid var(--stroke);display:block;background:var(--card)}
+.wallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0}
+.wallThumb{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.wallThumb canvas{width:100%;height:auto;border-radius:16px;border:2px solid transparent;display:block}
+.wallThumb.on canvas{border-color:var(--acc)}
+.wallThumb span{font-size:11.5px;color:var(--sub);text-align:center;line-height:1.3}
+.wallThumb.on span{color:var(--acc);font-weight:700}
 
 .slwT{font-family:var(--mfont);font-size:18px;line-height:1.95;margin-top:8px}
 .pillCount{font-weight:700;color:var(--acc);font-size:20px}

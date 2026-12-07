@@ -835,22 +835,358 @@ function renderTasbeeh() {
   };
 }
 
-let wallAyah = null;
+const THEMES = [
+  { name: 'ليل هادئ', top: '#0A1330', bottom: '#1C2D5A', accent: '#E8D9A8', text: '#FFFFFF', ref: '#E8D9A8', style: 'stars', light: false },
+  { name: 'أخضر الحرم', top: '#0B3D2E', bottom: '#1B6B4F', accent: '#BFE3CF', text: '#FFFFFF', ref: '#E8D9A8', style: 'lattice', light: false },
+  { name: 'رمال الصحراء', top: '#F6E7C8', bottom: '#E2BE85', accent: '#9A6B2F', text: '#3A2A14', ref: '#7A5324', style: 'dunes', light: true },
+  { name: 'محراب', top: '#0E4B52', bottom: '#2A8A8F', accent: '#D7F2EE', text: '#FFFFFF', ref: '#F2E3B3', style: 'arches', light: false },
+  { name: 'فجر', top: '#3B2A5C', bottom: '#D98BA4', accent: '#FFE3EC', text: '#FFFFFF', ref: '#FFE9B8', style: 'bokeh', light: false },
+  { name: 'بحر', top: '#0F3B63', bottom: '#3C8DBC', accent: '#CDE9F8', text: '#FFFFFF', ref: '#FFE9B8', style: 'waves', light: false },
+  { name: 'غروب', top: '#2A1638', bottom: '#E4793B', accent: '#FFD9A8', text: '#FFFFFF', ref: '#FFE2B0', style: 'mosque', light: false },
+  { name: 'أسود بسيط', top: '#0B0B0C', bottom: '#1D1F21', accent: '#C9A961', text: '#F3F0E8', ref: '#C9A961', style: 'frame', light: false },
+  { name: 'لؤلؤ', top: '#F7F4EE', bottom: '#E3EAE4', accent: '#2F6B57', text: '#1F2E27', ref: '#2F6B57', style: 'frame', light: true },
+  { name: 'جبال الفجر', top: '#1B2447', bottom: '#F2A36B', accent: '#0E1530', text: '#FFFFFF', ref: '#FFE9B8', style: 'mountains', light: false },
+  { name: 'شفق', top: '#0C2C3A', bottom: '#1E7F6F', accent: '#7CF0C9', text: '#FFFFFF', ref: '#D8FFF0', style: 'aurora', light: false },
+  { name: 'خلية ذهبية', top: '#121212', bottom: '#2A2415', accent: '#C9A961', text: '#F5EFD9', ref: '#C9A961', style: 'hex', light: false },
+  { name: 'إشراقة', top: '#FFB85C', bottom: '#FFE9B0', accent: '#FFFFFF', text: '#4A2C0A', ref: '#6B3F10', style: 'rays', light: true },
+  { name: 'بتلات', top: '#FBE7EC', bottom: '#F3C6D2', accent: '#B5546F', text: '#4A1F2D', ref: '#8A3550', style: 'petals', light: true },
+  { name: 'ضوء القمر', top: '#0B1020', bottom: '#263A66', accent: '#FFF3C4', text: '#FFFFFF', ref: '#FFF3C4', style: 'moonglow', light: false },
+  { name: 'ليل الجبال', top: '#0B1226', bottom: '#3B2F63', accent: '#070B18', text: '#FFFFFF', ref: '#E8D9A8', style: 'mountains', light: false },
+  { name: 'نعناع', top: '#EAF6EF', bottom: '#BFE3CF', accent: '#1F6B4D', text: '#123325', ref: '#1F6B4D', style: 'lattice', light: true },
+  { name: 'غابة', top: '#0F2A1C', bottom: '#2F7A52', accent: '#08150E', text: '#FFFFFF', ref: '#D7F2E0', style: 'mountains', light: false },
+  { name: 'سماء الظهر', top: '#CFE9FA', bottom: '#8EC5EC', accent: '#2D6A94', text: '#0F2F47', ref: '#1F5D86', style: 'waves', light: true },
+  { name: 'زهر الليل', top: '#1F1030', bottom: '#4B2A6B', accent: '#E3B8FF', text: '#FFFFFF', ref: '#FFE3F0', style: 'petals', light: false },
+  { name: 'نور', top: '#14213D', bottom: '#2D4A8A', accent: '#FFE08A', text: '#FFFFFF', ref: '#FFE08A', style: 'rays', light: false },
+  { name: 'زمردي', top: '#06352A', bottom: '#0F6B55', accent: '#9FF0D0', text: '#FFFFFF', ref: '#E8D9A8', style: 'hex', light: false },
+  { name: 'زيتوني', top: '#2B3F1E', bottom: '#5E7C3E', accent: '#DDE8C8', text: '#FFFFFF', ref: '#E8D9A8', style: 'lattice', light: false }
+];
+const PHOTO_THEME = { name: 'صورتي', top: '#222222', bottom: '#222222', accent: '#FFFFFF', text: '#FFFFFF', ref: '#F2E3B3', style: 'photo', light: false };
+
+let wallAyah = null, wallPhoto = null, wallSeed = 7;
+
+function rndFrom(seed) {
+  let s = (seed | 0) >>> 0 || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function rgba(hex, a) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + (a / 255).toFixed(3) + ')';
+}
+
+function wallFont() {
+  const f = LS.get('mfont', 'quran');
+  return (f === 'naskh' ? 'naskh' : f) + ', serif';
+}
+
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(/\s+/);
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const t = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = t;
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function paintWall(ctx, w, h, th, text, ref, seed) {
+  const R = rndFrom(seed);
+  ctx.clearRect(0, 0, w, h);
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, th.top); g.addColorStop(1, th.bottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.fillStyle = th.accent;
+
+  const st = th.style;
+  if (st === 'photo') {
+    if (wallPhoto) {
+      const sc = Math.max(w / wallPhoto.width, h / wallPhoto.height);
+      const dw = wallPhoto.width * sc, dh = wallPhoto.height * sc;
+      ctx.drawImage(wallPhoto, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    } else {
+      ctx.fillStyle = '#222'; ctx.fillRect(0, 0, w, h);
+    }
+    const ov = ctx.createLinearGradient(0, 0, 0, h);
+    ov.addColorStop(0, 'rgba(0,0,0,.33)'); ov.addColorStop(1, 'rgba(0,0,0,.6)');
+    ctx.fillStyle = ov; ctx.fillRect(0, 0, w, h);
+  } else if (st === 'stars') {
+    ctx.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 220; i++) {
+      ctx.globalAlpha = (60 + R() * 195) / 255;
+      ctx.beginPath();
+      ctx.arc(R() * w, R() * h * 0.85, w * 0.0016 * (0.5 + R() * 2), 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const Rr = w * 0.07, cx = w * 0.5, cy = h * 0.13;
+    ctx.fillStyle = th.accent;
+    ctx.beginPath(); ctx.arc(cx, cy, Rr, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(cx + Rr * 0.4, cy - Rr * 0.1, Rr * 0.85, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (st === 'lattice') {
+    ctx.strokeStyle = rgba(th.accent, 38); ctx.lineWidth = w * 0.003;
+    const s = w / 4;
+    for (let y = -s / 2; y < h + s; y += s) {
+      for (let x = -s / 2; x < w + s; x += s) {
+        for (let k = 0; k < 2; k++) {
+          ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.rotate(k * Math.PI / 4);
+          ctx.strokeRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6);
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.14, 0, 6.2832); ctx.stroke();
+      }
+    }
+  } else if (st === 'dunes') {
+    for (let i = 0; i < 4; i++) {
+      const base = h * (0.62 + 0.08 * i), amp = h * (0.03 + 0.01 * i), f = (2 * Math.PI / w) * (0.8 + i * 0.4), ph = R() * 6;
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 8) ctx.lineTo(x, base + amp * Math.sin(x * f + ph));
+      ctx.lineTo(w, h); ctx.closePath();
+      ctx.fillStyle = rgba(th.accent, 40 + i * 28); ctx.fill();
+    }
+    ctx.fillStyle = rgba('#FFFFFF', 140);
+    ctx.beginPath(); ctx.arc(w * 0.75, h * 0.14, w * 0.09, 0, 6.2832); ctx.fill();
+  } else if (st === 'arches') {
+    ctx.strokeStyle = th.accent; ctx.lineWidth = w * 0.004;
+    const cx = w / 2, bottom = h * 1.02;
+    for (let k = 1; k <= 6; k++) {
+      const rw = w * (0.12 + 0.11 * k), ah = h * (0.14 + 0.045 * k);
+      ctx.strokeStyle = rgba(th.accent, 30 + k * 6);
+      ctx.beginPath();
+      ctx.moveTo(cx - rw, bottom); ctx.lineTo(cx - rw, bottom - ah);
+      ctx.arc(cx, bottom - ah, rw, Math.PI, 0, false);
+      ctx.lineTo(cx + rw, bottom);
+      ctx.stroke();
+    }
+  } else if (st === 'bokeh') {
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = rgba(R() > 0.5 ? '#FFFFFF' : th.accent, 18 + R() * 40);
+      ctx.beginPath(); ctx.arc(R() * w, R() * h, w * (0.03 + R() * 0.11), 0, 6.2832); ctx.fill();
+    }
+  } else if (st === 'waves') {
+    ctx.lineWidth = w * 0.0035;
+    for (let i = 0; i < 16; i++) {
+      const base = h * (0.55 + 0.03 * i), amp = h * 0.012, f = (2 * Math.PI / w) * (1.5 + (i % 3) * 0.5), ph = i * 0.7;
+      ctx.strokeStyle = rgba(th.accent, 25 + i * 3);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 8) {
+        const y = base + amp * Math.sin(x * f + ph);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  } else if (st === 'mosque') {
+    ctx.fillStyle = rgba('#FFE6B0', 70);
+    ctx.beginPath(); ctx.arc(w * 0.5, h * 0.82, w * 0.45, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#140A1C';
+    const baseY = h * 0.86, cx = w / 2, Rr = w * 0.17;
+    ctx.fillRect(0, baseY, w, h - baseY);
+    ctx.fillRect(cx - Rr * 1.1, baseY - Rr * 0.25, Rr * 2.2, Rr * 0.25 + 2);
+    ctx.beginPath();
+    ctx.moveTo(cx - Rr, baseY - Rr * 0.25);
+    ctx.arc(cx, baseY - Rr * 0.25, Rr, Math.PI, 0, false);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx - 3, baseY - Rr * 1.25 - w * 0.05, 6, w * 0.05 + Rr * 0.15);
+    for (let side = -1; side <= 1; side += 2) {
+      const mx = cx + side * w * 0.36, mw = w * 0.035, top = baseY - w * 0.32;
+      ctx.fillRect(mx - mw, top, mw * 2, baseY - top + 2);
+      ctx.beginPath(); ctx.moveTo(mx - mw * 1.4, top); ctx.lineTo(mx, top - w * 0.07); ctx.lineTo(mx + mw * 1.4, top); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, top - w * 0.075, w * 0.005, 0, 6.2832); ctx.fill();
+    }
+  } else if (st === 'mountains') {
+    ctx.fillStyle = rgba('#FFF2C8', 200);
+    ctx.beginPath(); ctx.arc(w * 0.7, h * 0.55, w * 0.1, 0, 6.2832); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const base = h * (0.66 + 0.07 * i), amp = h * (0.07 - 0.01 * i);
+      const ph1 = R() * 6, ph2 = R() * 6;
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 6) {
+        const fx = x / w;
+        const y = base - amp * (0.6 * Math.abs(Math.sin(fx * (3 + i) * Math.PI + ph1)) + 0.4 * Math.abs(Math.sin(fx * (7 + i) * Math.PI + ph2)));
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h); ctx.closePath();
+      ctx.fillStyle = rgba(th.accent, 70 + i * 45); ctx.fill();
+    }
+  } else if (st === 'aurora') {
+    for (let i = 0; i < 3; i++) {
+      const base = h * (0.18 + 0.12 * i), amp = h * 0.05, f = (2 * Math.PI / w) * (0.9 + i * 0.5), ph = R() * 6;
+      const gr = ctx.createLinearGradient(0, base - amp, 0, base + h * 0.25);
+      gr.addColorStop(0, rgba(th.accent, 120)); gr.addColorStop(1, rgba(th.accent, 0));
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(0, base + h * 0.25);
+      for (let x = 0; x <= w; x += 8) ctx.lineTo(x, base + amp * Math.sin(x * f + ph));
+      ctx.lineTo(w, base + h * 0.25); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 90; i++) {
+      ctx.globalAlpha = (50 + R() * 180) / 255;
+      ctx.beginPath(); ctx.arc(R() * w, R() * h * 0.7, w * 0.0014 * (0.5 + R() * 2), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (st === 'hex') {
+    ctx.strokeStyle = rgba(th.accent, 46); ctx.lineWidth = w * 0.003;
+    const rr = w * 0.09, dx = rr * 1.732, dy = rr * 1.5;
+    let row = 0;
+    for (let y = -rr; y < h + rr; y += dy, row++) {
+      for (let x = (row % 2 === 0 ? 0 : dx / 2) - dx; x < w + dx; x += dx) {
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (Math.PI / 180) * (60 * k - 30);
+          const px = x + rr * Math.cos(ang), py = y + rr * Math.sin(ang);
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.stroke();
+      }
+    }
+  } else if (st === 'rays') {
+    const cx = w / 2, cy = h * 0.92;
+    ctx.fillStyle = rgba(th.accent, 40);
+    for (let k = 0; k < 18; k++) {
+      const a0 = Math.PI + k * Math.PI / 18, a1 = a0 + Math.PI / 36, L = h * 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + L * Math.cos(a0), cy + L * Math.sin(a0));
+      ctx.lineTo(cx + L * Math.cos(a1), cy + L * Math.sin(a1));
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = rgba(th.accent, 180);
+    ctx.beginPath(); ctx.arc(cx, cy, w * 0.12, 0, 6.2832); ctx.fill();
+  } else if (st === 'petals') {
+    ctx.strokeStyle = rgba(th.accent, 48); ctx.lineWidth = w * 0.003;
+    const rad = w * 0.12, dx = rad, dy = rad * 0.866;
+    let row = 0;
+    for (let y = -rad; y < h + rad; y += dy, row++) {
+      for (let x = (row % 2 === 0 ? 0 : dx / 2) - dx; x < w + dx; x += dx) {
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.stroke();
+      }
+    }
+  } else if (st === 'moonglow') {
+    const cx = w * 0.75, cy = h * 0.16, rad = w * 0.55;
+    const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    gr.addColorStop(0, rgba(th.accent, 120)); gr.addColorStop(1, rgba(th.accent, 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = rgba(th.accent, 235);
+    ctx.beginPath(); ctx.arc(cx, cy, w * 0.07, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 60; i++) {
+      ctx.globalAlpha = (40 + R() * 160) / 255;
+      ctx.beginPath(); ctx.arc(R() * w, R() * h, w * 0.0013 * (0.5 + R() * 2), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (st === 'frame') {
+    for (let i = 0; i < 2; i++) {
+      const in_ = w * (0.05 + 0.025 * i);
+      ctx.strokeStyle = rgba(th.accent, i === 0 ? 160 : 90);
+      ctx.lineWidth = w * (i === 0 ? 0.004 : 0.0018);
+      const r = w * 0.05;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(in_, in_, w - in_ * 2, h - in_ * 2, r);
+      else ctx.rect(in_, in_, w - in_ * 2, h - in_ * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // ---- the ayah
+  const boxW = w * 0.8;
+  let size = w * 0.075;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (ctx.direction !== undefined) ctx.direction = 'rtl';
+  let lines = [];
+  for (let i = 0; i < 40; i++) {
+    ctx.font = size + 'px ' + wallFont();
+    lines = wrapLines(ctx, text, boxW);
+    if (lines.length * size * 1.4 <= h * 0.34 || size < w * 0.03) break;
+    size *= 0.93;
+  }
+  const lineH = size * 1.4;
+  const hasRef = ref && ref.length;
+  const total = lines.length * lineH + (hasRef ? w * 0.16 : 0);
+  let y = h * 0.44 - total / 2 + lineH / 2;
+  ctx.fillStyle = th.text;
+  if (!th.light) { ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = w * 0.01; ctx.shadowOffsetY = w * 0.004; }
+  lines.forEach(l => { ctx.fillText(l, w / 2, y); y += lineH; });
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+  if (hasRef) {
+    const dy = y + w * 0.02;
+    const dm = w * 0.012;
+    ctx.strokeStyle = rgba(th.ref, 200); ctx.fillStyle = rgba(th.ref, 200);
+    ctx.lineWidth = w * 0.002;
+    ctx.beginPath(); ctx.moveTo(w / 2, dy - dm); ctx.lineTo(w / 2 + dm, dy); ctx.lineTo(w / 2, dy + dm); ctx.lineTo(w / 2 - dm, dy); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(w * 0.3, dy); ctx.lineTo(w / 2 - dm * 2, dy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w / 2 + dm * 2, dy); ctx.lineTo(w * 0.7, dy); ctx.stroke();
+    ctx.font = (w * 0.042) + 'px ' + wallFont();
+    ctx.fillStyle = th.ref;
+    ctx.fillText(ref, w / 2, dy + w * 0.085);
+  }
+}
+
+function wallRef(a) { return 'سورة ' + (DATA.surahNames[a.n - 1] || '') + '، آية ' + ar(a.a); }
+
+function drawPreview() {
+  const cv = document.getElementById('wc');
+  if (!cv) return;
+  const idx = LS.get('wallTheme', 0);
+  const th = idx === 99 ? PHOTO_THEME : THEMES[idx];
+  const a = wallAyah || ayahOfDay();
+  if (!a) return;
+  cv.width = 540; cv.height = 960;
+  paintWall(cv.getContext('2d'), 540, 960, th, a.t, wallRef(a), wallSeed);
+}
+
+function downloadWall(size) {
+  const idx = LS.get('wallTheme', 0);
+  const th = idx === 99 ? PHOTO_THEME : THEMES[idx];
+  const a = wallAyah || ayahOfDay();
+  if (!a) { toast('مفيش آية'); return; }
+  const cv = document.createElement('canvas');
+  cv.width = size === 'laptop' ? 2560 : 1080;
+  cv.height = size === 'laptop' ? 1440 : 1920;
+  const ctx = cv.getContext('2d');
+  const big = size === 'laptop'
+    ? paintWall(ctx, cv.width, cv.height, th, a.t, wallRef(a), wallSeed)
+    : paintWall(ctx, cv.width, cv.height, th, a.t, wallRef(a), wallSeed);
+  try {
+    cv.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'nur-wall-' + th.name + '-' + cv.width + 'x' + cv.height + '.png';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('نزلت ' + cv.width + '×' + cv.height);
+    }, 'image/png');
+  } catch (e) { toast('مش قادر أنزّل الصورة، جرّب من متصفح تاني'); }
+}
+
 function renderWall() {
   const th = LS.get('theme', 'auto');
   const fs = LS.get('fontSize', 'mid');
   const mfont = LS.get('mfont', 'quran');
+  const idx = LS.get('wallTheme', 0);
   if (!wallAyah) wallAyah = ayahOfDay();
-  view.innerHTML = `<h1>الخلفيات والإعدادات</h1><p class="sub">اعمل خلفية بآية تنزّلها على موبايلك، وظبط شكل التطبيق.</p>
-    <h2>خلفية بآية</h2>
+  view.innerHTML = `<h1>الخلفيات والإعدادات</h1><p class="sub">٢٣ خلفية جاهزة بآية، تختار واحدة وتنزّلها بجودة كاملة للموبايل أو اللاب.</p>
     <div class="card">
-      <canvas id="wc" class="wallPrev" width="1080" height="1920" style="height:auto"></canvas>
+      <canvas id="wc" class="wallPrev" width="540" height="960"></canvas>
       <div class="row" style="margin-top:12px">
         <button class="btn small" id="wNew">آية تانية</button>
-        <button class="btn small primary grow" id="wDl">نزّل الصورة</button>
       </div>
-      <div class="meta" style="margin-top:8px">الصورة بتنزل على جهازك بحجم شاشة الموبايل.</div>
+      <div class="row" style="margin-top:8px;gap:8px">
+        <button class="btn small primary" id="wDlPhone" style="flex:1">نزّل للموبايل ١٠٨٠×١٩٢٠</button>
+        <button class="btn small primary" id="wDlLap" style="flex:1">نزّل للاب ٢٥٦٠×١٤٤٠</button>
+      </div>
+      ${(window.nurDesktop && window.nurDesktop.setWallpaper) ? '<button class="btn small primary" id="wSetOs" style="margin-top:8px;width:100%">خليها خلفية سطح المكتب</button>' : ''}
+      <div class="meta" style="margin-top:8px">الصورة بتنزل PNG بالحجم الكامل، مش صورة مصغّرة.</div>
     </div>
+    <h2>الخلفيات</h2>
+    <div class="wallGrid" id="wGrid"></div>
     <h2>الشكل</h2>
     <div class="card">
       <div class="chips">${[['auto', 'زي الموبايل'], ['light', 'فاتح'], ['dark', 'غامق']].map(([k, l]) =>
@@ -864,19 +1200,38 @@ function renderWall() {
     </div>
     <h2>بياناتي</h2>
     <div class="card">
-      <div class="meta">كل حاجة محفوظة على جهازك بس: آخر صفحة، المفضلة، عدّاد الأذكار والسبحة.</div>
+      <div class="meta">كل حاجة محفوظة على جهازك بس: آخر صفحة، المفضلة، عدّاد الأذكار والسبحة، الختمة، والخلفية المختارة.</div>
       <button class="btn" id="wipe" style="margin-top:12px">امسح كل البيانات</button>
     </div>`;
-  $('#wNew').onclick = () => { const l = DATA.ayat || []; wallAyah = l[Math.floor(Math.random() * l.length)] || wallAyah; drawWall(); };
-  $('#wDl').onclick = () => {
-    try {
-      const a = document.createElement('a');
-      a.download = 'nur-ayah.png';
-      a.href = $('#wc').toDataURL('image/png');
-      a.click();
-      toast('الصورة نزلت');
-    } catch (e) { toast('مش قادر أنزّل الصورة، جرّب من متصفح تاني'); }
-  };
+
+  // thumbnails
+  const grid = $('#wGrid');
+  const all = THEMES.concat([PHOTO_THEME]);
+  all.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'wallThumb' + (idx === i ? ' on' : '');
+    b.dataset.th2 = i;
+    const c = document.createElement('canvas');
+    c.width = 108; c.height = 192;
+    paintWall(c.getContext('2d'), 108, 192, t, '', '', wallSeed);
+    b.appendChild(c);
+    const lab = document.createElement('span');
+    lab.textContent = t.name;
+    b.appendChild(lab);
+    grid.appendChild(b);
+  });
+
+  $('#wNew').onclick = () => { const l = DATA.ayat || []; wallAyah = l[Math.floor(Math.random() * l.length)] || wallAyah; renderWall(); };
+  const osBtn = $('#wSetOs');
+  if (osBtn) osBtn.onclick = () => setAsDesktopWallpaper(osBtn);
+  $('#wDlPhone').onclick = () => downloadWall('phone');
+  $('#wDlLap').onclick = () => downloadWall('laptop');
+  grid.querySelectorAll('[data-th2]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.th2;
+    LS.set('wallTheme', i);
+    if (i === 99) { pickPhoto(); }
+    renderWall();
+  });
   view.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
     LS.set('theme', b.dataset.th);
     document.documentElement.dataset.theme = b.dataset.th;
@@ -885,60 +1240,47 @@ function renderWall() {
   view.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { LS.set('fontSize', b.dataset.fs); applyFontSize(); renderWall(); });
   view.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { LS.set('mfont', b.dataset.mf); applyFont(); renderWall(); });
   $('#wipe').onclick = () => {
-    try {
-      Object.keys(localStorage).filter(k => k.indexOf('nur_') === 0).forEach(k => localStorage.removeItem(k));
-    } catch (e) { }
+    try { Object.keys(localStorage).filter(k => k.indexOf('nur_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     document.documentElement.dataset.theme = 'auto';
     applyFontSize(); applyFont();
     toast('اتمسحت'); route('home');
   };
-  drawWall();
+  drawPreview();
 }
 
-async function drawWall() {
-  const c = $('#wc');
-  if (!c || !wallAyah) return;
-  const g = c.getContext('2d');
-  const W = c.width, H = c.height;
-  const dark = document.documentElement.dataset.theme === 'dark' ||
-    (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const bg1 = dark ? '#16251A' : '#F3F6EC', bg2 = dark ? '#0F1610' : '#E6EDD8';
-  const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, bg1); grd.addColorStop(1, bg2);
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  try { await document.fonts.load('40px naskh'); await document.fonts.load('40px quran'); } catch (e) { }
-  const ink = dark ? '#E9EFE4' : '#1F2B1B', acc = dark ? '#9DBE7A' : '#3E5A2C';
-  // wrap the ayah
-  g.textAlign = 'center'; g.direction = 'rtl';
-  let size = 46;
-  const maxW = W - 160;
-  const words = String(wallAyah.t).split(' ');
-  let lines = [];
-  for (let guard = 0; guard < 40; guard++) {
-    g.font = `${size}px quran, naskh, serif`;
-    lines = []; let cur = '';
-    for (const w of words) {
-      const t = (cur ? cur + ' ' : '') + w;
-      if (g.measureText(t).width <= maxW || !cur) cur = t;
-      else { lines.push(cur); cur = w; }
-    }
-    if (cur) lines.push(cur);
-    if (lines.length * size * 1.9 <= H * 0.62 || size <= 26) break;
-    size -= 2;
+async function setAsDesktopWallpaper(btn) {
+  try {
+    if (btn) btn.disabled = true;
+    const idx = LS.get('wallTheme', 0);
+    const th = idx === 99 ? PHOTO_THEME : THEMES[idx];
+    const a = wallAyah || ayahOfDay();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1280, Math.round((window.screen && screen.width ? screen.width : 1920) * dpr));
+    const h = Math.max(720, Math.round((window.screen && screen.height ? screen.height : 1080) * dpr));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    paintWall(cv.getContext('2d'), w, h, th, a.t, wallRef(a), wallSeed);
+    const r = await window.nurDesktop.setWallpaper(cv.toDataURL('image/png'));
+    toast(r && r.ok ? 'خلفية سطح المكتب اتغيرت' : 'مش قادر أغير خلفية سطح المكتب');
+  } catch (e) {
+    toast('مش قادر أغير خلفية سطح المكتب');
   }
-  const lh = size * 1.9;
-  let y = H / 2 - (lines.length * lh) / 2 + lh * 0.7;
-  g.fillStyle = ink;
-  g.font = `${size}px quran, naskh, serif`;
-  for (const ln of lines) { g.fillText(ln, W / 2, y); y += lh; }
-  g.fillStyle = acc;
-  g.font = '34px naskh, serif';
-  g.fillText(`سورة ${wallAyah.s}، آية ${ar(wallAyah.a)}`, W / 2, y + 40);
-  // quiet signature, bottom corner, away from the text
-  g.fillStyle = dark ? 'rgba(233,239,228,.55)' : 'rgba(31,43,27,.45)';
-  g.font = '26px naskh, serif';
-  g.textAlign = 'left';
-  g.fillText('نور الجنيدي', 40, H - 46);
+  if (btn) btn.disabled = false;
+}
+
+function pickPhoto() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => { wallPhoto = img; drawPreview(); renderWall(); toast('صورتك جاهزة'); };
+    img.onerror = () => toast('مش قادر أفتح الصورة');
+    img.src = URL.createObjectURL(f);
+  };
+  inp.click();
 }
 
 function applyFontSize() {

@@ -259,6 +259,26 @@ function registerIpc() {
   });
   ipcMain.handle('app:quit', () => { quitting = true; app.quit(); });
   ipcMain.handle('app:hide', () => { if (win) win.hide(); return true; });
+  ipcMain.handle('wall:set', async (_e, dataUrl) => {
+    try {
+      const m = /^data:image\/(png|jpeg);base64,(.+)$/.exec(String(dataUrl || ''));
+      if (!m) return { ok: false };
+      const dir = path.join(app.getPath('userData'), 'wallpaper');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, 'nur-wallpaper.' + (m[1] === 'jpeg' ? 'jpg' : 'png'));
+      fs.writeFileSync(file, Buffer.from(m[2], 'base64'));
+      const ps = "Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class NurWall { [DllImport(\"user32.dll\", CharSet=CharSet.Auto, SetLastError=true)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }'; [NurWall]::SystemParametersInfo(20, 0, '" + file.replace(/'/g, "''") + "', 3) | Out-Null";
+      await new Promise((resolve, reject) => {
+        require('child_process').execFile('powershell.exe',
+          ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
+          { windowsHide: true, timeout: 20000 },
+          (err) => err ? reject(err) : resolve());
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, msg: String((e && e.message) || e) };
+    }
+  });
 }
 
 /* --------------------------------------------------------------------- boot */

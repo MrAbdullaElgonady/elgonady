@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('nurDesktop', {
   syncPrayer: (p) => ipcRenderer.invoke('prayer:sync', p),
   quit: () => ipcRenderer.invoke('app:quit'),
   hide: () => ipcRenderer.invoke('app:hide'),
+  setWallpaper: (dataUrl) => ipcRenderer.invoke('wall:set', dataUrl),
   onSettings: (cb) => ipcRenderer.on('settings:changed', (_e, s) => cb(s)),
   onOpenPanel: (cb) => ipcRenderer.on('desktop:open-panel', () => cb()),
   updCheck: () => ipcRenderer.invoke('update:check'),
