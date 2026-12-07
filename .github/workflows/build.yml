@@ -1,10 +1,8 @@
 name: Build APK
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: build-apk
   cancel-in-progress: true
@@ -26,15 +24,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9', cache-disabled: true }
       - run: gradle assembleDebug --no-daemon -PbuildNum=${{ steps.ver.outputs.build }}
-      - name: Release
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          set -e
-          cp app/build/outputs/apk/debug/app-debug.apk AyahWall.apk
-          TAG="v${{ steps.ver.outputs.version }}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" AyahWall.apk --clobber
-          else
-            gh release create "$TAG" AyahWall.apk --title "AyahWall $TAG" --notes "النسخة ${{ steps.ver.outputs.version }}"
-          fi
-          gh release edit "$TAG" --latest
+      - name: Keep the APK as a test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayahwall-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
