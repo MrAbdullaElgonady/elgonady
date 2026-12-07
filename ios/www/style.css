@@ -1,8 +1,11 @@
 @font-face{font-family:naskh;src:url(fonts/naskh.ttf) format('truetype');font-display:swap}
 @font-face{font-family:quran;src:url(fonts/amiriquran.ttf) format('truetype');font-display:swap}
+@font-face{font-family:amiri;src:url(fonts/amiri.ttf) format('truetype');font-display:swap}
+@font-face{font-family:ruqaa;src:url(fonts/ruqaa.ttf) format('truetype');font-display:swap}
+@font-face{font-family:kufi;src:url(fonts/kufi.ttf) format('truetype');font-display:swap}
 :root{
   --bg:#F3F6EC; --card:#E6EDD8; --stroke:#D0DCB8; --txt:#1F2B1B; --sub:#64715C;
-  --acc:#4F6F3A; --accd:#2F4A24; --gold:#E8D9A8; --pill:#D8E4C2;
+  --acc:#4F6F3A; --accd:#2F4A24; --gold:#E8D9A8; --pill:#D8E4C2; --mfont:quran,serif;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#0F1610; --card:#1A261B; --stroke:#3E5A2C; --txt:#E9EFE4; --sub:#A9B8A2; --acc:#6B8F4B; --accd:#16251A; --gold:#E8D9A8; --pill:#24381F; }
@@ -39,10 +42,10 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 .chip{background:var(--pill);border-radius:18px;padding:9px 14px;font-size:13px;color:var(--txt);border:0;font-family:inherit;cursor:pointer}
 .chip.on{background:var(--acc);color:#fff}
 .sel{font-family:inherit;font-size:14px;padding:10px 12px;border-radius:16px;border:1px solid var(--stroke);background:var(--card);color:var(--txt);width:100%}
-.ayah{font-family:quran,serif;font-size:23px;line-height:2.05;text-align:justify;text-align-last:center;cursor:pointer}
+.ayah{font-family:var(--mfont);font-size:23px;line-height:2.05;text-align:justify;text-align-last:center;cursor:pointer}
 .ayah b{color:var(--acc);font-weight:400;font-size:18px}
 .surah{text-align:center;color:var(--acc);font-size:17px;margin:16px 0 6px;font-weight:700}
-.basmala{text-align:center;font-family:quran,serif;font-size:20px;color:var(--sub);margin:2px 0 10px}
+.basmala{text-align:center;font-family:var(--mfont);font-size:20px;color:var(--sub);margin:2px 0 10px}
 .pager{display:flex;align-items:center;gap:10px;margin:14px 0}
 .pager .btn{flex:1}
 .pnum{font-size:13px;color:var(--sub);min-width:92px;text-align:center}
@@ -50,7 +53,7 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 .big{font-size:30px;font-weight:700;font-family:naskh}
 .dial{display:block;margin:10px auto;max-width:300px;width:100%}
 .adhkar .item{background:var(--card);border:1px solid var(--stroke);border-radius:20px;padding:16px;margin:10px 0}
-.adhkar .item .t{font-size:18px;line-height:1.9;font-family:quran,serif}
+.adhkar .item .t{font-size:18px;line-height:1.9;font-family:var(--mfont)}
 .adhkar .item .n{margin-top:8px;font-size:13px;color:var(--acc);font-weight:700}
 .adhkar .item.done{opacity:.55}
 .bar{height:10px;border-radius:6px;background:var(--stroke);overflow:hidden;margin:12px 0 8px}
@@ -69,8 +72,11 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 .tile{background:var(--card);border:1px solid var(--stroke);border-radius:24px;padding:16px;cursor:pointer}
 .tile .l{font-size:17px;font-weight:700}
 .tile .h{font-size:11.5px;color:var(--sub);margin-top:6px}
-.ayahDay{font-family:quran,serif;font-size:19px;line-height:1.85;max-height:13.6em;overflow:hidden}
+.ayahDay{font-family:var(--mfont);font-size:19px;line-height:1.85;max-height:13.6em;overflow:hidden}
 .fav{background:none;border:0;font-size:20px;cursor:pointer;color:var(--acc);padding:4px 6px;line-height:1}
 .counter{font-size:64px;font-weight:700;text-align:center;color:var(--acc);font-family:naskh;padding:10px 0}
 .tap{cursor:pointer;user-select:none}
 .wallPrev{width:100%;border-radius:20px;border:1px solid var(--stroke);display:block;background:var(--card)}
+
+.slwT{font-family:var(--mfont);font-size:18px;line-height:1.95;margin-top:8px}
+.pillCount{font-weight:700;color:var(--acc);font-size:20px}

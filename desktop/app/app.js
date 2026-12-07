@@ -11,22 +11,24 @@ const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = n => String(n).replace(/[0-9]/g, d => AR[+d]);
 const pad = n => (n < 10 ? '0' : '') + n;
 
-const DATA = { quran: null, pages: null, quarters: null, sajda: null, tafsir: null, adhkar: null, remember: null, ayat: null, surahNames: [] };
-const APP_VER = '1.33';
+const DATA = { quran: null, pages: null, quarters: null, sajda: null, tafsir: null, adhkar: null, remember: null, ayat: null, salawat: null, salah: null, surahNames: [] };
+const APP_VER = '1.36';
 const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 /* ------------------------------------------------------------------ data */
 
 async function loadCore() {
   if (DATA.quran) return;
-  const [q, p, qq, sj, ad, rm, ay] = await Promise.all([
+  const [q, p, qq, sj, ad, rm, ay, sl, sa] = await Promise.all([
     fetch('data/quran.txt').then(r => r.text()),
     fetch('data/pages.txt').then(r => r.text()),
     fetch('data/quarters.txt').then(r => r.text()),
     fetch('data/sajda.txt').then(r => r.text()),
     fetch('data/adhkar.json').then(r => r.json()),
     fetch('data/remember.json').then(r => r.json()).catch(() => ({ salawat: [], hadith: [] })),
-    fetch('data/ayat.json').then(r => r.json()).catch(() => [])
+    fetch('data/ayat.json').then(r => r.json()).catch(() => []),
+    fetch('data/salawat.json').then(r => r.json()).catch(() => ({ forms: [], fadl: [] })),
+    fetch('data/salah_adhkar.json').then(r => r.json()).catch(() => ({ after: [], tasbeeh: [], between: [] }))
   ]);
   const lines = q.split('\n');
   DATA.surahNames = lines.slice(0, 114).map(s => s.trim());
@@ -45,6 +47,8 @@ async function loadCore() {
   DATA.adhkar = ad;
   DATA.remember = rm;
   DATA.ayat = ay;
+  DATA.salawat = sl;
+  DATA.salah = sa;
 }
 
 async function loadTafsir() {
@@ -197,7 +201,7 @@ function closeSheet() { $('#sheet').hidden = true; }
 
 let current = 'home';
 
-const TABS = ['home', 'mushaf', 'ayat', 'adhkar', 'tasbeeh', 'prayer', 'khatma', 'wall', 'about', 'support'];
+const TABS = ['home', 'mushaf', 'ayat', 'adhkar', 'tasbeeh', 'prayer', 'salawat', 'khatma', 'wall', 'about', 'support'];
 
 function route(tab) {
   if (tab === 'support') { openSupport(); return; }
@@ -214,6 +218,8 @@ function route(tab) {
   else if (tab === 'adhkar') renderAdhkar();
   else if (tab === 'tasbeeh') renderTasbeeh();
   else if (tab === 'prayer') renderPrayer();
+  else if (tab === 'salawat') renderSalawat();
+  else if (tab === 'salah') { renderPrayer(); setTimeout(() => { const el = document.getElementById('salahBlock'); if (el) el.scrollIntoView({ block: 'start' }); }, 80); }
   else if (tab === 'khatma') renderKhatma();
   else if (tab === 'wall') renderWall();
   else renderAbout();
@@ -267,7 +273,13 @@ function renderMushaf() {
 
 async function openTafsir(i) {
   const a = DATA.quran[i];
-  sheet(`<h3>سورة ${DATA.surahNames[a.n - 1]} • آية ${ar(a.a)}</h3><div class="tx" style="font-family:quran,serif;font-size:20px;line-height:1.9">${a.t}</div><h3 style="margin-top:16px">التفسير الميسر</h3><div class="tx" id="taf">بيفتح...</div><p class="lic" style="margin-top:14px">التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف.</p>`);
+  sheet(`<h3>سورة ${DATA.surahNames[a.n - 1]} • آية ${ar(a.a)}</h3><div class="tx" style="font-family:quran,serif;font-size:20px;line-height:1.9">${a.t}</div><h3 style="margin-top:16px">التفسير الميسر</h3><div class="tx" id="taf">بيفتح...</div><div class="row" style="margin-top:14px;gap:8px">
+      <button class="btn small" id="tShare" style="flex:1">شارك الآية</button>
+      <button class="btn small" id="tListen" style="flex:1">استمع</button>
+    </div>
+    <p class="lic" style="margin-top:14px">التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف.</p>`);
+  $('#tShare').onclick = () => shareAyah(a.n, a.a, a.t);
+  $('#tListen').onclick = () => speakText(a.t);
   try {
     await loadTafsir();
     const t = (DATA.tafsir[i] || '').trim();
@@ -277,29 +289,48 @@ async function openTafsir(i) {
 
 /* --------------------------------------------------------------- adhkar */
 
-let adhkarCounts = LS.get('adhkarCounts', {});
+const ADH_SECTIONS = [
+  ['الصباح والمساء', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 22]],
+  ['تسبيح وصلوات', [16, 17, 18, 19, 21, 23]]
+];
+
+function adhState() {
+  const s = LS.get('adh', null);
+  if (!s || s.day !== todayKey()) return { day: todayKey(), c: {} };
+  return s;
+}
 
 function renderAdhkar() {
-  let html = `<h1>الأذكار</h1><p class="sub">من حصن المسلم. اضغط على الذكر كل ما تقوله، والعداد بيقل.</p><div class="adhkar">`;
-  DATA.adhkar.forEach((d, i) => {
-    const left = adhkarCounts[i] == null ? (d.n || 1) : adhkarCounts[i];
-    html += `<div class="item ${left <= 0 ? 'done' : ''}" data-i="${i}">
+  const sec = Math.min(Math.max(0, LS.get('adhSec', 0)), ADH_SECTIONS.length - 1);
+  const [secName, idx] = ADH_SECTIONS[sec];
+  const st = adhState();
+  let left = 0, total = 0;
+  idx.forEach(i => { const d = DATA.adhkar[i]; if (!d) return; total++; if ((st.c[i] == null ? (d.n || 1) : st.c[i]) > 0) left++; });
+  let html = `<h1>الأذكار</h1><p class="sub">من حصن المسلم. اضغط على الذكر كل ما تقوله، والعدّاد بيتصفّر لوحده كل يوم.</p>`;
+  html += `<div class="chips">${ADH_SECTIONS.map(([n], i) => `<button class="chip ${i === sec ? 'on' : ''}" data-sec="${i}">${n}</button>`).join('')}</div>`;
+  html += `<div class="card flat" style="margin-top:10px"><div class="row"><div class="grow" style="font-weight:700">${secName}</div><div class="meta">باقي ${ar(left)} من ${ar(total)}</div></div></div>`;
+  html += `<div class="adhkar">`;
+  idx.forEach(i => {
+    const d = DATA.adhkar[i];
+    if (!d) return;
+    const rem = st.c[i] == null ? (d.n || 1) : st.c[i];
+    html += `<div class="item ${rem <= 0 ? 'done' : ''}" data-i="${i}">
       <div class="t">${d.t}</div>
-      <div class="n">${left <= 0 ? 'خلصت ✓' : (left === 1 ? 'باقي مرة واحدة' : 'باقي ' + ar(left) + ' مرات')}</div>
+      <div class="n">${rem <= 0 ? 'تمّ ✓' : (rem === 1 ? 'باقي مرة واحدة' : 'باقي ' + ar(rem) + ' مرات')}</div>
     </div>`;
   });
   html += `</div><div class="card flat" style="margin-top:16px"><div class="meta">الأذكار من حصن المسلم. المصدر في «عن التطبيق».</div></div>`;
   view.innerHTML = html;
+  view.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { LS.set('adhSec', +b.dataset.sec); renderAdhkar(); });
   view.querySelectorAll('.item').forEach(el => el.onclick = () => {
     const i = +el.dataset.i;
-    const cur = adhkarCounts[i] == null ? (DATA.adhkar[i].n || 1) : adhkarCounts[i];
-    if (cur > 0) adhkarCounts[i] = cur - 1;
-    LS.set('adhkarCounts', adhkarCounts);
+    const s2 = adhState();
+    const cur = s2.c[i] == null ? (DATA.adhkar[i].n || 1) : s2.c[i];
+    if (cur > 0) s2.c[i] = cur - 1;
+    LS.set('adh', s2);
     renderAdhkar();
   });
 }
-
-/* ---------------------------------------------------------------- qibla */
 
 let heading = null, qiblaListener = null;
 
@@ -498,8 +529,10 @@ function renderPrayer() {
         <div style="min-width:44px;text-align:center">${ar(st.adj[i] || 0)}</div>
         <button class="btn small" data-adj="${i}" data-v="1">+</button>
       </div>`).join('')}
-    </div>`;
+    </div>
+    ${salahBlockHtml()}`;
 
+  bindSalahBlock();
   $('#city').onchange = e => {
     const v = e.target.value;
     if (v === 'gps') {
@@ -589,6 +622,7 @@ async function boot() {
   }
   try { document.documentElement.dataset.theme = LS.get('theme', 'auto'); } catch (e) { }
   applyFontSize();
+  applyFont();
   const want = (location.hash || '').replace('#', '');
   route(TABS.includes(want) ? want : 'home');
   setInterval(updateBanner, 1000);
@@ -605,6 +639,8 @@ const TILES = [
   ['adhkar', 'الأذكار', 'صباح ومساء بعدّاد'],
   ['tasbeeh', 'السبحة', 'عدّاد التسبيح'],
   ['prayer', 'الصلاة والقبلة', 'المواقيت والأذان'],
+  ['salawat', 'الصلاة على النبي', 'صيغ وعدّاد لكل صيغة'],
+  ['salah', 'بعد الصلاة', 'أذكار بعد كل صلاة'],
   ['khatma', 'الختمة', 'وردك اليومي'],
   ['wall', 'الخلفيات', 'آية على شاشتك']
 ];
@@ -737,37 +773,73 @@ function ayahCard(a, on) {
 
 /* --------------------------------------------------------------- tasbeeh */
 
+const TASBEEH_WORDS = [
+  ['سبحان الله', 'سُبْحَانَ اللَّهِ'],
+  ['الحمد لله', 'الْحَمْدُ لِلَّهِ'],
+  ['الله أكبر', 'اللَّهُ أَكْبَرُ'],
+  ['لا إله إلا الله', 'لَا إِلَهَ إِلَّا اللَّهُ'],
+  ['أستغفر الله', 'أَسْتَغْفِرُ اللَّهَ'],
+  ['الصلاة على النبي', 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ'],
+  ['لا حول ولا قوة', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ']
+];
+const TB_TARGETS = [[33, '٣٣'], [99, '٩٩'], [100, '١٠٠'], [1000, '١٠٠٠'], [0, 'بدون حد']];
+
 function renderTasbeeh() {
-  const st = LS.get('tasbeeh', { n: 0, target: 33 });
-  const done = st.target > 0 && st.n >= st.target;
+  const st = LS.get('tasbeeh', {});
+  const w = Math.min(Math.max(0, st.w || 0), TASBEEH_WORDS.length - 1);
+  const n = st.n || 0, target = st.target == null ? 33 : st.target, total = st.total || 0;
+  const done = target > 0 && n >= target;
   view.innerHTML = `<h1>السبحة</h1><p class="sub">اضغط في أي مكان في الدايرة، والعدد بيتحفظ لوحده.</p>
-    <div class="card tap" id="tapArea" style="text-align:center">
-      <div class="meta">${done ? 'خلصت الورد، تقبّل الله' : 'باقي ' + ar(Math.max(0, st.target - st.n)) + ' من ' + ar(st.target)}</div>
-      <div class="counter">${ar(st.n)}</div>
-      <div class="meta">اضغط للتسبيح</div>
+    <div class="chips">${TASBEEH_WORDS.map(([l], i) => `<button class="chip ${w === i ? 'on' : ''}" data-w="${i}">${l}</button>`).join('')}</div>
+    <div class="card tap" id="tapArea" style="text-align:center;margin-top:12px">
+      <div class="meta">${done ? 'خلصت الورد، تقبّل الله' : (target > 0 ? 'باقي ' + ar(Math.max(0, target - n)) + ' من ' + ar(target) : 'من غير حد')}</div>
+      <div class="counter">${ar(n)}</div>
+      <div class="meta">${TASBEEH_WORDS[w][1]}</div>
     </div>
     <div class="chips" style="margin-top:14px">
-      ${[33, 99, 100].map(t => `<button class="chip ${st.target === t ? 'on' : ''}" data-t="${t}">${ar(t)}</button>`).join('')}
+      ${TB_TARGETS.map(([t, l]) => `<button class="chip ${target === t ? 'on' : ''}" data-t="${t}">${l}</button>`).join('')}
     </div>
     <button class="btn" id="reset" style="margin-top:14px">ابدأ من جديد</button>
-    <div class="card flat" style="margin-top:16px"><div class="meta">سبحان الله وبحمده، سبحان الله العظيم.</div></div>`;
+    <div class="card flat" style="margin-top:16px"><div class="row"><div class="grow meta">المجموع الكلي</div><div style="font-weight:700">${ar(total)}</div></div></div>`;
   $('#tapArea').onclick = () => {
-    const s2 = LS.get('tasbeeh', { n: 0, target: 33 });
-    s2.n += 1;
+    const s2 = LS.get('tasbeeh', {});
+    s2.n = (s2.n || 0) + 1;
+    s2.total = (s2.total || 0) + 1;
+    if (s2.w == null) s2.w = 0;
+    if (s2.target == null) s2.target = 33;
     LS.set('tasbeeh', s2);
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { } }
     renderTasbeeh();
   };
-  view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { LS.set('tasbeeh', { n: 0, target: +b.dataset.t }); renderTasbeeh(); });
-  $('#reset').onclick = () => { LS.set('tasbeeh', { n: 0, target: LS.get('tasbeeh', { target: 33 }).target || 33 }); renderTasbeeh(); toast('بدأنا من جديد'); };
+  view.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+    const s2 = LS.get('tasbeeh', {});
+    s2.w = +b.dataset.w;
+    if (s2.target == null) s2.target = 33;
+    LS.set('tasbeeh', s2);
+    renderTasbeeh();
+  });
+  view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    const s2 = LS.get('tasbeeh', {});
+    s2.n = 0; s2.target = +b.dataset.t;
+    if (s2.w == null) s2.w = 0;
+    LS.set('tasbeeh', s2);
+    renderTasbeeh();
+  });
+  $('#reset').onclick = () => {
+    const s2 = LS.get('tasbeeh', {});
+    s2.n = 0;
+    if (s2.target == null) s2.target = 33;
+    if (s2.w == null) s2.w = 0;
+    LS.set('tasbeeh', s2);
+    renderTasbeeh(); toast('بدأنا من جديد');
+  };
 }
-
-/* ----------------------------------------------------- wallpapers + settings */
 
 let wallAyah = null;
 function renderWall() {
   const th = LS.get('theme', 'auto');
   const fs = LS.get('fontSize', 'mid');
+  const mfont = LS.get('mfont', 'quran');
   if (!wallAyah) wallAyah = ayahOfDay();
   view.innerHTML = `<h1>الخلفيات والإعدادات</h1><p class="sub">اعمل خلفية بآية تنزّلها على موبايلك، وظبط شكل التطبيق.</p>
     <h2>خلفية بآية</h2>
@@ -786,6 +858,9 @@ function renderWall() {
       <div class="meta" style="margin-top:10px">حجم خط المصحف</div>
       <div class="chips">${[['small', 'صغير'], ['mid', 'وسط'], ['big', 'كبير']].map(([k, l]) =>
         `<button class="chip ${fs === k ? 'on' : ''}" data-fs="${k}">${l}</button>`).join('')}</div>
+      <div class="meta" style="margin-top:14px">خط المصحف</div>
+      <div class="chips">${MFONTS.map(([k, l]) =>
+        `<button class="chip ${mfont === k ? 'on' : ''}" data-mf="${k}">${l}</button>`).join('')}</div>
     </div>
     <h2>بياناتي</h2>
     <div class="card">
@@ -808,8 +883,13 @@ function renderWall() {
     renderWall();
   });
   view.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { LS.set('fontSize', b.dataset.fs); applyFontSize(); renderWall(); });
+  view.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { LS.set('mfont', b.dataset.mf); applyFont(); renderWall(); });
   $('#wipe').onclick = () => {
-    ['page', 'favs', 'adhkarCounts', 'tasbeeh', 'ayCat'].forEach(k => { try { localStorage.removeItem('nur_' + k); } catch (e) { } });
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf('nur_') === 0).forEach(k => localStorage.removeItem(k));
+    } catch (e) { }
+    document.documentElement.dataset.theme = 'auto';
+    applyFontSize(); applyFont();
     toast('اتمسحت'); route('home');
   };
   drawWall();
@@ -876,7 +956,7 @@ function renderAbout() {
     <div class="card">
       <div style="font-weight:700">إيه اللي في التطبيق</div>
       <div class="meta" style="margin-top:8px;line-height:1.9">
-        مصحف كامل ٦٠٤ صفحات بتفسير ميسر، أذكار بعدّاد، سبحة، مواقيت صلاة وقبلة، ختمة، وخلفيات بآيات.
+        مصحف كامل ٦٠٤ صفحات بتفسير ميسر، أذكار بعدّاد وأقسام، سبحة بعدّة أذكار، الصلاة على النبي ﷺ بعدّاد لكل صيغة، أذكار بعد كل صلاة، مواقيت صلاة وقبلة، ختمة، وخلفيات بآيات.
         كل ده من غير حساب، ومن غير اشتراك، ومن غير إنترنت بعد أول فتحة.
       </div>
     </div>
@@ -888,7 +968,8 @@ function renderAbout() {
       • التفسير الميسر: مجمع الملك فهد لطباعة المصحف الشريف.<br>
       • الأذكار: مشروع rn0x/Adhkar-json، من حصن المسلم.<br>
       • الأحاديث: fawazahmed0/hadith-api.<br>
-      • الخطوط: Noto Naskh Arabic وAmiri Quran، برخصة SIL Open Font License 1.1.<br>
+      • الخطوط: Noto Naskh Arabic، Amiri، Amiri Quran، Aref Ruqaa، Reem Kufi — برخصة SIL Open Font License 1.1.<br>
+      • الصلاة على النبي ﷺ وأذكار الصلاة: حصن المسلم (سعيد بن علي بن وهف القحطاني).<br>
       • تقسيم الصفحات والأحزاب: مطابق لتقسيم مصحف المدينة.
     </div></div>
     <button class="btn" id="aSit" style="margin-top:16px">زيارة منصة الجنيدي التعليمية</button>`;
@@ -903,4 +984,133 @@ function openSupport() {
     <p class="lic" style="margin-top:14px">شكراً إنك بتستخدم التطبيق. أي ملاحظة بتفرق.</p>`);
   $('#sWa').onclick = () => { location.href = 'https://wa.me/201507952002'; };
   $('#sTel').onclick = () => { location.href = 'tel:+201507952002'; };
+}
+
+/* --------------------------------------------------------------- salawat */
+
+const SLW_TARGETS = [[10, '١٠'], [100, '١٠٠'], [1000, '١٠٠٠'], [0, 'بدون حد']];
+
+function slwState() {
+  const s = LS.get('slw', null) || {};
+  return { c: s.c || {}, g: s.g == null ? 10 : s.g };
+}
+
+function renderSalawat() {
+  const d = DATA.salawat || { forms: [], fadl: [] };
+  const forms = d.forms || [];
+  const st = slwState();
+  const total = forms.reduce((n, _, i) => n + (st.c[i] || 0), 0);
+  let h = `<h1>الصلاة على النبي ﷺ</h1>
+    <p class="sub">اختار الصيغة، وكل ما تصلي على النبي اضغط عليها. العدّاد بيتحفظ لوحده.</p>
+    <div class="card flat"><div class="meta">هدف العدّاد</div>
+      <div class="chips">${SLW_TARGETS.map(([v, l]) => `<button class="chip ${st.g === v ? 'on' : ''}" data-g="${v}">${l}</button>`).join('')}</div>
+    </div>
+    <h2>الصيغ</h2>`;
+  forms.forEach((f, i) => {
+    const c = st.c[i] || 0;
+    h += `<div class="card" data-form="${i}" style="cursor:pointer">
+      <div style="font-weight:700;font-size:15px;color:var(--acc)">${esc(f.title || '')}</div>
+      <div class="slwT">${esc(f.text || '')}</div>
+      <div class="row" style="margin-top:12px">
+        <div class="grow"><span class="pillCount">${ar(c)}</span>${st.g > 0 ? ` <span class="meta">من ${ar(st.g)}</span>` : ''}${st.g > 0 && c >= st.g ? ' <span class="meta" style="color:var(--acc);font-weight:700">تمّ ✓</span>' : ''}</div>
+        <button class="btn small" data-reset="${i}">تصفير</button>
+      </div>
+    </div>`;
+  });
+  h += `<div class="card"><div class="row"><div class="grow" style="font-weight:700">المجموع الكلي</div><div class="big" style="font-size:22px">${ar(total)}</div></div></div>`;
+  if ((d.fadl || []).length) {
+    h += `<h2>فضلها</h2><div class="card"><div class="lic" style="line-height:2">${d.fadl.map(x => '• ' + esc(x)).join('<br>')}</div></div>`;
+  }
+  h += `<p class="lic" style="margin-top:12px">${esc(d.source || 'حصن المسلم.')}</p>`;
+  view.innerHTML = h;
+  view.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const s2 = slwState(); s2.g = +b.dataset.g; LS.set('slw', s2); renderSalawat(); });
+  view.querySelectorAll('[data-reset]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const s2 = slwState(); s2.c[+b.dataset.reset] = 0; LS.set('slw', s2); renderSalawat();
+  });
+  view.querySelectorAll('[data-form]').forEach(el => el.onclick = e => {
+    if (e.target.closest && e.target.closest('[data-reset]')) return;
+    const s2 = slwState();
+    const i = +el.dataset.form;
+    s2.c[i] = (s2.c[i] || 0) + 1;
+    LS.set('slw', s2);
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { } }
+    renderSalawat();
+  });
+}
+
+/* ---------------------------------------------------- after-prayer adhkar */
+
+function salahState() {
+  const s = LS.get('salahC', null);
+  if (!s || s.day !== todayKey()) return { day: todayKey(), c: {} };
+  return s;
+}
+
+function salahItem(key, label, text, n, st) {
+  const rem = st.c[key] == null ? n : st.c[key];
+  return `<div class="item ${rem <= 0 ? 'done' : ''}" data-s="${key}" data-n="${n}">
+    <div class="t">${label ? `<span style="font-family:naskh;font-size:13px;color:var(--acc);display:block;margin-bottom:6px">${esc(label)}</span>` : ''}${esc(text)}</div>
+    <div class="n">${rem <= 0 ? 'تمّ ✓' : 'باقي ' + ar(rem) + ' من ' + ar(n)}</div>
+  </div>`;
+}
+
+function salahBlockHtml() {
+  const d = DATA.salah || {};
+  const after = d.after || [], tas = d.tasbeeh || [], bet = d.between || [];
+  const st = salahState();
+  let h = `<div id="salahBlock"><h2>أذكار بعد كل صلاة</h2>
+    <p class="sub">اضغط على الذكر كل ما تقوله، والعدّاد بيتصفّر لوحده كل يوم.</p><div class="adhkar">`;
+  after.forEach((x, i) => { h += salahItem('a' + i, '', x.text, x.n || 1, st); });
+  h += `</div>`;
+  if (tas.length) {
+    h += `<h2>تسبيح بعد الصلاة</h2><div class="adhkar">`;
+    tas.forEach((x, i) => { h += salahItem('t' + i, x.label, x.text, x.n || 33, st); });
+    h += `</div>`;
+  }
+  if (bet.length) {
+    h += `<h2>بين الأذان والإقامة</h2><div class="adhkar">`;
+    bet.forEach((x, i) => { h += salahItem('b' + i, x.label, x.text, x.n || 1, st); });
+    h += `</div>`;
+  }
+  h += `<p class="lic" style="margin-top:12px">${esc(d.source || 'حصن المسلم.')}</p></div>`;
+  return h;
+}
+
+function bindSalahBlock() {
+  document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => {
+    const key = el.dataset.s, n = +el.dataset.n;
+    const st = salahState();
+    const cur = st.c[key] == null ? n : st.c[key];
+    if (cur > 0) { st.c[key] = cur - 1; LS.set('salahC', st); }
+    renderPrayer();
+    const b = document.getElementById('salahBlock');
+    if (b) b.scrollIntoView({ block: 'start' });
+  });
+}
+
+/* ----------------------------------------------------------- fonts/share */
+
+const MFONTS = [['quran', 'أميري قرآن'], ['naskh', 'نسخ'], ['amiri', 'أميري'], ['ruqaa', 'رقعة'], ['kufi', 'كوفي']];
+
+function applyFont() {
+  const f = LS.get('mfont', 'quran');
+  document.documentElement.style.setProperty('--mfont', f === 'naskh' ? 'naskh' : f + ',serif');
+}
+
+function shareAyah(n, a, text) {
+  const msg = text + '\n\nسورة ' + (DATA.surahNames[n - 1] || '') + '، آية ' + ar(a) + '\n— نور الجنيدي';
+  if (navigator.share) { navigator.share({ text: msg }).catch(() => { }); return; }
+  try { navigator.clipboard.writeText(msg); toast('اتنسخت الآية'); }
+  catch (e) { toast('مش قادر أنسخ، اختار النص وانسخه بنفسك'); }
+}
+
+function speakText(t) {
+  try {
+    if (!('speechSynthesis' in window)) { toast('الجهاز مش بيدعم الاستماع'); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'ar-SA'; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  } catch (e) { toast('مش قادر أشغّل الصوت'); }
 }

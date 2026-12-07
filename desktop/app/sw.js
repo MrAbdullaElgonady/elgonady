@@ -1,11 +1,12 @@
 /* نور الجنيدي — خدمة العمل من غير إنترنت */
-const V = 'nur-v2';
+const V = 'nur-v3';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/naskh.ttf', 'fonts/amiriquran.ttf',
+  'fonts/naskh.ttf', 'fonts/amiriquran.ttf', 'fonts/amiri.ttf', 'fonts/ruqaa.ttf', 'fonts/kufi.ttf',
   'data/quran.txt', 'data/pages.txt', 'data/quarters.txt', 'data/sajda.txt',
-  'data/adhkar.json', 'data/remember.json', 'data/privacy.md', 'data/tafsir.txt', 'data/ayat.json'
+  'data/adhkar.json', 'data/remember.json', 'data/privacy.md', 'data/tafsir.txt', 'data/ayat.json',
+  'data/salawat.json', 'data/salah_adhkar.json'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
