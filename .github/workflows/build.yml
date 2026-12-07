@@ -13,21 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read the app version
+        id: ver
+        run: |
+          V=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "build=${V#1.}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: Accept Android licenses (SDK is preinstalled on the runner)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9', cache-disabled: true }
-      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
+      - run: gradle assembleDebug --no-daemon -PbuildNum=${{ steps.ver.outputs.build }}
       - name: Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
+          set -e
           cp app/build/outputs/apk/debug/app-debug.apk AyahWall.apk
-          gh release create "v1.${{ github.run_number }}" AyahWall.apk --title "AyahWall v1.${{ github.run_number }}" --notes "النسخة 22"
-      - name: Keep only the latest 2 releases
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release list --limit 100 --json tagName,createdAt --jq '[.[] | select(.tagName | test("^v1\\.[0-9]+$"))] | sort_by(.createdAt) | reverse | .[2:] | .[].tagName' | while read -r tag; do
-            [ -n "$tag" ] && gh release delete "$tag" --cleanup-tag --yes
-          done
+          TAG="v${{ steps.ver.outputs.version }}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" AyahWall.apk --clobber
+          else
+            gh release create "$TAG" AyahWall.apk --title "AyahWall $TAG" --notes "النسخة ${{ steps.ver.outputs.version }}"
+          fi
+          gh release edit "$TAG" --latest
