@@ -1966,6 +1966,24 @@ import android.media.AudioRecordingConfiguration;
                     }
                 });
 
+                // مراقبة الرابط: الخروج من الغرفة (زر الخروج) بيعمل location.replace،
+                // فبنعرف منه إن الحصة خلصت ونسيب فوكس الصوت ونرجّع التوجيه زي الأول.
+                try {
+                    webView.setWebViewClient(new com.getcapacitor.BridgeWebViewClient(MainActivity.this.bridge) {
+                        @Override
+                        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                            super.doUpdateVisitedHistory(view, url, isReload);
+                            handleClassUrlChange(url);
+                        }
+
+                        @Override
+                        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                            super.onPageStarted(view, url, favicon);
+                            handleClassUrlChange(url);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+
                 webView.addJavascriptInterface(new AndroidAudioBridge(), "AndroidAudio");
                 webView.addJavascriptInterface(new AndroidScreenShareBridge(), "AndroidScreenShare");
                 webView.addJavascriptInterface(new PlatformNativeBridge(), "PlatformNative");
@@ -2514,6 +2532,29 @@ import android.media.AudioRecordingConfiguration;
         } catch (Throwable ignored) {}
         classAudioFocusRequest = null;
         classAudioFocusListener = null;
+    }
+
+    /** هل الرابط ده لسه جوه غرفة حصة؟ */
+    private boolean isLiveRoomUrl(String url) {
+        try {
+            String u = url != null ? url : "";
+            int q = u.indexOf('?');
+            if (q >= 0) u = u.substring(0, q);
+            int h = u.indexOf('#');
+            if (h >= 0) u = u.substring(0, h);
+            return u.contains("/virtual-classroom") || u.contains("/live") || u.contains("/admin-live-ar");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** الخروج من الغرفة بزر الخروج بيفضل في نفس الـActivity، فالرابط هو الإشارة. */
+    private void handleClassUrlChange(final String url) {
+        try {
+            if (!classAudioMode) return;
+            if (isLiveRoomUrl(url)) return;
+            exitClassAudioMode("left_room");
+        } catch (Throwable ignored) {}
     }
 
     /** بيدخل وضع الحصة: فوكس الصوت + أزرار الصوت للحصة + الشاشة تفضل صاحية + السماعة قبل ما الصوت يبدأ. */
