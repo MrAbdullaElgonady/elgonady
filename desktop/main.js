@@ -263,6 +263,93 @@ function registerIpc() {
 
 /* --------------------------------------------------------------------- boot */
 
+/* ---------------- التحديث من جوه التطبيق ---------------- */
+// النسخة الأحدث بتتقرأ من ملف الإصدارات على الموقع، والمقارنة بتحصل مع نسخة التطبيق نفسها.
+const UPDATE_JSON = 'https://elgonady.com/downloads/nur-version.json';
+let updateInfo = null;
+let updateFile = null;
+
+function sendUpdate(evt) {
+  try { if (win && win.webContents) win.webContents.send('app:update', evt); } catch (e) { }
+}
+
+function verParts(v) {
+  return String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+}
+
+function isNewer(candidate, current) {
+  const a = verParts(candidate);
+  const b = verParts(current);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return false;
+}
+
+async function checkUpdate() {
+  try {
+    const res = await net.fetch(UPDATE_JSON + '?t=' + Date.now(), { headers: { 'User-Agent': 'Nur-Elgonady', 'Cache-Control': 'no-cache' } });
+    if (!res.ok) { sendUpdate({ type: 'upd', none: true }); return; }
+    const d = await res.json();
+    const w = (d && d.windows) || {};
+    const v = String(w.version || '');
+    if (!v || !w.url || !isNewer(v, app.getVersion())) { sendUpdate({ type: 'upd', none: true }); return; }
+    updateInfo = { tag: v, url: w.url, size: Number(w.size) || 0, notes: Array.isArray(w.notes) ? w.notes.slice(0, 3) : [] };
+    sendUpdate({ type: 'upd', tag: v, notes: updateInfo.notes, size: updateInfo.size });
+  } catch (e) {
+    sendUpdate({ type: 'upd', none: true });
+  }
+}
+
+async function downloadUpdate() {
+  try {
+    if (!updateInfo) await checkUpdate();
+    if (!updateInfo) return;
+    const dir = path.join(app.getPath('userData'), 'updates');
+    fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, 'Nur-Elgonady-Setup-' + updateInfo.tag.replace(/^v/, '') + '.exe');
+    const res = await net.fetch(updateInfo.url);
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    const total = Number(res.headers.get('content-length')) || updateInfo.size || 0;
+    const chunks = [];
+    let got = 0;
+    let lastPct = -1;
+    const reader = res.body.getReader();
+    for (;;) {
+      const step = await reader.read();
+      if (step.done) break;
+      chunks.push(Buffer.from(step.value));
+      got += step.value.length;
+      const pct = total ? Math.round(got * 100 / total) : 0;
+      if (pct !== lastPct) { lastPct = pct; sendUpdate({ type: 'updProgress', pct: pct }); }
+    }
+    fs.writeFileSync(dest, Buffer.concat(chunks));
+    updateFile = dest;
+    sendUpdate({ type: 'updDone' });
+  } catch (e) {
+    sendUpdate({ type: 'updError', msg: 'التنزيل وقف' });
+  }
+}
+
+function installUpdate() {
+  try {
+    if (!updateFile || !fs.existsSync(updateFile)) { sendUpdate({ type: 'updError', msg: 'ملف التحديث مش موجود' }); return; }
+    require('child_process').spawn(updateFile, [], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => { quitting = true; app.quit(); }, 600);
+  } catch (e) {
+    sendUpdate({ type: 'updError', msg: 'مش قادر أشغّل المثبّت' });
+  }
+}
+
+ipcMain.handle('update:check', () => { checkUpdate(); return true; });
+ipcMain.handle('update:download', () => { downloadUpdate(); return true; });
+ipcMain.handle('update:install', () => { installUpdate(); return true; });
+
+
 protocol.registerSchemesAsPrivileged([{
   scheme: 'nur',
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
@@ -293,6 +380,8 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     applyLoginItem();
     schedulePrayers();
+    setTimeout(checkUpdate, 8000);
+    setInterval(checkUpdate, 6 * 60 * 60 * 1000);
 
     try { powerMonitor.on('unlock-screen', onUnlock); } catch (e) { }
     try { powerMonitor.on('resume', () => { setTimeout(onUnlock, 2500); schedulePrayers(); }); } catch (e) { }

@@ -4,6 +4,7 @@
   if (!window.nurDesktop) return;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let last = null;
+  let manualCheck = false;
 
   function sel(id, list, cur) {
     return '<select class="sel" id="' + id + '">' + list.map(v =>
@@ -35,6 +36,7 @@
       '<p class="lic">المواقيت بتتظبط من تبويب المواقيت: المدينة أو الموقع وطريقة الحساب. صوت الفتح بيسكت لوحده لو الأذان شغّال أو خلص من أقل من دقيقة.</p>' +
 
       '<button class="btn" id="dLic" style="margin-top:14px">حقوق وتراخيص</button>' +
+      '<button class="btn" id="dUpd" style="margin-top:8px">فحص التحديث</button>' +
       '<button class="btn" id="dHide" style="margin-top:8px">صغّر في الشريط</button>' +
       '<button class="btn" id="dQuit" style="margin-top:8px">خروج من نور الجنيدي</button>'
     );
@@ -47,6 +49,8 @@
     document.getElementById('dAdhanOn').onchange = e => save({ adhanEnabled: e.target.value === '1' });
     document.getElementById('dPlayUnlock').onclick = () => window.nurDesktop.test('unlock', document.getElementById('dUnlock').value);
     document.getElementById('dPlayAdhan').onclick = () => window.nurDesktop.test('adhan', document.getElementById('dAdhan').value);
+    const du = document.getElementById('dUpd');
+    if (du) du.onclick = () => { manualCheck = true; closeSheet(); window.nurDesktop.updCheck(); };
     document.getElementById('dHide').onclick = () => { closeSheet(); window.nurDesktop.hide(); };
     document.getElementById('dQuit').onclick = () => window.nurDesktop.quit();
     document.getElementById('dLic').onclick = () => {
@@ -79,5 +83,69 @@
   }
   setInterval(sync, 5000);
   setTimeout(sync, 1200);
+
+  /* ---------------- التحديث من جوه التطبيق ---------------- */
+  function updBar() {
+    let el = document.getElementById('updBar');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'updBar';
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#2F4A24;color:#EAF2E0;padding:10px 14px;font-family:inherit;font-size:13px;line-height:1.6;box-shadow:0 -8px 22px rgba(0,0,0,.28)';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function closeBar() { const el = document.getElementById('updBar'); if (el) el.remove(); }
+  function barButton(bar, text, fn) {
+    const b = document.createElement('button');
+    b.className = 'btn small';
+    b.style.margin = '0';
+    b.textContent = text;
+    b.onclick = fn;
+    bar.appendChild(b);
+    return b;
+  }
+  if (window.nurDesktop && window.nurDesktop.onUpdate) {
+    window.nurDesktop.onUpdate(function (evt) {
+      if (!evt) return;
+      if (evt.type === 'upd' && evt.none) {
+        if (manualCheck) {
+          manualCheck = false;
+          const b = updBar();
+          b.innerHTML = '<span>نسختك هي الأحدث ✅</span>';
+          setTimeout(closeBar, 4000);
+        } else closeBar();
+        return;
+      }
+      if (evt.type === 'upd') {
+        manualCheck = false;
+        const b = updBar();
+        b.innerHTML = '<span>فيه نسخة جديدة من نور: ' + esc(evt.tag) + '</span>';
+        barButton(b, 'نزّل التحديث', function () {
+          const btn = this; btn.disabled = true; btn.textContent = 'بينزّل...';
+          window.nurDesktop.updDownload();
+        });
+        return;
+      }
+      if (evt.type === 'updProgress') {
+        const b = updBar();
+        const sp = b.querySelector('span');
+        if (sp) sp.textContent = 'بينزّل التحديث... ' + (evt.pct || 0) + '%';
+        return;
+      }
+      if (evt.type === 'updDone') {
+        const b = updBar();
+        b.innerHTML = '<span>التحديث نزل خلاص — اقفله وثبّته</span>';
+        barButton(b, 'ثبّت التحديث', function () { window.nurDesktop.updInstall(); });
+        return;
+      }
+      if (evt.type === 'updError') {
+        const b = updBar();
+        b.innerHTML = '<span>' + esc(evt.msg || 'التحديث وقف') + '</span>';
+        setTimeout(closeBar, 6000);
+      }
+    });
+  }
+
   if (window.nurDesktop.onOpenPanel) window.nurDesktop.onOpenPanel(() => { try { window.desktopSheet(); } catch (e) { } });
 })();

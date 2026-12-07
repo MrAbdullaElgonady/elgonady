@@ -9,5 +9,9 @@ contextBridge.exposeInMainWorld('nurDesktop', {
   quit: () => ipcRenderer.invoke('app:quit'),
   hide: () => ipcRenderer.invoke('app:hide'),
   onSettings: (cb) => ipcRenderer.on('settings:changed', (_e, s) => cb(s)),
-  onOpenPanel: (cb) => ipcRenderer.on('desktop:open-panel', () => cb())
+  onOpenPanel: (cb) => ipcRenderer.on('desktop:open-panel', () => cb()),
+  updCheck: () => ipcRenderer.invoke('update:check'),
+  updDownload: () => ipcRenderer.invoke('update:download'),
+  updInstall: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb) => ipcRenderer.on('app:update', (_e, evt) => cb(evt))
 });
