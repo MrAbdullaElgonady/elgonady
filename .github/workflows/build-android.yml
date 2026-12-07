@@ -4,9 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v1.2.1)'
+        description: 'Release tag (e.g. android-v1.2.219)'
         required: false
-        default: ''
+        default: 'android-v1.2.219'
+      version_code:
+        description: 'versionCode - must be higher than the build already on phones'
+        required: false
+        default: '2219'
+      version_name:
+        description: 'versionName'
+        required: false
+        default: '1.2.219'
 
 permissions:
   contents: write
@@ -45,6 +53,14 @@ jobs:
       - name: Install Python Image Tools
         run: pip install pillow
 
+      - name: Stage Platform Build Files
+        run: |
+          cp platform-android/capacitor.config.json ./capacitor.config.json
+          mkdir -p scripts public
+          cp platform-android/patch-android.js scripts/patch-android.js
+          cp platform-android/generate-android-icons.py scripts/generate-android-icons.py
+          curl -fsSL https://elgonady.com/logo.png -o public/logo.png || echo "No logo source; Capacitor default icons will be used."
+
       - name: Install Capacitor Dependencies
         run: |
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --save --legacy-peer-deps
@@ -53,28 +69,38 @@ jobs:
       - name: Initialize Android Project
         run: |
           mkdir -p out
-          echo "<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>منصة الجنيدي</title></head><body style='display:flex;align-items:center;justify-content:center;height:100vh;background:#030712;color:white;font-family:sans-serif;'><h3>جاري تحميل منصة الجنيدي...</h3></body></html>" > out/index.html
+          echo " منصة الجنيدي جاري تحميل منصة الجنيدي... " > out/index.html
           npx cap add android
 
       - name: Generate App Icons
-        run: python3 scripts/generate-android-icons.py
-          
+        run: |
+          if [ -f public/logo.png ]; then
+            python3 scripts/generate-android-icons.py
+          else
+            echo "Skipping icon generation: no logo source."
+          fi
+
       - name: Fix Arabic App Name
         run: |
-          sed -i 's/<string name="app_name">.*<\/string>/<string name="app_name">منصة الجنيدي<\/string>/' android/app/src/main/res/values/strings.xml
+          sed -i 's/.*<\/string>/ منصة الجنيدي<\/string>/' android/app/src/main/res/values/strings.xml
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Decode Android Keystore from Secret if available
+      - name: Check Signing Secret
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            mkdir -p signing
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > signing/elgonady-app.keystore
-            echo "Successfully loaded release keystore from GitHub Secret."
-          else
-            echo "Using fallback repo keystore for signing."
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set in this repository, so the APK cannot be signed with the platform key that updates the app already installed on phones."
+            exit 1
           fi
+
+      - name: Decode Android Keystore from Secret
+        run: |
+          mkdir -p signing
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > signing/elgonady-app.keystore
+          ls -l signing/elgonady-app.keystore
 
       - name: Patch Android Permissions & MainActivity
         env:
@@ -84,6 +110,15 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: node scripts/patch-android.js
 
+      - name: Set Version
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          grep -nE "versionCode|versionName" android/app/build.gradle
+
       - name: Build Official Signed Release APK
         working-directory: ./android
         run: |
@@ -91,12 +126,13 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../elgonady-platform.apk
 
-      - name: Publish APK to GitHub Releases (Zero Quota Consumption)
+      - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         if: success()
         with:
-          tag_name: ${{ github.event.inputs.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.2.0' }}
-          name: ${{ (startsWith(github.ref, 'refs/tags/') && format('إصدار المنصة {0}', github.ref_name)) || (github.event.inputs.tag_name != '' && format('إصدار المنصة {0}', github.event.inputs.tag_name)) || 'إصدار المنصة v1.2.0 (تطبيقات المنصة الحديثة 2027)' }}
+          tag_name: ${{ inputs.tag_name }}
+          name: ${{ format('إصدار المنصة {0}', inputs.tag_name) }}
           files: elgonady-platform.apk
+          make_latest: 'false'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
