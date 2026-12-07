@@ -42,9 +42,9 @@ public class MainActivity extends Activity {
     boolean dark; int BG, CARD, TXT, SUB, ACC;
     PrayerPage prayerPage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
-    View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
-    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
-    final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 5, 0, 4, 7};
+    View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
+    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
+    final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 9, 5, 0, 4, 7};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
     Switch photoSw;
@@ -235,6 +235,7 @@ public class MainActivity extends Activity {
             else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
             else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
             else if (i == 6) { if (pageTasbeeh == null) pageTasbeeh = new Tasbeeh(this).build(); detach(pageTasbeeh); content.addView(pageTasbeeh); }
+            else if (i == 9) { if (pageSalawat == null) pageSalawat = new SalawatPage(this).build(); detach(pageSalawat); content.addView(pageSalawat); }
             else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
             else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
             else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }

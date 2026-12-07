@@ -70,6 +70,9 @@ public class PrayerPage {
         LinearLayout.LayoutParams tcl = new LinearLayout.LayoutParams(-1, -2); tcl.topMargin = a.dp(14);
         root.addView(tc, tcl);
 
+        // أذكار بعد الصلاة وبين الأذان والإقامة، مربوطة بشاشة الصلاة نفسها
+        SalahAdhkar.addTo(a, root);
+
         // alerts
         root.addView(a.section("التنبيهات"));
         LinearLayout ac = a.card();

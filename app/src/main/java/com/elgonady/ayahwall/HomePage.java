@@ -100,6 +100,9 @@ public class HomePage {
             tile("السبحة", "عدّاد التسبيح", () -> a.showTab(6)),
             tile("الصلاة والقبلة", "المواقيت والأذان", () -> a.showTab(3)));
         addRow(grid,
+            tile("الصلاة على النبي", "صيغ وعدّاد لكل صيغة", () -> a.showTab(9)),
+            tile("بعد الصلاة", "أذكار بعد كل صلاة", () -> a.showTab(3)));
+        addRow(grid,
             tile("الختمة", "وردك اليومي", () -> a.showTab(5)),
             tile("الخلفيات", "آية على شاشتك", () -> a.showTab(0)));
         root.addView(grid);
