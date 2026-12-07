@@ -27,6 +27,8 @@ import java.util.TimeZone;
 /** Optional, quiet in-app update from the latest GitHub Release of the public repo. No token, no accounts. */
 public class Updater {
     static final String API = "https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases/latest";
+    /** الأحدث مش دايمًا نسخة الأندرويد (الويندوز والآيفون بينزلوا كمان)، فبندوّر على آخر إصدار فيه APK. */
+    static final String LIST = "https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases?per_page=20";
     static final Handler H = new Handler(Looper.getMainLooper());
 
     public static class Info { public String tag, notes, apkUrl; public long size; }
@@ -66,23 +68,29 @@ public class Updater {
         new Thread(() -> {
             Info found = null; String err = null;
             try {
-                HttpURLConnection h = (HttpURLConnection) new URL(API).openConnection();
+                HttpURLConnection h = (HttpURLConnection) new URL(LIST).openConnection();
                 h.setConnectTimeout(8000); h.setReadTimeout(10000);
                 h.setRequestProperty("Accept", "application/vnd.github+json"); h.setRequestProperty("User-Agent", "NurAljunaidi");
                 if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
-                String body = readAll(h.getInputStream());
-                JSONObject j = new JSONObject(body);
-                String tag = j.getString("tag_name");
-                long pub = parseDate(j.optString("published_at"));
-                JSONArray as = j.optJSONArray("assets");
-                String url = null; long size = 0;
-                for (int i = 0; as != null && i < as.length(); i++) {
-                    JSONObject a = as.getJSONObject(i);
-                    if (a.optString("name").endsWith(".apk")) { url = a.getString("browser_download_url"); size = a.optLong("size"); break; }
+                JSONArray rels = new JSONArray(readAll(h.getInputStream()));
+                String tag = null, notes = "", url = null; long size = 0, pub = 0;
+                for (int r = 0; r < rels.length(); r++) {
+                    JSONObject rel = rels.getJSONObject(r);
+                    JSONArray as = rel.optJSONArray("assets");
+                    String u = null; long sz = 0;
+                    for (int i = 0; as != null && i < as.length(); i++) {
+                        JSONObject a = as.getJSONObject(i);
+                        if (a.optString("name").endsWith(".apk")) { u = a.getString("browser_download_url"); sz = a.optLong("size"); break; }
+                    }
+                    if (u == null) continue;
+                    tag = rel.getString("tag_name"); notes = rel.optString("body", ""); url = u; size = sz;
+                    pub = parseDate(rel.optString("published_at"));
+                    break;
                 }
-                sp(c).edit().putLong("last", System.currentTimeMillis()).putString("tag", tag).putString("notes", j.optString("body", ""))
-                    .putString("url", url == null ? "" : url).putLong("size", size).putLong("pub", pub).apply();
-                if (url != null && isNewer(c, tag, pub)) { found = new Info(); found.tag = tag; found.notes = j.optString("body", ""); found.apkUrl = url; found.size = size; }
+                if (tag == null) throw new Exception("no apk");
+                sp(c).edit().putLong("last", System.currentTimeMillis()).putString("tag", tag).putString("notes", notes)
+                    .putString("url", url).putLong("size", size).putLong("pub", pub).apply();
+                if (isNewer(c, tag, pub)) { found = new Info(); found.tag = tag; found.notes = notes; found.apkUrl = url; found.size = size; }
             } catch (Exception e) { err = "مفيش إنترنت أو مفيش رد دلوقتي"; }
             final Info f = found; final String e2 = err;
             H.post(() -> cb.on(f, e2));

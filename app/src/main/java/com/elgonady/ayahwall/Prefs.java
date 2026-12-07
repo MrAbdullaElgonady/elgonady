@@ -32,6 +32,8 @@ public class Prefs {
     public static void bumpOpens(Context c) { sp(c).edit().putInt("opens", opens(c) + 1).apply(); }
     /** True once the support mention was shown and answered; it never comes back. */
     public static boolean supportSeen(Context c) { return sp(c).getBoolean("supportSeen", false); }
+    public static String updateIgnored(Context c) { return sp(c).getString("updIgnored", ""); }
+    public static void setUpdateIgnored(Context c, String v) { sp(c).edit().putString("updIgnored", v == null ? "" : v).apply(); }
     public static void setSupportSeen(Context c, boolean v) { sp(c).edit().putBoolean("supportSeen", v).apply(); }
     public static void setLast(Context c, long v) { sp(c).edit().putLong("last", v).apply(); }
 

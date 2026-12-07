@@ -1294,7 +1294,7 @@ function applyFontSize() {
 
 function renderAbout() {
   view.innerHTML = `<h1>عن التطبيق</h1>
-    <p class="sub">نور الجنيدي ${APP_VER} — نسخة الويب.</p>
+    <p class="sub">نور الجنيدي ${(window.nurDesktop && window.nurDesktop.version) ? window.nurDesktop.version : APP_VER} — نسخة الويب.</p>
     <div class="card">
       <div style="font-weight:700">إيه اللي في التطبيق</div>
       <div class="meta" style="margin-top:8px;line-height:1.9">

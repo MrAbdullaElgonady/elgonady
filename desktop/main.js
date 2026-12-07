@@ -48,7 +48,8 @@ function createWindow(showNow) {
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false
+      contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false,
+      additionalArguments: ['--nur-version=' + app.getVersion()]
     }
   });
   win.loadURL('nur://app/index.html');
@@ -310,19 +311,43 @@ function isNewer(candidate, current) {
   return false;
 }
 
+/* لو ملف الإصدارات على الموقع مش متحدّث، بنسأل جيت هاب نفسه عن آخر نسخة ويندوز. */
+async function githubLatest() {
+  try {
+    const res = await net.fetch('https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases?per_page=20', {
+      headers: { 'User-Agent': 'Nur-Elgonady', Accept: 'application/vnd.github+json' }
+    });
+    if (!res.ok) return null;
+    const list = await res.json();
+    for (const rel of (Array.isArray(list) ? list : [])) {
+      const m = /^desktop-v?(\d+\.\d+\.\d+)/.exec(String(rel.tag_name || ''));
+      if (!m) continue;
+      const exe = (rel.assets || []).find(a => /\.exe$/i.test(String(a.name || '')));
+      if (!exe) continue;
+      return { version: m[1], url: exe.browser_download_url, size: Number(exe.size) || 0, notes: [] };
+    }
+  } catch (e) { }
+  return null;
+}
+
 async function checkUpdate() {
+  let v = '', url = '', size = 0, notes = [];
   try {
     const res = await net.fetch(UPDATE_JSON + '?t=' + Date.now(), { headers: { 'User-Agent': 'Nur-Elgonady', 'Cache-Control': 'no-cache' } });
-    if (!res.ok) { sendUpdate({ type: 'upd', none: true }); return; }
-    const d = await res.json();
-    const w = (d && d.windows) || {};
-    const v = String(w.version || '');
-    if (!v || !w.url || !isNewer(v, app.getVersion())) { sendUpdate({ type: 'upd', none: true }); return; }
-    updateInfo = { tag: v, url: w.url, size: Number(w.size) || 0, notes: Array.isArray(w.notes) ? w.notes.slice(0, 3) : [] };
-    sendUpdate({ type: 'upd', tag: v, notes: updateInfo.notes, size: updateInfo.size });
-  } catch (e) {
-    sendUpdate({ type: 'upd', none: true });
+    if (res.ok) {
+      const d = await res.json();
+      const w = (d && d.windows) || {};
+      v = String(w.version || ''); url = String(w.url || ''); size = Number(w.size) || 0;
+      notes = Array.isArray(w.notes) ? w.notes.slice(0, 3) : [];
+    }
+  } catch (e) { }
+  if (!v || !url || !isNewer(v, app.getVersion())) {
+    const g = await githubLatest();
+    if (g) { v = g.version; url = g.url; size = g.size; notes = g.notes; }
   }
+  if (!v || !url || !isNewer(v, app.getVersion())) { sendUpdate({ type: 'upd', none: true }); return; }
+  updateInfo = { tag: v, url, size, notes };
+  sendUpdate({ type: 'upd', tag: v, notes, size });
 }
 
 async function downloadUpdate() {

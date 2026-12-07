@@ -274,11 +274,11 @@ public class MainActivity extends Activity {
         updSlot.removeAllViews();
         if (in == null) return;
         LinearLayout c = card(); c.setBackground(round(dark ? 0xFF24381F : 0xFFD6E5BC, 26, 1, dark ? 0xFF3E5A2C : 0xFFA9C47F));
-        c.addView(text("تحديث جديد  " + in.tag, 16, dark ? 0xFFC9E3A8 : 0xFF2F4A24, true));
+        c.addView(text("فيه تحديث جديد — الإصدار " + in.tag, 16, dark ? 0xFFC9E3A8 : 0xFF2F4A24, true));
         String n = in.notes == null ? "" : in.notes.trim(); if (n.length() > 400) n = n.substring(0, 400) + "...";
         if (!n.isEmpty()) { TextView t = text(n, 12, SUB, false); t.setPadding(0, dp(6), 0, 0); t.setLineSpacing(0, 1.2f); c.addView(t); }
         final TextView st = text(in.size > 0 ? "الحجم حوالي " + (in.size / 1048576) + " ميجا" : "", 12, SUB, false); st.setPadding(0, dp(6), 0, 0); c.addView(st);
-        final Button go = button("نزّل وسطّب", true);
+        final Button go = button("تثبيت التحديث", true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, dp(46)); gl.topMargin = dp(10); c.addView(go, gl);
         go.setOnClickListener(v -> {
             go.setEnabled(false); st.setText("بينزّل... 0%");
@@ -291,6 +291,9 @@ public class MainActivity extends Activity {
                 installOrAsk(file);
             });
         });
+        final Button later = button("تجاهل التحديث دلوقتي", false);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, dp(44)); ll.topMargin = dp(6); c.addView(later, ll);
+        later.setOnClickListener(v -> { Prefs.setUpdateIgnored(this, in.tag); updSlot.removeAllViews(); });
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.bottomMargin = dp(14);
         updSlot.addView(c, cl); tintAll(c);
     }
@@ -304,7 +307,9 @@ public class MainActivity extends Activity {
     }
 
     void autoCheckUpdate() {
-        Updater.check(this, false, (info, err) -> { if (info != null) showUpdate(info); });
+        Updater.check(this, false, (info, err) -> {
+            if (info != null && !info.tag.equals(Prefs.updateIgnored(this))) showUpdate(info);
+        });
     }
 
     ScrollView buildWallpaperPage() {

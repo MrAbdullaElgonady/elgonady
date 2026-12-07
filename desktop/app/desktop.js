@@ -120,11 +120,12 @@
       if (evt.type === 'upd') {
         manualCheck = false;
         const b = updBar();
-        b.innerHTML = '<span>فيه نسخة جديدة من نور: ' + esc(evt.tag) + '</span>';
-        barButton(b, 'نزّل التحديث', function () {
+        b.innerHTML = '<span>فيه تحديث جديد من نور — الإصدار ' + esc(evt.tag) + '</span>';
+        barButton(b, 'تثبيت التحديث', function () {
           const btn = this; btn.disabled = true; btn.textContent = 'بينزّل...';
           window.nurDesktop.updDownload();
         });
+        barButton(b, 'تجاهل التحديث دلوقتي', function () { closeBar(); });
         return;
       }
       if (evt.type === 'updProgress') {
@@ -136,7 +137,7 @@
       if (evt.type === 'updDone') {
         const b = updBar();
         b.innerHTML = '<span>التحديث نزل خلاص — اقفله وثبّته</span>';
-        barButton(b, 'ثبّت التحديث', function () { window.nurDesktop.updInstall(); });
+        barButton(b, 'تثبيت التحديث', function () { window.nurDesktop.updInstall(); });
         return;
       }
       if (evt.type === 'updError') {
