@@ -1,6 +1,6 @@
 {
   "name": "elgonady-ayahwall",
-  "version": "1.37",
+  "version": "1.38",
   "private": true,
   "description": "Nur Elgonady Android app. The version here is the single source of truth for the release tag v<version>."
 }

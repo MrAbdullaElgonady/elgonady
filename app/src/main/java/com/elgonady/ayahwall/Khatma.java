@@ -85,7 +85,7 @@ public class Khatma extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) { NotificationChannel ch = new NotificationChannel("khatma", "الختمة", NotificationManager.IMPORTANCE_LOW); ch.setShowBadge(false); nm.createNotificationChannel(ch); }
             PendingIntent tap = PendingIntent.getActivity(c, 32, new Intent(c, MushafActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             int p = portion(c);
-            Notification n = new NotificationCompat.Builder(c, "khatma").setSmallIcon(android.R.drawable.ic_menu_agenda).setContentTitle("ورد النهارده")
+            Notification n = new NotificationCompat.Builder(c, "khatma").setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428).setContentTitle("ورد النهارده")
                 .setContentText(MushafData.ar(p) + " صفحة، من صفحة " + MushafData.ar(done(c) + 1)).setContentIntent(tap).setAutoCancel(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW).build();
             nm.notify(33, n);
         } catch (Throwable ignored) { } finally {

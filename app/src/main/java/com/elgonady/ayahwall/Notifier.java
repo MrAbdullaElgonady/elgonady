@@ -78,7 +78,7 @@ public class Notifier {
         PendingIntent tap = PendingIntent.getActivity(c, 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String body = d.t + (d.n > 1 ? "\n(" + d.n + " مرة)" : "");
         androidx.core.app.NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_ADHKAR)
-            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle(morning ? "أذكار الصباح" : "أذكار المساء")
             .setContentText(d.t)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

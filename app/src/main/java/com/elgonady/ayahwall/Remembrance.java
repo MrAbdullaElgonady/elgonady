@@ -173,7 +173,7 @@ public class Remembrance {
             nm.createNotificationChannel(ch);
         }
         PendingIntent tap = PendingIntent.getActivity(c, 70, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new NotificationCompat.Builder(c, "remember").setSmallIcon(android.R.drawable.ic_menu_info_details)
+        Notification n = new NotificationCompat.Builder(c, "remember").setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle(it.title).setContentText(it.text).setSubText(it.src)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(it.text))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setSilent(true).setAutoCancel(true).setTimeoutAfter(Prefs.R_SECS[Prefs.rSecs(c)] * 1000L + 4000).setContentIntent(tap).build();
