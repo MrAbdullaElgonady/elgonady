@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
         if (n == null || !PPrefs.on(this)) { banner.setVisibility(View.GONE); return; }
         banner.setText("الصلاة الجاية: " + PPrefs.PRAYERS[n.prayer] + "  " + PrayerManager.fmt(n.at) + "  •  باقي " + left);
         banner.setBackgroundColor(ACC);
-        banner.setVisibility(curTab == 3 || curTab == 8 || !PPrefs.on(this) ? View.GONE : View.VISIBLE);
+        banner.setVisibility(curTab == 3 || !PPrefs.on(this) ? View.GONE : View.VISIBLE);
         if (prayerPage != null && curTab == 3) prayerPage.tick(n, s, left);
     }
 
