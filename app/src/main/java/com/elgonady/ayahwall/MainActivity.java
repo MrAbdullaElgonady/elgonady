@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     interface Pick { void on(int i); }
 
     boolean dark; int BG, CARD, TXT, SUB, ACC;
-    PrayerPage prayerPage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
+    PrayerPage prayerPage; HomePage homePage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
     View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
     final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
@@ -207,12 +207,14 @@ public class MainActivity extends Activity {
     void updateBanner() {
         if (banner == null) return;
         PrayerManager.Next n = PrayerManager.next(this, false);
-        if (n == null || !PPrefs.on(this)) { banner.setVisibility(View.GONE); return; }
-        long s = Math.max(0, (n.at - System.currentTimeMillis()) / 1000);
+        long s = n == null ? 0 : Math.max(0, (n.at - System.currentTimeMillis()) / 1000);
         String left = String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        // the home hero carries the same countdown from the same source, so the strip stays out of its way
+        if (homePage != null && curTab == 8 && n != null) homePage.tick(n, s, left);
+        if (n == null || !PPrefs.on(this)) { banner.setVisibility(View.GONE); return; }
         banner.setText("الصلاة الجاية: " + PPrefs.PRAYERS[n.prayer] + "  " + PrayerManager.fmt(n.at) + "  •  باقي " + left);
         banner.setBackgroundColor(ACC);
-        banner.setVisibility(curTab == 3 || !PPrefs.on(this) ? View.GONE : View.VISIBLE);
+        banner.setVisibility(curTab == 3 || curTab == 8 || !PPrefs.on(this) ? View.GONE : View.VISIBLE);
         if (prayerPage != null && curTab == 3) prayerPage.tick(n, s, left);
     }
 
@@ -252,7 +254,8 @@ public class MainActivity extends Activity {
         curTab = i;
         content.removeAllViews();
         try {
-            if (i == 8) { pageHome = new HomePage(this).build(); content.addView(pageHome); }
+            if (i != 8) homePage = null;
+            if (i == 8) { homePage = new HomePage(this); pageHome = homePage.build(); content.addView(pageHome); }
             else if (i == 0) content.addView(page0);
             else if (i == 1) { if (pageAyah == null) pageAyah = buildAyahPage(); detach(pageAyah); content.addView(pageAyah); }
             else if (i == 2) { if (pageAdhkar == null) pageAdhkar = buildAdhkarPage(); detach(pageAdhkar); content.addView(pageAdhkar); }
