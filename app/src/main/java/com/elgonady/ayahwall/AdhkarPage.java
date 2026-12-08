@@ -107,7 +107,7 @@ public class AdhkarPage {
         LinearLayout root = new LinearLayout(a);
         ScrollView sv = a.scroll(root);
 
-        root.addView(a.text("الأذكار", 30, a.TXT, true));
+        root.addView(a.text("نور · الأذكار", 30, a.TXT, true));
         TextView sub = a.text("من حصن المسلم  •  كل ذكر بعدّاده، والعدد بيتحفظ لليوم", 13, a.SUB, false);
         sub.setPadding(0, a.dp(4), 0, a.dp(14));
         root.addView(sub);

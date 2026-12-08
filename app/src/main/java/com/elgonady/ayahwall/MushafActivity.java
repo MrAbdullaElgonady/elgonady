@@ -376,7 +376,7 @@ public class MushafActivity extends Activity {
 
     // ------------------------------------------------------------- menu / index / search
     void menu() {
-        final String[] items = {"السور", "الأجزاء", "الأحزاب والأرباع", "الذهاب لصفحة أو آية", "بحث", "العلامات", "الختمة", "المظهر", "تكبير الخط", "تصغير الخط", keepOn() ? "إلغاء إبقاء الشاشة شغّالة" : "إبقاء الشاشة شغّالة"};
+        final String[] items = {"السور", "الأجزاء", "الأحزاب والأرباع", "الذهاب لصفحة أو آية", "بحث", "العلامات", "نور · الختمة", "المظهر", "تكبير الخط", "تصغير الخط", keepOn() ? "إلغاء إبقاء الشاشة شغّالة" : "إبقاء الشاشة شغّالة"};
         new AlertDialog.Builder(this).setItems(items, (d, w) -> {
             if (w == 0) surahs(); else if (w == 1) juzs(); else if (w == 2) quarters(); else if (w == 3) goTo(); else if (w == 4) search();
             else if (w == 5) bookmarks(); else if (w == 6) khatma(); else if (w == 7) theme();
@@ -465,21 +465,21 @@ public class MushafActivity extends Activity {
         if (end == 0) { khatmaSetup(); return; }
         int done = Khatma.done(this); int total = MushafData.pages();
         if (done >= total) {
-            new AlertDialog.Builder(this).setTitle("الختمة").setMessage("ختمت المصحف. تقبّل الله منك وبارك فيك.").setPositiveButton("ختمة جديدة", (d, w) -> khatmaSetup()).setNegativeButton("إغلاق", null).show(); return;
+            new AlertDialog.Builder(this).setTitle("نور · الختمة").setMessage("ختمت المصحف. تقبّل الله منك وبارك فيك.").setPositiveButton("ختمة جديدة", (d, w) -> khatmaSetup()).setNegativeButton("إغلاق", null).show(); return;
         }
         final int portion = Khatma.portion(this); boolean today = Khatma.markedToday(this);
         int pct = done * 100 / total;
         String msg = "التقدّم: " + MushafData.ar(done) + " صفحة من " + MushafData.ar(total) + " (" + MushafData.ar(pct) + "٪)\n"
             + (today ? "خلّصت ورد النهارده، جزاك الله خيراً. براحتك لو عايز تكمّل." : "ورد النهارده: " + MushafData.ar(portion) + " صفحة، من صفحة " + MushafData.ar(done + 1) + " إلى " + MushafData.ar(Math.min(total, done + portion)))
             + "\nالموعد المستهدف: " + new java.text.SimpleDateFormat("d/M/yyyy", java.util.Locale.US).format(new java.util.Date(end));
-        new AlertDialog.Builder(this).setTitle("الختمة").setMessage(msg)
+        new AlertDialog.Builder(this).setTitle("نور · الختمة").setMessage(msg)
             .setPositiveButton(today ? "افتح مكاني" : "تمّ ورد النهارده", (d, w) -> { if (!today) { Khatma.markDone(this, portion); toast("بارك الله فيك"); } go(Math.min(total, Khatma.done(this) + 1)); })
             .setNeutralButton("الإعدادات", (d, w) -> khatmaSettings())
             .setNegativeButton("افتح الورد", (d, w) -> go(Math.min(total, done + 1))).show();
     }
     void khatmaSettings() {
         final String[] it = {"غيّر الهدف", Khatma.remind(this) ? "قفل التذكير الهادي" : "شغّل تذكير هادي مرة في اليوم", "ابدأ من الأول", "إلغاء الختمة"};
-        new AlertDialog.Builder(this).setTitle("الختمة").setItems(it, (d, w) -> {
+        new AlertDialog.Builder(this).setTitle("نور · الختمة").setItems(it, (d, w) -> {
             if (w == 0) khatmaSetup(); else if (w == 1) { Khatma.setRemind(this, !Khatma.remind(this)); toast(Khatma.remind(this) ? "هيجيلك تذكير هادي الساعة ٨ مساءً لو لسه ما خلّصتش ورد اليوم" : "اتقفل التذكير"); }
             else if (w == 2) { Khatma.setDone(this, 0); toast("بدأنا من الأول"); } else { Khatma.clear(this); toast("اتلغت الختمة"); }
         }).show();

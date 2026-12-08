@@ -168,7 +168,7 @@ public class Remembrance {
     public static void notifyQuiet(Context c, Item it) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel("remember", "تذكرة عند فتح الموبايل", NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel ch = new NotificationChannel("remember", "نور · تذكرة عند فتح الموبايل", NotificationManager.IMPORTANCE_HIGH);
             ch.setSound(null, null); ch.enableVibration(false); ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

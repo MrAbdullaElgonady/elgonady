@@ -202,12 +202,12 @@ public class PrayerManager {
     public static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationChannel silent = new NotificationChannel(CH_ALERT, "تنبيه الصلاة", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel silent = new NotificationChannel(CH_ALERT, "نور · تنبيه الصلاة", NotificationManager.IMPORTANCE_HIGH);
         silent.setSound(null, null);
         silent.enableVibration(false);
         nm.createNotificationChannel(silent);
         for (int s = 0; s < PPrefs.SOUNDS.length; s++) {
-            NotificationChannel ch = new NotificationChannel(channelId(s), "مواقيت الصلاة: " + PPrefs.SOUNDS[s], NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel ch = new NotificationChannel(channelId(s), "نور · مواقيت الصلاة: " + PPrefs.SOUNDS[s], NotificationManager.IMPORTANCE_HIGH);
             if (s == PPrefs.CUSTOM) ch.setSound(null, null);
             else if (!PPrefs.SOUND_KEYS[s].isEmpty()) {
                 Uri u = Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + PPrefs.SOUND_KEYS[s]);

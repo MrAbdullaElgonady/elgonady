@@ -82,7 +82,7 @@ public class Khatma extends BroadcastReceiver {
             if (!remind(c) || markedToday(c) || done(c) >= MushafData.pages()) return;
             MushafData.load(c);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) { NotificationChannel ch = new NotificationChannel("khatma", "الختمة", NotificationManager.IMPORTANCE_LOW); ch.setShowBadge(false); nm.createNotificationChannel(ch); }
+            if (Build.VERSION.SDK_INT >= 26) { NotificationChannel ch = new NotificationChannel("khatma", "نور · الختمة", NotificationManager.IMPORTANCE_LOW); ch.setShowBadge(false); nm.createNotificationChannel(ch); }
             PendingIntent tap = PendingIntent.getActivity(c, 32, new Intent(c, MushafActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             int p = portion(c);
             Notification n = new NotificationCompat.Builder(c, "khatma").setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428).setContentTitle("ورد النهارده")
