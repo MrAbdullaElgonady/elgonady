@@ -93,7 +93,7 @@ public class UnlockService extends Service {
         } catch (Throwable ignored) { }
         String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : (Prefs.rOn(this) ? "التذكرة بعد الفتح شغّالة" : null);
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, Notifier.CH_SHADE)
-            .setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
+            .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle("نور الجنيدي").setContentText(text)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(tabPi(3))
@@ -124,7 +124,7 @@ public class UnlockService extends Service {
         } catch (Throwable ignored) { }
         String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : "التذكرة بعد الفتح شغّالة";
         return new NotificationCompat.Builder(this, Notifier.CH_SERVICE)
-            .setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
+            .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle("نور الجنيدي").setContentText(text).setSubText(sub)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(tap).setOngoing(true).setSilent(true).setShowWhen(false)

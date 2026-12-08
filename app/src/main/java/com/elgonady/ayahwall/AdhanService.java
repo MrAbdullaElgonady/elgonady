@@ -72,7 +72,7 @@ public class AdhanService extends Service {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent tap = PendingIntent.getActivity(this, 51, new Intent(this, MainActivity.class).putExtra("tab", 3),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new NotificationCompat.Builder(this, CH).setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
+        Notification n = new NotificationCompat.Builder(this, CH).setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle("حان وقت صلاة " + prayer).setContentText("اضغط لإيقاف الأذان")
             .setContentIntent(tap).addAction(0, "إيقاف", stop).setOngoing(true).setSilent(true).build();
         try {

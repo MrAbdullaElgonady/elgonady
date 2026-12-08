@@ -235,7 +235,7 @@ public class PrayerManager {
         Intent open = new Intent(c, MainActivity.class).putExtra("tab", 3).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 32, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel)
-            .setsetSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
+            .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
             .setContentTitle("حان وقت صلاة " + PPrefs.PRAYERS[k])
             .setContentText(PPrefs.locationName(c))
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
