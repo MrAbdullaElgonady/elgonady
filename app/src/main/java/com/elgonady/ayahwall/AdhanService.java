@@ -64,7 +64,7 @@ public class AdhanService extends Service {
 
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CH, "نور · تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CH, "تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
             ch.setSound(null, null); ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

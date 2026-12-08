@@ -265,7 +265,7 @@ public class HomePage {
         grid.setOrientation(LinearLayout.VERTICAL);
         addRow(grid,
             tile("المصحف", "٦٠٤ صفحات وتفسير", () -> openReader(lp > 0 ? lp : 1)),
-            tile("نور · الأذكار", "صباح ومساء بعدّاد", () -> a.showTab(2)));
+            tile("الأذكار", "صباح ومساء بعدّاد", () -> a.showTab(2)));
         addRow(grid,
             tile("السبحة", "عدّاد التسبيح", () -> a.showTab(6)),
             tile("الصلاة والقبلة", "المواقيت والأذان", () -> a.showTab(3)));
@@ -273,7 +273,7 @@ public class HomePage {
             tile("الصلاة على النبي", "صيغ وعدّاد لكل صيغة", () -> a.showTab(9)),
             tile("بعد الصلاة", "أذكار بعد كل صلاة", () -> a.showTab(3)));
         addRow(grid,
-            tile("نور · الختمة", "وردك اليومي", () -> a.showTab(5)),
+            tile("الختمة", "وردك اليومي", () -> a.showTab(5)),
             tile("الخلفيات", "آية على شاشتك", () -> a.showTab(0)));
         root.addView(grid);
 

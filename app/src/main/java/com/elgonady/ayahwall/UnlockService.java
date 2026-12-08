@@ -101,7 +101,7 @@ public class UnlockService extends Service {
             .setPriority(NotificationCompat.PRIORITY_LOW).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .addAction(0, "المصحف", tabPi(0))
-            .addAction(0, "نور · الأذكار", tabPi(2))
+            .addAction(0, "الأذكار", tabPi(2))
             .addAction(0, "المواقيت", tabPi(3));
         if (sub != null) b.setSubText(sub);
         return b.build();

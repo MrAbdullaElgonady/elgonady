@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     PrayerPage prayerPage; HomePage homePage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
     View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
-    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "نور · الأذكار", "السبحة", "الصلاة والأذان", "الصلاة على النبي", "نور · الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
+    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
     final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 9, 5, 0, 4, 7};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
@@ -864,7 +864,7 @@ public class MainActivity extends Activity {
     View buildKhatmaPage() {
         LinearLayout root = new LinearLayout(this);
         ScrollView sv = scroll(root);
-        root.addView(text("نور · الختمة", 24, TXT, true));
+        root.addView(text("الختمة", 24, TXT, true));
         final int total = MushafData.pages();
         final int done = Khatma.done(this);
         if (Khatma.end(this) == 0) {
@@ -1244,7 +1244,7 @@ public class MainActivity extends Activity {
     LinearLayout voiceList;
 
     void buildRemember(LinearLayout root) {
-        root.addView(section("نور · تذكرة عند فتح الموبايل"));
+        root.addView(section("تذكرة عند فتح الموبايل"));
         LinearLayout c = card();
         final Switch on = new Switch(this); on.setText("اعرض كارت صغير بعد الفتح"); on.setTextColor(TXT); on.setTextSize(15);
         on.setTypeface(Fonts.get(this, 0)); on.setChecked(Prefs.rOn(this)); c.addView(on);
