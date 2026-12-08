@@ -290,15 +290,36 @@ public class HomePage {
     /** Today's Hijri date, or null when the platform has no Hijri calendar. */
     String hijriDate() {
         try {
-            android.icu.util.IslamicCalendar c = new android.icu.util.IslamicCalendar(
-                    android.icu.util.TimeZone.getDefault(), android.icu.util.ULocale.forLanguageTag("ar-SA"));
-            c.setCalculationType(android.icu.util.IslamicCalendar.CALCULATION_UMALQURA);
+            android.icu.util.Calendar c = android.icu.util.Calendar.getInstance(
+                    android.icu.util.TimeZone.getDefault(),
+                    android.icu.util.ULocale.forLanguageTag("ar-SA@calendar=islamic-umalqura"));
             c.setTimeInMillis(System.currentTimeMillis());
             int d = c.get(android.icu.util.Calendar.DATE);
             int m = c.get(android.icu.util.Calendar.MONTH);
             int y = c.get(android.icu.util.Calendar.YEAR);
-            if (m < 0 || m > 11) return null;
-            return d + " " + HIJRI[m] + " " + y + " هـ";
+            if (y > 1300 && y < 1600 && m >= 0 && m < 12) return d + " " + HIJRI[m] + " " + y + " هـ";
+        } catch (Throwable ignored) { }
+        return hijriTabular();
+    }
+
+    /** Fallback for a platform without the Umm al-Qura calendar: the tabular Hijri date. */
+    String hijriTabular() {
+        try {
+            java.util.Calendar g = java.util.Calendar.getInstance();
+            long now = g.getTimeInMillis();
+            long jd = Math.floorDiv(now + g.getZone().getOffset(now), 86_400_000L) + 2440588L;
+            long l = jd - 1948440 + 10632;
+            long n = (l - 1) / 10631;
+            l = l - 10631 * n + 354;
+            long j = (Math.floorDiv(10985 - l, 5316) * Math.floorDiv(50 * l, 17719))
+                    + (Math.floorDiv(l, 5670) * Math.floorDiv(43 * l, 15238));
+            l = l - Math.floorDiv(30 - j, 15) * Math.floorDiv(17719 * j, 50)
+                    - Math.floorDiv(j, 16) * Math.floorDiv(15238 * j, 43) + 29;
+            long m = Math.floorDiv(24 * l, 709);
+            long d = l - Math.floorDiv(709 * m, 24);
+            long y = 30 * n + j - 30;
+            if (y < 1300 || y > 1600 || m < 1 || m > 12) return null;
+            return d + " " + HIJRI[(int) (m - 1)] + " " + y + " هـ";
         } catch (Throwable e) { return null; }
     }
 }
