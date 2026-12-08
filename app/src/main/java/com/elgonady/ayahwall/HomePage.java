@@ -390,7 +390,7 @@ public class HomePage {
         try {
             java.util.Calendar g = java.util.Calendar.getInstance();
             long now = g.getTimeInMillis();
-            long jd = Math.floorDiv(now + g.getZone().getOffset(now), 86_400_000L) + 2440588L;
+            long jd = Math.floorDiv(now + g.getTimeZone().getOffset(now), 86_400_000L) + 2440588L;
             long l = jd - 1948440 + 10632;
             long n = (l - 1) / 10631;
             l = l - 10631 * n + 354;
