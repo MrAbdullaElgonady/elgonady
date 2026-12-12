@@ -13,14 +13,48 @@ import java.util.Map;
 public class SalahLog {
     static final String PREFIX = "sl";
 
-    static SharedPreferences sp(Context c) { return c.getSharedPreferences("ayahwall", Context.MODE_PRIVATE); }
+    /**
+     * The log lives in its own prefs file ("salah_log") so the backup rules can exclude it by name:
+     * prayer history never leaves the phone through the cloud backup.
+     */
+    static final String FILE = "salah_log";
+
+    static SharedPreferences sp(Context c) { return c.getSharedPreferences(FILE, Context.MODE_PRIVATE); }
+
+    /**
+     * One-time move from the old shared prefs file ("ayahwall") to the log's own file, then the old
+     * keys are removed. Anyone who used an earlier build keeps their history.
+     */
+    static void migrate(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getBoolean("slMigrated", false)) return;
+        SharedPreferences old = c.getSharedPreferences("ayahwall", Context.MODE_PRIVATE);
+        SharedPreferences.Editor pe = p.edit(), oe = old.edit();
+        for (java.util.Map.Entry<String, ?> e : old.getAll().entrySet()) {
+            String k = e.getKey();
+            if (k == null) continue;
+            boolean day = k.startsWith(PREFIX) && k.length() == PREFIX.length() + 8;
+            if (!day && !k.equals("slPruned") && !k.equals("salahOn")) continue;
+            Object v = e.getValue();
+            if (v instanceof String) pe.putString(k, (String) v);
+            else if (v instanceof Boolean) pe.putBoolean(k, (Boolean) v);
+            else if (v instanceof Integer) pe.putInt(k, (Integer) v);
+            oe.remove(k);
+        }
+        pe.putBoolean("slMigrated", true);
+        pe.apply();
+        oe.apply();
+    }
     static String key(int ymd) { return PREFIX + ymd; }
 
-    /** The feature is opt-in: nothing is logged, scheduled or asked for until the user turns it on. */
-    public static boolean on(Context c) { return sp(c).getBoolean("salahOn", false); }
-    public static void setOn(Context c, boolean v) { sp(c).edit().putBoolean("salahOn", v).apply(); }
+    /** Every public reader and writer goes through here, so the old file is drained exactly once. */
+    static SharedPreferences p(Context c) { migrate(c); return sp(c); }
 
-    public static int[] day(Context c, int ymd) { return parse(sp(c).getString(key(ymd), "")); }
+    /** The feature is opt-in: nothing is logged, scheduled or asked for until the user turns it on. */
+    public static boolean on(Context c) { return p(c).getBoolean("salahOn", false); }
+    public static void setOn(Context c, boolean v) { p(c).edit().putBoolean("salahOn", v).apply(); }
+
+    public static int[] day(Context c, int ymd) { return parse(p(c).getString(key(ymd), "")); }
 
     static int[] parse(String s) {
         int[] r = new int[5];
@@ -35,6 +69,7 @@ public class SalahLog {
     /** Logs one prayer; tapping the state it already has clears it, so a wrong tap is one tap to undo. */
     public static void set(Context c, int ymd, int prayer, int status) {
         if (prayer < 0 || prayer > 4) return;
+        migrate(c);
         int[] d = day(c, ymd);
         d[prayer] = d[prayer] == status ? SalahStats.NONE : status;
         save(c, ymd, d);
@@ -48,6 +83,7 @@ public class SalahLog {
 
     /** Every day the log holds, keyed yyyymmdd. */
     public static Map<Integer, int[]> all(Context c) {
+        migrate(c);
         Map<Integer, int[]> m = new HashMap<>();
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
             String k = e.getKey();
@@ -58,8 +94,17 @@ public class SalahLog {
         return m;
     }
 
+    /** Wipes the whole log (every day, every prayer) but leaves the feature switched on. */
+    public static void clear(Context c) {
+        migrate(c);
+        SharedPreferences.Editor e = sp(c).edit();
+        for (String k : sp(c).getAll().keySet()) if (k != null && k.startsWith(PREFIX)) e.remove(k);
+        e.remove("slPruned").apply();
+    }
+
     /** Drops days older than 400, once a day: the streak only ever needs the recent past. */
     public static void prune(Context c, int today) {
+        migrate(c);
         SharedPreferences p = sp(c);
         if (p.getInt("slPruned", 0) == today) return;
         int cut = SalahStats.shift(today, -400);
