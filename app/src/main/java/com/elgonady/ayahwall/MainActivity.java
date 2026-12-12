@@ -43,8 +43,8 @@ public class MainActivity extends Activity {
     PrayerPage prayerPage; HomePage homePage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
     View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
-    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
-    final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 9, 5, 0, 4, 7};
+    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "صلواتي", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
+    final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 10, 9, 5, 0, 4, 7};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
     Switch photoSw;
@@ -263,6 +263,7 @@ public class MainActivity extends Activity {
             else if (i == 9) { if (pageSalawat == null) pageSalawat = new SalawatPage(this).build(); detach(pageSalawat); content.addView(pageSalawat); }
             else if (i == 4) { if (pageAbout == null) pageAbout = new AboutPage(this).build(); detach(pageAbout); content.addView(pageAbout); }
             else if (i == 5) { pageKhatma = buildKhatmaPage(); content.addView(pageKhatma); }
+            else if (i == 10) { if (prayerPage != null) prayerPage.stop(); content.addView(new SalahPage(this).build()); }
             else { if (prayerPage != null) prayerPage.stop(); prayerPage = new PrayerPage(this); content.addView(prayerPage.build()); }
         } catch (Throwable t) {
             Crash.save(this, t);
@@ -473,6 +474,19 @@ public class MainActivity extends Activity {
 
         buildThemes(); buildSources(); buildFonts(); buildTargets(); buildIntervals(); buildUnlock();
         refreshPreview(null);
+
+        // متابعة الصلوات: اختيارية بالكامل، ومفيش أي أثر لها قبل ما المستخدم يفعّلها من هنا
+        root.addView(section("متابعة الصلوات"));
+        LinearLayout slc = card();
+        Switch slSw = new Switch(this); slSw.setText("فعّل متابعة الصلوات"); slSw.setTextColor(TXT); slSw.setTextSize(15);
+        slSw.setTypeface(Fonts.get(this, 0)); slSw.setChecked(SalahLog.on(this));
+        slc.addView(slSw);
+        TextView slD = text("تسجيل الخمس صلوات والسلسلة والقضاء، على موبايلك بس من غير إنترنت. اختيارية: وهي مقفولة مفيش تسجيل ولا إشعارات ولا صلاحيات، ونور بيفضل زي ما هو. لو قفلتها بعدين بياناتك بتفضل محفوظة.", 12, SUB, false);
+        slD.setLineSpacing(0, 1.3f); slD.setPadding(0, dp(8), 0, dp(10)); slc.addView(slD);
+        Button slOpen = button("افتح صلواتي", false); slc.addView(slOpen);
+        slOpen.setOnClickListener(v -> { if (!SalahLog.on(this)) SalahLog.setOn(this, true); goNav(10); });
+        slSw.setOnCheckedChangeListener((b, on) -> { SalahLog.setOn(this, on); fillDrawer(); });
+        root.addView(slc);
 
         root.addView(section("عن التطبيق"));
         LinearLayout ab = card();
@@ -821,6 +835,7 @@ public class MainActivity extends Activity {
         if (drawerList == null) return;
         drawerList.removeAllViews();
         for (int k = 0; k < NAV_LABELS.length; k++) {
+            if (NAV_TABS[k] == 10 && !SalahLog.on(this)) continue; // اختيارية: التبويب بيظهر بس لما المستخدم يفعّلها
             final int idx = k; boolean on = NAV_TABS[k] == navSel;
             TextView t = text(NAV_LABELS[k], 16, on ? Color.WHITE : (NAV_TABS[k] == 7 ? ACC : TXT), on);
             t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); t.setPadding(dp(18), 0, dp(18), 0);
