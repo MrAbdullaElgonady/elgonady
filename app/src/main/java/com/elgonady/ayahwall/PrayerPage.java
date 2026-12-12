@@ -70,6 +70,12 @@ public class PrayerPage {
         LinearLayout.LayoutParams tcl = new LinearLayout.LayoutParams(-1, -2); tcl.topMargin = a.dp(14);
         root.addView(tc, tcl);
 
+        // تسجيل الصلوات: في نفس الشاشة اللي فيها المواقيت، وبس لما المستخدم يفعّل المتابعة
+        if (SalahLog.on(a)) {
+            root.addView(a.section("صلوات النهاردة"));
+            root.addView(logCard());
+        }
+
         // أذكار بعد الصلاة وبين الأذان والإقامة، مربوطة بشاشة الصلاة نفسها
         SalahAdhkar.addTo(a, root);
 
@@ -194,6 +200,42 @@ public class PrayerPage {
             qc.addView(a.text("الموبايل مفيهوش حساس بوصلة. اتجاه القبلة بالدرجات فوق من الشمال الحقيقي.", 12, a.SUB, false));
         }
         root.addView(qc);
+    }
+
+    LinearLayout logCard() {
+        final int today = SalahStats.today();
+        final int[] day = SalahLog.day(a, today);
+        LinearLayout c = a.card();
+        long[] t = PrayerManager.dayMillis(a, 0);
+        for (int k = 0; k < 5; k++) {
+            final int kk = k;
+            LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, a.dp(6), 0, a.dp(6));
+            LinearLayout head = new LinearLayout(a); head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(a.text(SalahStats.PRAYERS[k], 16, a.TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            long at = t[PPrefs.PRAYER_IDX[k]];
+            head.addView(a.text(at > 0 ? PrayerManager.fmt(at) : "-", 14, a.SUB, false));
+            row.addView(head);
+            LinearLayout chips = new LinearLayout(a); chips.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            chips.setPadding(0, a.dp(8), 0, 0);
+            a.chips(chips, SalahStats.LABELS, day[k] - 1, i -> { SalahLog.set(a, today, kk, i + 1); rebuild(); });
+            row.addView(chips);
+            c.addView(row);
+        }
+        java.util.Map<Integer, int[]> log = SalahLog.all(a);
+        int streak = SalahStats.streak(log, today);
+        TextView s = a.text(streak > 0 ? "سلسلتك: " + MushafData.ar(streak) + " يوم على التوالي" : "أول يوم كامل يفتح السلسلة", 13, a.SUB, false);
+        s.setPadding(0, a.dp(10), 0, 0); c.addView(s);
+        int owed = SalahStats.qadaCount(log);
+        if (owed > 0) {
+            TextView q = a.text("وعليك " + SalahPage.owedText(owed) + " قضاء، اقضيها وقت ما تحب", 13, a.SUB, false);
+            q.setPadding(0, a.dp(4), 0, 0); c.addView(q);
+        }
+        Button more = a.button("كل الأيام والإحصائيات", false);
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, a.dp(46)); ml.topMargin = a.dp(10);
+        c.addView(more, ml);
+        more.setOnClickListener(v -> a.showTab(10));
+        return c;
     }
 
     String adjLabel(int v) { return (v > 0 ? "+" : "") + v + " د"; }
