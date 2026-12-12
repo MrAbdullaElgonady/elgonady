@@ -3,13 +3,15 @@
 const SALAH_KEY = 'salah';
 const PRAY_IDX = [0, 2, 3, 4, 5]; // فجر، ظهر، عصر، مغرب، عشاء داخل مصفوفة المواقيت
 
-function salahState() {
-  const s = LS.get(SALAH_KEY, {});
+function slState() {
+  let s = LS.get(SALAH_KEY, {});
+  if (typeof s === 'string') { try { s = JSON.parse(s); } catch (e) { s = {}; } }
+  if (!s || typeof s !== 'object') s = {};
   if (!s.days || typeof s.days !== 'object') s.days = {};
   return s;
 }
 function salahSave(s) { LS.set(SALAH_KEY, s); }
-function salahOn() { return !!LS.get(SALAH_KEY, {}).on; }
+function salahOn() { return !!slState().on; }
 function salahIsIOS() {
   try { if (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios') return true; } catch (e) { }
   return /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -34,7 +36,7 @@ function salahDayLabel(d, today) {
 
 /** لما يدوس على حالة: نفس الحالة تاني بتشيلها (تصحيح غلطة بضغطة). */
 function salahTap(day, prayer, status) {
-  const S = window.Salah, st = salahState();
+  const S = window.Salah, st = slState();
   const arr = S.unpack(st.days[day]);
   arr[prayer] = arr[prayer] === status ? 0 : status;
   st.days[day] = S.pack(arr);
@@ -42,7 +44,7 @@ function salahTap(day, prayer, status) {
   renderSalah();
 }
 function salahQada(day, prayer) {
-  const S = window.Salah, st = salahState();
+  const S = window.Salah, st = slState();
   const arr = S.unpack(st.days[day]);
   arr[prayer] = S.QADA;
   st.days[day] = S.pack(arr);
@@ -50,14 +52,14 @@ function salahQada(day, prayer) {
   renderSalah();
 }
 function salahToggle(on) {
-  const st = salahState();
+  const st = slState();
   st.on = !!on;
   salahSave(st);
   renderSalah();
 }
 function salahWipe() {
   if (!confirm('هيتشال كل سجل الصلوات والسلسلة والقضاء من الجهاز، ومش هينفع نرجّعه. متابعة الصلوات نفسها هتفضل مفعّلة.')) return;
-  const st = salahState();
+  const st = slState();
   st.days = {};
   salahSave(st);
   toast('اتمسح سجلك');
@@ -66,7 +68,7 @@ function salahWipe() {
 
 function renderSalah() {
   const S = window.Salah;
-  const st = salahState();
+  const st = slState();
   const note = salahIsIOS()
     ? `<div class="card flat" style="margin-top:14px"><div class="meta">على الآيفون: إشعارات المواقيت في الخلفية مش مضمونة، ومفيش ودجات. المواقيت نفسها بتتحسب صح، بس التنبيه ممكن يتأخر أو ميجيش لو التطبيق مقفول.</div></div>`
     : '';
@@ -164,8 +166,10 @@ function renderSalah() {
 
 /** كارت صغير في شاشة المواقيت، بيظهر بس لما المستخدم يفعّل المتابعة. */
 function salahCardHtml() {
+  // الشاشة اللي فيها المواقيت مش هتقع أبدًا بسبب كارت السجل
+  try {
   if (!salahOn()) return '';
-  const S = window.Salah, st = salahState();
+  const S = window.Salah, st = slState();
   const today = S.today();
   const done = S.prayed(S.unpack(st.days[today]));
   const streak = S.streak(st.days, today);
@@ -175,4 +179,5 @@ function salahCardHtml() {
       <div class="meta">${done === 5 ? 'كامل، ربنا يتقبّل' : ar(done) + ' من ٥'}${streak > 0 ? ' · سلسلة ' + salahDaysText(streak) : ''}${owed > 0 ? ' · عليك ' + salahOwedText(owed) : ''}</div></div>
       <button class="btn small" onclick="route('salahi')">سجّل</button></div>
   </div>`;
+  } catch (e) { return ''; }
 }
