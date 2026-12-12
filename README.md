@@ -14,6 +14,20 @@ Times assume the phone's time zone. City coordinates in `Cities.java` are approx
 Alerts use AlarmManager.setAlarmClock when exact alarms are allowed, otherwise an inexact alarm; re-armed after boot, time or time-zone change.
 Compare against your local mosque / official timetable and use the minute adjustments if needed.
 
+## Prayer log (صلواتي)
+`SalahPage.java` is a drawer screen of its own ("صلواتي", tab 10), and `PrayerPage` carries the same logging card right
+under the times, so a prayer is logged where it is seen. Each of the five is marked on time, late, or missed.
+
+- The log is one five-digit string per day in shared prefs (`SalahLog`, key `sl<yyyymmdd>`, digits 0 none, 1 on time,
+  2 late, 3 missed and still owed, 4 made up later). Nothing leaves the phone.
+- A day counts for the streak once all five were prayed on their own day (on time or late). That rule is one function,
+  `SalahStats.countsForStreak`, so it can be changed in a single edit.
+- A missed prayer becomes a debt in the qada list (`SalahStats.qada`); clearing it (`QADA`) settles that day's record but
+  never restores the streak, which keeps the streak honest.
+- A day still in progress never breaks the streak: until today is complete the count starts at yesterday.
+- `SalahStats` is plain Java with no Android types, so the streak, qada and month rules can be tested off the phone;
+  `SalahLog` only stores and reads them.
+
 ## Sources and licenses (see NOTICE.md)
 Adhan audio: 7 recordings under CC0 / CC BY plus a generated soft chime, and a picker for your own audio file. Details in NOTICE.md.
 Whole Quran offline (6236 ayat) with pools: curated, whole Quran, surah, juz, favorites; long ayat are split into readable parts.
