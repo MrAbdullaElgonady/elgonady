@@ -82,7 +82,7 @@ jobs:
 
       - name: Fix Arabic App Name
         run: |
-          sed -i 's/.*<\/string>/ منصة الجنيدي<\/string>/' android/app/src/main/res/values/strings.xml
+          sed -i -E 's|(<string name="app_name">).*(</string>)|\1منصة الجنيدي\2|' android/app/src/main/res/values/strings.xml
 
       - name: Sync Capacitor
         run: npx cap sync android
