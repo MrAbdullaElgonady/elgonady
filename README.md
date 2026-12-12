@@ -25,6 +25,11 @@ under the times, so a prayer is logged where it is seen. Each of the five is mar
 - A missed prayer becomes a debt in the qada list (`SalahStats.qada`); clearing it (`QADA`) settles that day's record but
   never restores the streak, which keeps the streak honest.
 - A day still in progress never breaks the streak: until today is complete the count starts at yesterday.
+- The log lives in its own prefs file (`salah_log`) and is excluded from Android cloud backup
+  (`res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`), so prayer history never leaves the phone through
+  the cloud backup. Device-to-device transfer stays as it was. Nothing about the log is sent anywhere.
+- The feature is opt-in: off means no drawer entry, no card on the times page and no logging at all. Switching it off
+  keeps the log; "امسح سجلي" inside صلواتي wipes it for good.
 - `SalahStats` is plain Java with no Android types, so the streak, qada and month rules can be tested off the phone;
   `SalahLog` only stores and reads them.
 
