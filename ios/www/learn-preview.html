@@ -3,92 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>نور — معاينة هيكل تعلّم الصلاة</title>
+<title>نور — تعلّم الصلاة (معاينة للمراجعة)</title>
 <link rel="stylesheet" href="style.css">
 <style>
   .fig { display:block; margin:0 auto; }
-  .slot { border:1px dashed var(--stroke); border-radius:14px; padding:14px; margin-top:10px; text-align:center; color:var(--sub); font-size:12.5px; }
-  .dots { display:flex; gap:6px; justify-content:center; margin:16px 0 4px; }
-  .dots i { width:22px; height:5px; border-radius:3px; background:var(--stroke); display:block }
+  .reviewbar { background:#8a6d1f; color:#fff; font-size:12.5px; padding:9px 14px; text-align:center; line-height:1.6 }
+  .stepname { text-align:center; font-size:20px; font-weight:700; margin-top:2px }
+  .stepnum { text-align:center; color:var(--sub); font-size:12.5px }
+  .dots { display:flex; gap:5px; justify-content:center; margin:14px 0 2px; flex-wrap:wrap }
+  .dots i { width:18px; height:5px; border-radius:3px; background:var(--stroke); display:block }
   .dots i.on { background:var(--acc) }
   .navrow { display:flex; gap:10px; margin-top:14px }
   .navrow button { flex:1 }
-  .stepname { text-align:center; font-size:20px; font-weight:700; margin-top:6px }
-  .stepnum { text-align:center; color:var(--sub); font-size:12.5px }
-  .warn { font-size:12px; color:var(--sub); text-align:center; margin-top:14px; line-height:1.6 }
+  .lbl { font-size:11.5px; color:var(--sub); margin-top:12px }
+  .txt { font-family:quran,serif; font-size:19px; line-height:1.95; margin-top:4px }
+  .nutq { font-size:13px; color:var(--sub); direction:ltr; text-align:right; margin-top:6px }
+  .mana { font-size:13.5px; line-height:1.8; margin-top:6px }
+  .src { font-size:11.5px; color:var(--sub); margin-top:10px; line-height:1.6; word-break:break-word }
+  .src a { color:var(--acc) }
+  .khilaf { font-size:12px; color:var(--sub); background:var(--pill); border-radius:12px; padding:10px 12px; margin-top:10px; line-height:1.7 }
+  .flag { display:inline-block; background:#8a6d1f; color:#fff; font-size:11px; border-radius:10px; padding:2px 9px; margin-inline-start:6px }
+  .sect { display:flex; gap:8px; margin:6px 0 2px }
+  .sect button { flex:1 }
 </style>
 </head>
 <body>
+<div class="reviewbar">معاينة للمراجعة فقط — النصوص مش منشورة للمستخدمين، ومفيش أي تبويب في التطبيق بيوصل للشاشة دي.</div>
 <div class="chrome">
   <header class="hd">
-    <div class="brand"><div class="b1">نور الجنيدي</div><div class="b2">معاينة هيكل تعلّم الصلاة</div></div>
+    <div class="brand"><div class="b1">نور الجنيدي</div><div class="b2">تعلّم الصلاة — معاينة</div></div>
     <div class="hgold" aria-hidden="true">﷽</div>
   </header>
 </div>
-<main id="view" class="view"></main>
+<main id="view" class="view"><div class="card">بيفتح...</div></main>
 <script>
-/* معاينة الهيكل بس: أسماء الوضعيات والتنقل والرسومات. مفيش أي نص شرعي هنا. */
-const STEPS = [
-  ['الوقوف والنية', 'qiyam'],
-  ['تكبيرة الإحرام', 'takbir'],
-  ['القيام والقراءة', 'qiraa'],
-  ['الركوع', 'ruku'],
-  ['الرفع من الركوع', 'raf'],
-  ['السجود الأول', 'sujud'],
-  ['الجلوس بين السجدتين', 'julus'],
-  ['السجود الثاني', 'sujud'],
-  ['التشهد', 'tashahhud'],
-  ['التسليم', 'taslim']
-];
-let idx = 0;
+/* قرار وضع اليدين: مكان واحد بس. اتغيّر من هنا لو عبدالله غيّر رأيه. */
+const HANDS = 'irsal'; // 'irsal' = الإرسال (مالكي، اللي دار الإفتاء المصرية بترجحه) | 'qabd' = القبض (قول الجمهور)
+const HANDS_NOTE = {
+  irsal: 'وضع اليدين هنا على مذهب المالكية (الإرسال)، وهو اللي دار الإفتاء المصرية بترجحه. والقبض قول الجمهور.',
+  qabd: 'وضع اليدين هنا على قول الجمهور (القبض). والإرسال مذهب المالكية، وهو اللي دار الإفتاء المصرية بترجحه.'
+};
 
-function fig(kind) {
-  const c = 'var(--acc)';
-  const g = 'var(--stroke)';
+const FIG = {
+  wudu: 'wash', takbir: 'takbir', qiyam: 'qiyam', ruku: 'ruku', raf: 'raf', sujud: 'sujud',
+  julus: 'julus', tashahhud: 'tashahhud', taslim: 'taslim', other: 'qiyam'
+};
+
+function figFor(title, group) {
+  if (group === 'wudu') return figure('wash');
+  if (title.includes('تكبير')) return figure('takbir');
+  if (title.includes('ركوع')) return figure('ruku');
+  if (title.includes('الرفع')) return figure('raf');
+  if (title.includes('سجود')) return figure('sujud');
+  if (title.includes('السجدتين')) return figure('julus');
+  if (title.includes('التشهد') || title.includes('الصلاة على النبي')) return figure('tashahhud');
+  if (title.includes('التسليم')) return figure('taslim');
+  if (title.includes('الاستفتاح') || title.includes('الفاتحة')) return figure('qiyam');
+  if (title.includes('بعد السلام')) return figure('taslim');
+  return figure('qiyam');
+}
+
+function figure(kind) {
+  const c = 'var(--acc)', g = 'var(--stroke)';
   const head = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="${c}"/>`;
   const body = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w || 14}" stroke-linecap="round"/>`;
   const ground = `<line x1="30" y1="196" x2="190" y2="196" stroke="${g}" stroke-width="4" stroke-linecap="round"/>`;
   let s = '';
-  if (kind === 'qiyam' || kind === 'takbir' || kind === 'qiraa') {
-    s = head(110, 42) + body(110, 56, 110, 130) + body(110, 74, 84, 112) + body(110, 74, 136, 112) + body(110, 130, 92, 192) + body(110, 130, 128, 192);
+  if (kind === 'wash') {
+    s = head(110, 48) + body(110, 62, 110, 134) + body(110, 80, 88, 104) + body(110, 80, 132, 104) + body(110, 134, 94, 192) + body(110, 134, 126, 192);
+  } else if (kind === 'takbir') {
+    s = head(110, 52) + body(110, 66, 110, 132) + body(110, 78, 84, 56) + body(110, 78, 136, 56) + body(110, 132, 94, 192) + body(110, 132, 126, 192);
+  } else if (kind === 'qiyam') {
+    s = head(110, 46) + body(110, 60, 110, 132) + body(110, 78, 96, 116) + body(110, 78, 124, 116) + body(110, 132, 94, 192) + body(110, 132, 126, 192);
   } else if (kind === 'ruku') {
-    s = head(70, 88) + body(82, 96, 140, 104) + body(104, 100, 104, 150) + body(104, 150, 92, 192) + body(104, 150, 120, 192);
+    s = head(72, 88) + body(84, 96, 140, 104) + body(104, 100, 104, 150) + body(104, 150, 92, 192) + body(104, 150, 120, 192);
   } else if (kind === 'raf') {
-    s = head(110, 52) + body(110, 66, 110, 132) + body(110, 84, 88, 70) + body(110, 84, 132, 70) + body(110, 132, 92, 192) + body(110, 132, 128, 192);
+    s = head(110, 54) + body(110, 68, 110, 132) + body(110, 86, 90, 72) + body(110, 86, 130, 72) + body(110, 132, 94, 192) + body(110, 132, 126, 192);
   } else if (kind === 'sujud') {
-    s = head(72, 150) + body(84, 152, 146, 162) + body(120, 158, 120, 190) + body(96, 160, 96, 190);
+    s = head(70, 150) + body(84, 152, 146, 162) + body(120, 158, 120, 190) + body(96, 160, 96, 190);
   } else if (kind === 'julus') {
     s = head(100, 76) + body(100, 90, 100, 150) + body(100, 150, 150, 158) + body(100, 150, 96, 192);
   } else if (kind === 'tashahhud') {
     s = head(96, 80) + body(96, 94, 96, 152) + body(96, 152, 148, 160) + body(96, 152, 92, 192) + body(96, 120, 132, 140);
   } else {
-    s = head(100, 66) + body(100, 80, 100, 148) + body(100, 100, 76, 126) + body(100, 100, 124, 126) + body(100, 148, 88, 192) + body(100, 148, 124, 192);
+    s = head(96, 66) + body(96, 80, 96, 148) + body(96, 100, 76, 126) + body(96, 100, 124, 126) + body(96, 148, 88, 192) + body(96, 148, 124, 192);
   }
-  return `<svg class="fig" width="220" height="210" viewBox="0 0 220 210" fill="none">${ground}${s}</svg>`;
+  return `<svg class="fig" width="200" height="200" viewBox="0 0 220 210" fill="none">${ground}${s}</svg>`;
 }
 
+let DATA = { prayer: [], wudu: [] };
+let group = 'prayer', idx = 0;
+
 function render() {
-  const [name, kind] = STEPS[idx];
+  const list = DATA[group] || [];
+  const it = list[idx];
+  if (!it) { document.getElementById('view').innerHTML = '<div class="card">مفيش بيانات</div>'; return; }
+  const handsLine = it.title.includes('الاستفتاح') || it.title.includes('الفاتحة')
+    ? `<div class="khilaf">${HANDS_NOTE[HANDS]}</div>` : '';
   document.getElementById('view').innerHTML = `
     <h1>تعلّم الصلاة</h1>
     <p class="sub">خطوة بخطوة: الشكل، والنص، والنطق، والمعنى، والصوت.</p>
-    <div class="card" style="text-align:center">
-      <div class="stepnum">خطوة ${idx + 1} من ${STEPS.length}</div>
-      <div class="stepname">${name}</div>
-      ${fig(kind)}
-      <div class="dots">${STEPS.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="slot">النص العربي · النطق · المعنى · الصوت<br>بتتضاف بعد مراجعة المحتوى</div>
-      <div class="navrow">
-        <button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>السابق</button>
-        <button class="btn" id="next" ${idx === STEPS.length - 1 ? 'disabled' : ''}>التالي</button>
-      </div>
+    <div class="sect">
+      <button class="chip ${group === 'prayer' ? 'on' : ''}" id="gp">الصلاة</button>
+      <button class="chip ${group === 'wudu' ? 'on' : ''}" id="gw">الوضوء</button>
     </div>
-    <p class="warn">دي معاينة للهيكل والتنقل والرسومات بس. مفيش أي نص شرعي في الصفحة دي، ومش منشورة جوه التطبيق.</p>`;
+    <div class="card" style="text-align:center;margin-top:10px">
+      <div class="stepnum">خطوة ${idx + 1} من ${list.length}</div>
+      <div class="stepname">${it.title.replace(/^[٠-٩]+\.\s*/, '')}${it.review ? '<span class="flag">محتاج مراجعة</span>' : ''}</div>
+      ${figFor(it.title, group)}
+      <div class="dots">${list.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
+    </div>
+    <div class="card" style="text-align:right">
+      <div class="lbl">النص</div>
+      <div class="txt">${it.text || '—'}</div>
+      ${it.nutq ? `<div class="lbl">النطق</div><div class="nutq">${it.nutq}</div>` : ''}
+      ${it.mana ? `<div class="lbl">المعنى</div><div class="mana">${it.mana}</div>` : ''}
+      ${it.khilaf ? `<div class="khilaf">${it.khilaf}</div>` : ''}
+      ${handsLine}
+      <div class="src">المصدر: ${it.source || '—'}${it.bab ? ' — ' + it.bab : ''}${it.url ? `<br><a href="${it.url}" target="_blank" rel="noopener">${it.url}</a>` : ''}</div>
+      <div class="src" style="margin-top:8px">الحالة: بانتظار مراجعة الشيخ — مش منشور للمستخدمين.</div>
+    </div>
+    <div class="navrow">
+      <button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>السابق</button>
+      <button class="btn" id="next" ${idx === list.length - 1 ? 'disabled' : ''}>التالي</button>
+    </div>`;
   const prev = document.getElementById('prev'), next = document.getElementById('next');
   if (prev) prev.onclick = () => { if (idx > 0) { idx--; render(); } };
-  if (next) next.onclick = () => { if (idx < STEPS.length - 1) { idx++; render(); } };
+  if (next) next.onclick = () => { if (idx < list.length - 1) { idx++; render(); } };
+  document.getElementById('gp').onclick = () => { group = 'prayer'; idx = 0; render(); };
+  document.getElementById('gw').onclick = () => { group = 'wudu'; idx = 0; render(); };
 }
-render();
+
+fetch('data/prayer_learn.json').then(r => r.json()).then(d => {
+  DATA = d; render();
+}).catch(() => { document.getElementById('view').innerHTML = '<div class="card">مش قادر أحمّل النصوص</div>'; });
 </script>
 </body>
 </html>
