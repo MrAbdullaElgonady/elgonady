@@ -201,7 +201,7 @@ function closeSheet() { $('#sheet').hidden = true; }
 
 let current = 'home';
 
-const TABS = ['home', 'mushaf', 'ayat', 'adhkar', 'tasbeeh', 'prayer', 'salawat', 'khatma', 'wall', 'about', 'support'];
+const TABS = ['home', 'mushaf', 'ayat', 'adhkar', 'tasbeeh', 'prayer', 'salahi', 'salawat', 'khatma', 'wall', 'about', 'support'];
 
 function route(tab) {
   if (tab === 'support') { openSupport(); return; }
@@ -209,6 +209,7 @@ function route(tab) {
   LS.set('tab', tab);
   if (('#' + tab) !== location.hash) { try { history.replaceState(null, '', '#' + tab); } catch (e) { } }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  { const onTab = document.querySelector('#tabs button.on'); if (onTab && onTab.scrollIntoView) onTab.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   view.scrollTop = 0; window.scrollTo(0, 0);
   clearInterval(prayerTimer);
   try { if (typeof stopQibla === 'function') stopQibla(); } catch (e) { }
@@ -218,6 +219,7 @@ function route(tab) {
   else if (tab === 'adhkar') renderAdhkar();
   else if (tab === 'tasbeeh') renderTasbeeh();
   else if (tab === 'prayer') renderPrayer();
+  else if (tab === 'salahi') renderSalah();
   else if (tab === 'salawat') renderSalawat();
   else if (tab === 'salah') { renderPrayer(); setTimeout(() => { const el = document.getElementById('salahBlock'); if (el) el.scrollIntoView({ block: 'start' }); }, 80); }
   else if (tab === 'khatma') renderKhatma();
@@ -512,6 +514,7 @@ function renderPrayer() {
         <div style="min-width:74px;text-align:left;font-weight:${nx && nx.i === i ? 700 : 400}">${t[i] ? fmtTime(t[i]) : '-'}</div>
       </div>`).join('')}
     </div>
+    ${salahCardHtml()}
     <h2>المكان</h2>
     <div class="card">
       <select class="sel" id="city">
