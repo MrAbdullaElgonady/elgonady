@@ -55,6 +55,7 @@ function salahToggle(on) {
   const st = slState();
   st.on = !!on;
   salahSave(st);
+  if (on) slAskNotifications(); // الصلاحية بتتطلب هنا بس، عند أول تفعيل
   renderSalah();
 }
 function salahWipe() {
@@ -118,6 +119,11 @@ function renderSalah() {
       <div class="segbar">${[0, 1, 2, 3, 4].map(i => `<span class="${i < done ? 'fill' : ''}"></span>`).join('')}</div>
       <div style="font-size:13px;margin-top:10px">${done === 5 ? 'النهاردة كامل، ربنا يتقبّل' : 'النهاردة ' + ar(done) + ' من ٥'}</div>
       ${best > streak ? `<div style="font-size:12px;opacity:.7;margin-top:6px">أطول سلسلة: ${salahDaysText(best)}</div>` : ''}
+    </div>
+    <div class="card" style="text-align:center;margin-top:12px">
+      <div class="meta">حديقة الحسنات</div>
+      ${slGardenSvg(slGardenStage(streak))}
+      <div class="meta">${streak === 0 ? 'أول يوم كامل بيطلّع النبتة' : (streak < 10 ? 'نبتتك بتكبر مع كل يوم كامل' : 'شجرتك كاملة، ربنا يتقبّل')}</div>
     </div>
     <h2>النهاردة</h2>
     <div class="card">
