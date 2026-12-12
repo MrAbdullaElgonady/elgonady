@@ -1,5 +1,6 @@
 package com.elgonady.ayahwall;
 
+import android.app.AlertDialog;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -166,16 +167,26 @@ public class SalahPage {
         note.setLineSpacing(0, 1.25f); note.setPadding(0, a.dp(14), 0, 0); sc.addView(note);
         root.addView(sc);
 
-        // اختيارية: بتتقفل من هنا في أي وقت، والبيانات بتفضل محفوظة
+        // اختيارية: بتتقفل من هنا في أي وقت، والإيقاف لوحده مش بيمسح حاجة
         root.addView(a.section("الإعداد"));
         LinearLayout offc = a.card();
         Switch off = new Switch(a); off.setText("متابعة الصلوات شغّالة"); off.setTextColor(a.TXT); off.setTextSize(15);
         off.setTypeface(Fonts.get(a, 0)); off.setChecked(true);
         offc.addView(off);
-        TextView offn = a.text("لو قفلتها، التبويب بيختفي من القايمة، وكل اللي سجلته بتفضل محفوظ.", 12, a.SUB, false);
-        offn.setLineSpacing(0, 1.25f); offn.setPadding(0, a.dp(6), 0, 0); offc.addView(offn);
+        TextView offn = a.text("لو قفلتها، التبويب بيختفي من القايمة، وسجل الصلوات بيفضل محفوظ على موبايلك زي ما هو. المسح حاجة تانية خالص، وبتعملها بنفسك من الزرار اللي تحت.", 12, a.SUB, false);
+        offn.setLineSpacing(0, 1.25f); offn.setPadding(0, a.dp(6), 0, a.dp(12)); offc.addView(offn);
+        Button wipe = a.button("امسح سجلي", false);
+        offc.addView(wipe, new LinearLayout.LayoutParams(-1, a.dp(46)));
+        TextView priv = a.text("سجلك بيتحفظ على الموبايل بس، ومش بيتنقل للنسخ الاحتياطي السحابي، ومفيش أي حاجة بتتبعت عنه.", 12, a.SUB, false);
+        priv.setLineSpacing(0, 1.25f); priv.setPadding(0, a.dp(10), 0, 0); offc.addView(priv);
         root.addView(offc);
         off.setOnCheckedChangeListener((b, on) -> { if (!on) { SalahLog.setOn(a, false); a.fillDrawer(); rebuild(); } });
+        wipe.setOnClickListener(v -> new AlertDialog.Builder(a)
+            .setTitle("امسح سجلي؟")
+            .setMessage("هيتشال كل سجل الصلوات والسلسلة والقضاء من الموبايل، ومش هينفع نرجّعه. متابعة الصلوات نفسها هتفضل مفعّلة.")
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("امسح", (d, w) -> { SalahLog.clear(a); rebuild(); })
+            .show());
     }
 
     /** What the feature does before it is turned on: one card, one button, nothing running. */
@@ -190,8 +201,10 @@ public class SalahPage {
         Button b = a.button("فعّل متابعة الصلوات", true);
         c.addView(b, new LinearLayout.LayoutParams(-1, a.dp(48)));
         b.setOnClickListener(v -> { SalahLog.setOn(a, true); a.fillDrawer(); rebuild(); });
-        TextView n = a.text("تقدر تقفلها في أي وقت، وبياناتك بتفضل محفوظة.", 12, a.SUB, false);
-        n.setPadding(0, a.dp(10), 0, 0); c.addView(n);
+        TextView n = a.text("تقدر تقفلها في أي وقت وبياناتك بتفضل محفوظة، أو تمسحها بنفسك من جوه «صلواتي».", 12, a.SUB, false);
+        n.setLineSpacing(0, 1.25f); n.setPadding(0, a.dp(10), 0, 0); c.addView(n);
+        TextView pv = a.text("سجلك على الموبايل بس، ومش بيتنقل للنسخ الاحتياطي السحابي.", 12, a.SUB, false);
+        pv.setLineSpacing(0, 1.25f); pv.setPadding(0, a.dp(6), 0, 0); c.addView(pv);
         root.addView(c);
     }
 
