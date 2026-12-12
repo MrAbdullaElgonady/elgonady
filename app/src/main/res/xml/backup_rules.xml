@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- سجل الصلوات بيانات شخصية: مستثنى من النسخ الاحتياطي السحابي (أندرويد 11 وأقل). -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="salah_log.xml" />
+</full-backup-content>
