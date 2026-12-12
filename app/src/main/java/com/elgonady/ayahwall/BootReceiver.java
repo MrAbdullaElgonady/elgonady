@@ -8,6 +8,7 @@ import android.os.UserManager;
 /** Re-arms everything after a reboot, an app update, a timezone change or a manual clock change. */
 public class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
+        try { SalahReminder.schedule(c); } catch (Throwable ignored) { }
         boolean locked = false;
         try {
             UserManager um = (UserManager) c.getSystemService(Context.USER_SERVICE);

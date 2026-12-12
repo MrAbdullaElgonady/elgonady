@@ -73,6 +73,16 @@ public class SalahPage {
         }
         root.addView(hero);
 
+        // حديقة الحسنات: نبتة واحدة بتكبر مع الأيام الكاملة، من غير أي لوم
+        LinearLayout gc = a.card();
+        gc.setGravity(Gravity.CENTER_HORIZONTAL);
+        gc.addView(a.text("حديقة الحسنات", 12, a.SUB, false));
+        GardenView garden = new GardenView(a, a.ACC, 0xFFE8D9A8, a.dark ? 0xFF2A3D2A : 0xFFD0DCB8, a.dark ? 0xFF6B5B3A : 0xFFB9A98A, streak);
+        gc.addView(garden, new LinearLayout.LayoutParams(a.dp(180), a.dp(150)));
+        gc.addView(a.text(streak == 0 ? "أول يوم كامل بيطلّع النبتة" : (streak < 10 ? "نبتتك بتكبر مع كل يوم كامل" : "شجرتك كاملة، ربنا يتقبّل"), 12, a.SUB, false));
+        LinearLayout.LayoutParams gcl = new LinearLayout.LayoutParams(-1, -2); gcl.topMargin = a.dp(14);
+        root.addView(gc, gcl);
+
         // today
         root.addView(a.section("النهاردة"));
         LinearLayout tc = a.card();
@@ -180,7 +190,9 @@ public class SalahPage {
         TextView priv = a.text("سجلك بيتحفظ على الموبايل بس، ومش بيتنقل للنسخ الاحتياطي السحابي، ومفيش أي حاجة بتتبعت عنه.", 12, a.SUB, false);
         priv.setLineSpacing(0, 1.25f); priv.setPadding(0, a.dp(10), 0, 0); offc.addView(priv);
         root.addView(offc);
-        off.setOnCheckedChangeListener((b, on) -> { if (!on) { SalahLog.setOn(a, false); a.fillDrawer(); rebuild(); } });
+        off.setOnCheckedChangeListener((b, on) -> {
+            if (!on) { SalahLog.setOn(a, false); SalahReminder.schedule(a); a.fillDrawer(); rebuild(); }
+        });
         wipe.setOnClickListener(v -> new AlertDialog.Builder(a)
             .setTitle("امسح سجلي؟")
             .setMessage("هيتشال كل سجل الصلوات والسلسلة والقضاء من الموبايل، ومش هينفع نرجّعه. متابعة الصلوات نفسها هتفضل مفعّلة.")
@@ -200,7 +212,13 @@ public class SalahPage {
         d.setLineSpacing(0, 1.3f); d.setPadding(0, a.dp(6), 0, a.dp(12)); c.addView(d);
         Button b = a.button("فعّل متابعة الصلوات", true);
         c.addView(b, new LinearLayout.LayoutParams(-1, a.dp(48)));
-        b.setOnClickListener(v -> { SalahLog.setOn(a, true); a.fillDrawer(); rebuild(); });
+        b.setOnClickListener(v -> {
+            SalahLog.setOn(a, true);
+            a.askNotif();
+            SalahReminder.schedule(a);
+            a.fillDrawer();
+            rebuild();
+        });
         TextView n = a.text("تقدر تقفلها في أي وقت وبياناتك بتفضل محفوظة، أو تمسحها بنفسك من جوه «صلواتي».", 12, a.SUB, false);
         n.setLineSpacing(0, 1.25f); n.setPadding(0, a.dp(10), 0, 0); c.addView(n);
         TextView pv = a.text("سجلك على الموبايل بس، ومش بيتنقل للنسخ الاحتياطي السحابي.", 12, a.SUB, false);

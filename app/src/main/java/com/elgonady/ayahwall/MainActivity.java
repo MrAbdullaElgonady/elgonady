@@ -189,6 +189,7 @@ public class MainActivity extends Activity {
         Notifier.schedule(this);
         PrayerManager.channels(this);
         if (PPrefs.on(this)) { PrayerManager.refreshLocation(this); PrayerManager.schedule(this); }
+        SalahReminder.schedule(this);
         if (Prefs.needService(this)) UnlockService.start(this);
         renderThumbs();
         if (!PPrefs.onboarded(this)) showOnboarding();
@@ -485,7 +486,12 @@ public class MainActivity extends Activity {
         slD.setLineSpacing(0, 1.3f); slD.setPadding(0, dp(8), 0, dp(10)); slc.addView(slD);
         Button slOpen = button("افتح صلواتي", false); slc.addView(slOpen);
         slOpen.setOnClickListener(v -> { if (!SalahLog.on(this)) SalahLog.setOn(this, true); goNav(10); });
-        slSw.setOnCheckedChangeListener((b, on) -> { SalahLog.setOn(this, on); fillDrawer(); });
+        slSw.setOnCheckedChangeListener((b, on) -> {
+            SalahLog.setOn(this, on);
+            if (on) askNotif();
+            SalahReminder.schedule(this);
+            fillDrawer();
+        });
         root.addView(slc);
 
         root.addView(section("عن التطبيق"));
