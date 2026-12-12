@@ -80,3 +80,12 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 
 .slwT{font-family:var(--mfont);font-size:18px;line-height:1.95;margin-top:8px}
 .pillCount{font-weight:700;color:var(--acc);font-size:20px}
+
+/* صلواتي */
+.segbar{display:flex;gap:6px;margin-top:16px}
+.segbar span{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+.segbar span.fill{background:var(--gold)}
+.sgrid{display:flex;gap:4px;direction:rtl}
+.scell{flex:1;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--pill);color:var(--sub)}
+.scell.part{background:var(--stroke);color:var(--txt)}
+.scell.on{background:var(--acc);color:#fff;font-weight:700}
