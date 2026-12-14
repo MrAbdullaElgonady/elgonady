@@ -26,7 +26,7 @@ public class QiblaView extends View implements SensorEventListener {
 
     double qibla; float decl;
     float heading = 0; boolean have = false;
-    int txt, acc, green = 0xFF4F6F3A;
+    int txt, acc, green = 0xFF0B7A48;
     boolean aligned = false, armed = true, listening = false, ok = false;
     int accuracy = -1;
     long declAt = 0, lastBuzz = 0;
@@ -198,7 +198,7 @@ public class QiblaView extends View implements SensorEventListener {
         float ks = R * 0.17f, kx = cx, ky = tipY - ks * 0.55f;
         p.setColor(aligned ? green : 0xFF2E2E2E);
         c.drawRoundRect(kx - ks / 2f, ky - ks / 2f, kx + ks / 2f, ky + ks / 2f, ks * 0.12f, ks * 0.12f, p);
-        p.setColor(0xFFE8D9A8);
+        p.setColor(0xFFE9C46A);
         c.drawRect(kx - ks / 2f, ky - ks * 0.16f, kx + ks / 2f, ky + ks * 0.02f, p);
         p.setColor(0xFFF3F1E4);
         c.drawRect(kx - ks * 0.10f, ky + ks * 0.10f, kx + ks * 0.10f, ky + ks / 2f, p);
