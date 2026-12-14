@@ -44,10 +44,10 @@ public class PrayerPage {
         PrayerManager.Next nx = PrayerManager.next(a, false);
         LinearLayout hero = new LinearLayout(a); hero.setOrientation(LinearLayout.VERTICAL); hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setPadding(a.dp(20), a.dp(26), a.dp(20), a.dp(26));
-        hero.setBackground(a.round(a.ACC, 30, 0, 0));
+        hero.setBackground(a.round(a.dark ? 0xFF0B7A48 : a.ACC, 30, 0, 0));
         heroLabel = a.text("الصلاة الجاية", 13, 0xCCFFFFFF, false);
         heroName = a.text(nx != null ? PPrefs.PRAYERS[nx.prayer] : "-", 34, 0xFFFFFFFF, true);
-        heroCount = a.text("", 30, 0xFFE8D9A8, true); heroCount.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        heroCount = a.text("", 30, 0xFFE9C46A, true); heroCount.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         heroTime = a.text(nx != null ? PrayerManager.fmt(nx.at) : "", 14, 0xCCFFFFFF, false);
         hero.addView(heroLabel); hero.addView(heroName); hero.addView(heroCount); hero.addView(heroTime);
         root.addView(hero);
@@ -61,7 +61,7 @@ public class PrayerPage {
             int col = isNext ? 0xFFFFFFFF : (past ? a.SUB : a.TXT);
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12));
-            if (isNext) row.setBackground(a.round(a.ACC, 16, 0, 0));
+            if (isNext) row.setBackground(a.round(a.dark ? 0xFF0B7A48 : a.ACC, 16, 0, 0));
             row.addView(a.text(PrayerCalc.NAMES[i], 17, col, isNext), new LinearLayout.LayoutParams(0, -2, 1f));
             row.addView(a.text(t[i] > 0 ? PrayerManager.fmt(t[i]) : "-", 17, col, isNext));
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = a.dp(6);
