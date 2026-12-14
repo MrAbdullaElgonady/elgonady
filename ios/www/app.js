@@ -388,7 +388,7 @@ function dialSvg(rot0, near, northUp) {
     <g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})" style="transition:transform .18s ease-out">
       <polygon points="${cx},${cy - R + 34} ${cx - 9},${cy + 16} ${cx + 9},${cy + 16}" fill="${col}"/>
       <circle cx="${cx}" cy="${cy}" r="9" fill="${col}"/>
-      <rect x="${cx - 11}" y="${cy - R + 18}" width="22" height="18" rx="3" fill="${near ? '#4F8F3B' : '#2F4A24'}"/>
+      <rect x="${cx - 11}" y="${cy - R + 18}" width="22" height="18" rx="3" fill="${near ? '#0B7A48' : '#06553A'}"/>
       <rect x="${cx - 11}" y="${cy - R + 24}" width="22" height="4" fill="var(--gold)"/>
     </g>
   </svg>`;
@@ -922,12 +922,12 @@ async function drawWall() {
   const W = c.width, H = c.height;
   const dark = document.documentElement.dataset.theme === 'dark' ||
     (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const bg1 = dark ? '#16251A' : '#F3F6EC', bg2 = dark ? '#0F1610' : '#E6EDD8';
+  const bg1 = dark ? '#07201A' : '#F4FBF7', bg2 = dark ? '#061410' : '#E4F4EC';
   const grd = g.createLinearGradient(0, 0, 0, H);
   grd.addColorStop(0, bg1); grd.addColorStop(1, bg2);
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   try { await document.fonts.load('40px naskh'); await document.fonts.load('40px quran'); } catch (e) { }
-  const ink = dark ? '#E9EFE4' : '#1F2B1B', acc = dark ? '#9DBE7A' : '#3E5A2C';
+  const ink = dark ? '#E9F5EF' : '#0F2A20', acc = dark ? '#34D399' : '#0B7A48';
   // wrap the ayah
   g.textAlign = 'center'; g.direction = 'rtl';
   let size = 46;
