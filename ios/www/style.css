@@ -4,14 +4,13 @@
 @font-face{font-family:ruqaa;src:url(fonts/ruqaa.ttf) format('truetype');font-display:swap}
 @font-face{font-family:kufi;src:url(fonts/kufi.ttf) format('truetype');font-display:swap}
 :root{
-  --bg:#F3F6EC; --card:#E6EDD8; --stroke:#D0DCB8; --txt:#1F2B1B; --sub:#64715C;
-  --acc:#4F6F3A; --accd:#2F4A24; --gold:#E8D9A8; --pill:#D8E4C2; --mfont:quran,serif;
+  --bg:#F4FBF7; --card:#FFFFFF; --stroke:#D3E9DF; --txt:#0F2A20; --sub:#4B6B5E; --acc:#0B7A48; --accd:#06553A; --gold:#E9C46A; --pill:#E4F4EC; --mfont:quran,serif;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0F1610; --card:#1A261B; --stroke:#3E5A2C; --txt:#E9EFE4; --sub:#A9B8A2; --acc:#6B8F4B; --accd:#16251A; --gold:#E8D9A8; --pill:#24381F; }
+  :root{ --bg:#061410; --card:#0C1F18; --stroke:#1C3A2C; --txt:#E9F5EF; --sub:#9CBBAE; --acc:#34D399; --accd:#052E20; --gold:#F0D48A; --pill:#123024; --mfont:quran,serif; }
 }
-html[data-theme=dark]{ --bg:#0F1610; --card:#1A261B; --stroke:#3E5A2C; --txt:#E9EFE4; --sub:#A9B8A2; --acc:#6B8F4B; --accd:#16251A; --gold:#E8D9A8; --pill:#24381F; }
-html[data-theme=light]{ --bg:#F3F6EC; --card:#E6EDD8; --stroke:#D0DCB8; --txt:#1F2B1B; --sub:#64715C; --acc:#4F6F3A; --accd:#2F4A24; --gold:#E8D9A8; --pill:#D8E4C2; }
+html[data-theme=dark]{ --bg:#061410; --card:#0C1F18; --stroke:#1C3A2C; --txt:#E9F5EF; --sub:#9CBBAE; --acc:#34D399; --accd:#052E20; --gold:#F0D48A; --pill:#123024; --mfont:quran,serif; }
+html[data-theme=light]{ --bg:#F4FBF7; --card:#FFFFFF; --stroke:#D3E9DF; --txt:#0F2A20; --sub:#4B6B5E; --acc:#0B7A48; --accd:#06553A; --gold:#E9C46A; --pill:#E4F4EC; --mfont:quran,serif; }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:naskh,system-ui,sans-serif}
 body{min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
@@ -89,3 +88,20 @@ p.sub{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 14px}
 .scell{flex:1;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--pill);color:var(--sub)}
 .scell.part{background:var(--stroke);color:var(--txt)}
 .scell.on{background:var(--acc);color:#fff;font-weight:700}
+
+/* هوية المنصة الجديدة: كروت ناعمة بظل خفيف وحواف أكبر */
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:22px;box-shadow:0 1px 2px rgba(6,42,32,.05),0 10px 26px rgba(6,42,32,.05)}
+html[data-theme=dark] .card{box-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px rgba(0,0,0,.25)}
+.card.flat{box-shadow:none}
+.tile{background:var(--card);border:1px solid var(--stroke);border-radius:20px;box-shadow:0 1px 2px rgba(6,42,32,.05),0 8px 20px rgba(6,42,32,.04)}
+html[data-theme=dark] .tile{box-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.22)}
+.tile .l{color:var(--txt)}
+.tile .h{color:var(--sub)}
+h1{color:var(--txt)}
+h2{color:var(--acc)}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:16px}
+.btn.small{background:var(--pill);color:var(--acc)}
+.btn.primary{background:var(--acc);color:#fff}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ayahDay{color:var(--txt)}
+.hd{background:linear-gradient(135deg,var(--accd) 0%,var(--acc) 120%)}
