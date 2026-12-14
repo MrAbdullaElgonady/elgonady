@@ -90,7 +90,7 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'updBar';
-      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#2F4A24;color:#EAF2E0;padding:10px 14px;font-family:inherit;font-size:13px;line-height:1.6;box-shadow:0 -8px 22px rgba(0,0,0,.28)';
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#06553A;color:#EAF7F0;padding:10px 14px;font-family:inherit;font-size:13px;line-height:1.6;box-shadow:0 -8px 22px rgba(0,0,0,.28)';
       document.body.appendChild(el);
     }
     return el;
