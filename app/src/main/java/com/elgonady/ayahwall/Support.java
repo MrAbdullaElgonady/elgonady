@@ -68,7 +68,7 @@ public class Support {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(14));
-        box.setBackground(a.round(a.dark ? 0xFF24361F : 0xFFEFF4E3, 20, 1, a.ACC));
+        box.setBackground(a.round(a.dark ? 0xFF123024 : 0xFFE4F4EC, 20, 1, a.ACC));
         TextView num = a.text(NUMBER, 24, a.ACC, true);
         num.setGravity(Gravity.CENTER);
         num.setLetterSpacing(0.06f);

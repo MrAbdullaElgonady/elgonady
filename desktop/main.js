@@ -44,7 +44,7 @@ let lastUnlockAt = 0;
 function createWindow(showNow) {
   win = new BrowserWindow({
     width: 1120, height: 860, minWidth: 900, minHeight: 620,
-    show: false, backgroundColor: '#F3F6EC', title: 'نور الجنيدي', icon: ICON,
+    show: false, backgroundColor: '#F4FBF7', title: 'نور الجنيدي', icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

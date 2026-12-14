@@ -35,7 +35,7 @@ public class Header extends FrameLayout {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setShader(new LinearGradient(0, 0, w, h, top, base, Shader.TileMode.CLAMP)); c.drawRect(0, 0, w, h, p);
             p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * getResources().getDisplayMetrics().density);
-            p.setColor(0x22E8D9A8);
+            p.setColor(0x22E9C46A);
             float s = h * 0.62f;
             for (float cy = -s * 0.2f; cy < h + s; cy += s) for (float cx = (((int) (cy / s)) % 2 == 0 ? 0 : s / 2); cx < w + s; cx += s) {
                 Path a = new Path(); float r = s * 0.42f;

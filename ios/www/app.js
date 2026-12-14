@@ -380,7 +380,7 @@ function dialSvg(rot0, near, northUp) {
     ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--sub)" stroke-width="${major ? 2 : 1}" opacity="${major ? .8 : .45}"/>`;
   }
   const rot = rot0 || 0;
-  const col = near ? '#4F8F3B' : '#B08A3E';
+  const col = near ? 'var(--acc)' : 'var(--gold)';
   return `<svg class="dial" viewBox="0 0 280 280" role="img" aria-label="بوصلة القبلة">
     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--stroke)" stroke-width="1.5"/>
     ${ticks}
@@ -388,7 +388,7 @@ function dialSvg(rot0, near, northUp) {
     <g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})" style="transition:transform .18s ease-out">
       <polygon points="${cx},${cy - R + 34} ${cx - 9},${cy + 16} ${cx + 9},${cy + 16}" fill="${col}"/>
       <circle cx="${cx}" cy="${cy}" r="9" fill="${col}"/>
-      <rect x="${cx - 11}" y="${cy - R + 18}" width="22" height="18" rx="3" fill="${near ? '#0B7A48' : '#06553A'}"/>
+      <rect x="${cx - 11}" y="${cy - R + 18}" width="22" height="18" rx="3" fill="${near ? 'var(--acc)' : 'var(--accd)'}"/>
       <rect x="${cx - 11}" y="${cy - R + 24}" width="22" height="4" fill="var(--gold)"/>
     </g>
   </svg>`;
@@ -502,7 +502,7 @@ function renderPrayer() {
   const nx = nextPrayer();
   view.innerHTML = `<h1>مواقيت الصلاة</h1>
     <p class="sub">بتتحسب على جهازك من غير إنترنت.</p>
-    <div class="card" style="background:var(--acc);color:#fff;text-align:center;border:0">
+    <div class="card" style="background:var(--acc);color:var(--onacc);text-align:center;border:0">
       <div style="font-size:13px;opacity:.85">الصلاة الجاية</div>
       <div class="big" style="color:#fff">${nx ? NAMES[nx.i] : '-'}</div>
       <div class="big" id="cd" style="color:var(--gold);font-size:26px">--:--:--</div>

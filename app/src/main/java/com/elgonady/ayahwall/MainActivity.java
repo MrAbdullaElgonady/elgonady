@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
             final int idx = i; boolean on = i == sel;
             TextView t = text(labels[i], 13, on ? Color.WHITE : TXT, on);
             t.setGravity(Gravity.CENTER); t.setPadding(dp(4), 0, dp(4), 0);
-            t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF3A4E37 : 0xFFC9D6B0));
+            t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF123024 : 0xFFD3E9DF));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             lp.setMarginEnd(dp(i == labels.length - 1 ? 0 : 8));
             row.addView(t, lp);
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
             final int idx = i; boolean on = i == sel;
             TextView t = text(labels[i], 13, on ? Color.WHITE : TXT, on);
             t.setGravity(Gravity.CENTER); t.setPadding(dp(16), 0, dp(16), 0);
-            t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF3A4E37 : 0xFFC9D6B0));
+            t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF123024 : 0xFFD3E9DF));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(44));
             lp.setMarginEnd(dp(8));
             row.addView(t, lp);
@@ -233,8 +233,8 @@ public class MainActivity extends Activity {
         if (v instanceof Switch) {
             Switch sw = (Switch) v;
             int[][] st = {{android.R.attr.state_checked}, {}};
-            sw.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{ACC, dark ? 0xFF8A9A80 : 0xFFF4F6EE}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{(ACC & 0xFFFFFF) | 0x66000000, dark ? 0x553A4A36 : 0xFFC9D2BA}));
+            sw.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{ACC, dark ? 0xFF9CBBAE : 0xFFFFFFFF}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{(ACC & 0xFFFFFF) | 0x66000000, dark ? 0x551C3A2C : 0xFFD3E9DF}));
         }
         if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int k = 0; k < g.getChildCount(); k++) tintAll(g.getChildAt(k)); }
     }
@@ -831,7 +831,7 @@ public class MainActivity extends Activity {
         panel.setPadding(dp(14), dp(22), dp(14), dp(14));
         TextView ttl = text("نور الجنيدي", 19, TXT, true); ttl.setPadding(dp(12), 0, dp(12), dp(4)); panel.addView(ttl);
         TextView stl = text("آيات وأذكار هادية على شاشتك", 12, SUB, false); stl.setPadding(dp(12), 0, dp(12), dp(14)); panel.addView(stl);
-        View div = new View(this); div.setBackgroundColor(dark ? 0xFF2C3D2A : 0xFFD3DEC0); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
+        View div = new View(this); div.setBackgroundColor(dark ? 0xFF1C3A2C : 0xFFD3E9DF); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
         drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
         panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
         TextView foot = text("الإصدار 22.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
@@ -903,7 +903,7 @@ public class MainActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             for (final int d : new int[]{30, 60, 90}) {
                 TextView c = text(MushafData.ar(d) + " يوم", 14, ACC, true);
-                c.setGravity(Gravity.CENTER); c.setBackground(round(CARD, 18, 1, dark ? 0xFF3A4E37 : 0xFFC9D6B0));
+                c.setGravity(Gravity.CENTER); c.setBackground(round(CARD, 18, 1, dark ? 0xFF123024 : 0xFFD3E9DF));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f); lp.setMarginEnd(dp(8));
                 row.addView(c, lp);
                 c.setOnClickListener(v -> { Khatma.start(this, d); showTab(5); });
@@ -1356,7 +1356,7 @@ public class MainActivity extends Activity {
     View voiceRow(final String label, final int idx, final Voices.V v) {
         final boolean on = Prefs.rVar(this) == idx;
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(8), dp(6), dp(8), dp(6));
-        row.setBackground(round(on ? (dark ? 0xFF123024 : 0xFFE7EFD8) : 0x00000000, 18, 0, 0));
+        row.setBackground(round(on ? (dark ? 0xFF123024 : 0xFFE4F4EC) : 0x00000000, 18, 0, 0));
         if (on) {
             Glyph ck = new Glyph(this, Glyph.CHECK, ACC);
             ck.setPadding(0, 0, 0, 0);
@@ -1388,7 +1388,7 @@ public class MainActivity extends Activity {
         if (overlayStatus == null) return;
         boolean ok = Remembrance.canOverlay(this);
         overlayStatus.setText(ok ? "✓ العرض فوق الشاشة مسموح" : "العرض فوق الشاشة غير مسموح. هيجيلك إشعار هادي بدل الكارت. اضغط هنا لو عايز تسمح.");
-        overlayStatus.setTextColor(ok ? 0xFF4F8F4B : SUB);
+        overlayStatus.setTextColor(ok ? 0xFF0B7A48 : SUB);
         overlayStatus.setOnClickListener(ok ? null : v -> askOverlay());
     }
 

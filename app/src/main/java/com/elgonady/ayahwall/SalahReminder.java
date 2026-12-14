@@ -64,7 +64,7 @@ public class SalahReminder {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 42, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
-            .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF3A5428)
+            .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF0B7A48)
             .setContentTitle("فاضل ١٥ دقيقة على " + PPrefs.PRAYERS[k])
             .setContentText(at > 0 ? "وقتها " + PrayerManager.fmt(at) : "نور بيذكّرك بهدوء")
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

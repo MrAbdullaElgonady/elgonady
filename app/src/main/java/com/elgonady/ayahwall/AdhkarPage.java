@@ -187,7 +187,7 @@ public class AdhkarPage {
     View item(final int index, Adhkar.D d, int have, int target) {
         final boolean finished = have >= target;
         LinearLayout c = a.card();
-        if (finished) c.setBackground(a.round(a.dark ? 0xFF24361F : 0xFFF3F7EA, 26, 1, a.ACC));
+        if (finished) c.setBackground(a.round(a.dark ? 0xFF123024 : 0xFFE4F4EC, 26, 1, a.ACC));
 
         TextView t = a.text(d.t, 17, a.TXT, false);
         t.setLineSpacing(0, 1.45f);

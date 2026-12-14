@@ -24,7 +24,7 @@ public class WidgetConfig extends Activity {
         id = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
         if (id == 0) { finish(); return; }
         dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        BG = dark ? 0xFF10150F : 0xFFF8F7F0; CARD = dark ? 0xFF1B231A : 0xFFEFEFE3; TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
+        BG = dark ? 0xFF061410 : 0xFFF4FBF7; CARD = dark ? 0xFF0C1F18 : 0xFFFFFFFF; TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
         if (dark) ACC = 0xFF34D399;
         theme = NurWidget.theme(this, id); type = NurWidget.type(this, id);
         render();

@@ -4,13 +4,13 @@
   "webDir": "www",
   "ios": {
     "contentInset": "always",
-    "backgroundColor": "#F3F6EC",
+    "backgroundColor": "#F4FBF7",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "",
-      "iconColor": "#2F4A24"
+      "iconColor": "#06553A"
     }
   }
 }

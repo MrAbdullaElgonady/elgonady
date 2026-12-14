@@ -158,7 +158,7 @@ public class SalahAdhkar {
     static View item(final MainActivity a, final LinearLayout box, final Data d, String text, final String key, final int target, int have, float size) {
         final boolean finished = have >= target;
         LinearLayout c = a.card();
-        if (finished) c.setBackground(a.round(a.dark ? 0xFF24361F : 0xFFF3F7EA, 26, 1, a.ACC));
+        if (finished) c.setBackground(a.round(a.dark ? 0xFF123024 : 0xFFE4F4EC, 26, 1, a.ACC));
 
         TextView t = a.text(text, size, a.TXT, false);
         t.setLineSpacing(0, 1.45f);

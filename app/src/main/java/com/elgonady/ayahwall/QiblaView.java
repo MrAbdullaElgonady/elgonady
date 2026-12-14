@@ -2,6 +2,7 @@ package com.elgonady.ayahwall;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -26,7 +27,7 @@ public class QiblaView extends View implements SensorEventListener {
 
     double qibla; float decl;
     float heading = 0; boolean have = false;
-    int txt, acc, green = 0xFF0B7A48;
+    int txt, acc, green = 0xFF0B7A48, gold = 0xFFE9C46A;
     boolean aligned = false, armed = true, listening = false, ok = false;
     int accuracy = -1;
     long declAt = 0, lastBuzz = 0;
@@ -44,6 +45,7 @@ public class QiblaView extends View implements SensorEventListener {
     public QiblaView(Context c, int txt, int acc) {
         super(c);
         this.txt = txt; this.acc = acc;
+        if ((c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) { green = 0xFF34D399; gold = 0xFFF0D48A; }
         sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
         setLocation();
     }
@@ -187,7 +189,7 @@ public class QiblaView extends View implements SensorEventListener {
         c.rotate(rel, cx, cy);
         float tipY = cy - R + R * 0.30f;
         p.setStyle(Paint.Style.FILL);
-        p.setColor(aligned ? green : 0xFFC9A646);
+        p.setColor(aligned ? green : gold);
         path.reset();
         path.moveTo(cx, tipY);
         path.lineTo(cx - R * 0.09f, cy);
@@ -200,7 +202,7 @@ public class QiblaView extends View implements SensorEventListener {
         c.drawRoundRect(kx - ks / 2f, ky - ks / 2f, kx + ks / 2f, ky + ks / 2f, ks * 0.12f, ks * 0.12f, p);
         p.setColor(0xFFE9C46A);
         c.drawRect(kx - ks / 2f, ky - ks * 0.16f, kx + ks / 2f, ky + ks * 0.02f, p);
-        p.setColor(0xFFF3F1E4);
+        p.setColor(0xFFF4FBF7);
         c.drawRect(kx - ks * 0.10f, ky + ks * 0.10f, kx + ks * 0.10f, ky + ks / 2f, p);
         // hub
         p.setColor(aligned ? green : (acc & 0x00FFFFFF) | 0xCC000000);

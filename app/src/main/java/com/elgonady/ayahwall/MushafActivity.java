@@ -83,7 +83,7 @@ public class MushafActivity extends Activity {
 
     void applyColors(int m) {
         dark = m == 1;
-        BG = m == 1 ? 0xFF061410 : (m == 2 ? 0xFFF1E4C8 : 0xFFF8F7F0);
+        BG = m == 1 ? 0xFF061410 : (m == 2 ? 0xFFF1E4C8 : 0xFFF4FBF7);
         TXT = m == 1 ? 0xFFE9F5EF : (m == 2 ? 0xFF3A2A14 : 0xFF0F2A20);
         SUB = m == 1 ? 0xFF9CBBAE : (m == 2 ? 0xFF7A5324 : 0xFF4B6B5E);
         GOLD = m == 1 ? 0xFFE9C46A : 0xFF8A6A1F;
@@ -251,7 +251,7 @@ public class MushafActivity extends Activity {
                 if (sb.length() > 0 && sb.charAt(sb.length() - 1) == '\n' && false) { }
                 int st = sb.length();
                 sb.append(a.t);
-                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x553E5A2C : 0x55A9C47F), st, sb.length(), 0);
+                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x5534D399 : 0x550B7A48), st, sb.length(), 0);
                 int en = sb.length();
                 int n0 = sb.length(); sb.append("\u00A0﴿" + MushafData.ar(a.a) + "﴾" + (MushafData.isSajda(i) ? "\u00A0۩" : "") + " ");
                 sb.setSpan(new ForegroundColorSpan(GOLD), n0, sb.length(), 0);
@@ -307,7 +307,7 @@ public class MushafActivity extends Activity {
             String jz = "الجزء " + MushafData.ar(a0.juz) + "  •  الحزب " + MushafData.ar((MushafData.quarterOf(s0) - 1) / 4 + 1);
             tx.setTextAlign(Paint.Align.RIGHT); cv.drawText(sName, w - dp(26) - (bm ? dp(30) : 0), dp(44), tx);
             tx.setTextAlign(Paint.Align.LEFT); cv.drawText(jz, dp(26), dp(44), tx);
-            p.setStrokeWidth(dp(1)); p.setColor(dark ? 0x66E8D9A8 : 0x668A6A1F);
+            p.setStrokeWidth(dp(1)); p.setColor(dark ? 0x66E9C46A : 0x66C9A646);
             cv.drawLine(dp(26), dp(52), w - dp(26), dp(52), p);
             cv.drawLine(dp(26), h - dp(40), w - dp(26), h - dp(40), p);
             tx.setTextAlign(Paint.Align.CENTER); tx.setTextSize(13 * sc);
