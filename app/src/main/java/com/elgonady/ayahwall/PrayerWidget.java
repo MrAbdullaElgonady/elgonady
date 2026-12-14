@@ -29,7 +29,7 @@ public class PrayerWidget extends AppWidgetProvider {
                 v.setTextViewText(IDS[k], PPrefs.PRAYERS[k]);
                 long at = t[PPrefs.PRAYER_IDX[k]];
                 v.setTextViewText(TIMES[k], at > 0 ? PrayerManager.fmt(at) : "-");
-                v.setTextColor(IDS[k], n != null && n.prayer == k ? 0xFFE8D9A8 : 0xFFFFFFFF);
+                v.setTextColor(IDS[k], n != null && n.prayer == k ? 0xFFE9C46A : 0xFFFFFFFF);
             }
             v.setTextViewText(R.id.p_head, n != null ? "الصلاة الجاية: " + PPrefs.PRAYERS[n.prayer] + " " + PrayerManager.fmt(n.at) : "مواقيت الصلاة");
             v.setTextViewText(R.id.p_loc, PPrefs.locationName(c));
