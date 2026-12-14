@@ -70,11 +70,11 @@ public class AboutPage {
                 if (title.equals("حقوق وتراخيص")) {
                     lic = true;
                     final LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setVisibility(View.GONE);
-                    final TextView h = a.text("▸  " + title, 15, a.dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); h.setPadding(0, a.dp(18), 0, a.dp(4));
+                    final TextView h = a.text("▸  " + title, 15, a.dark ? 0xFF34D399 : 0xFF06553A, true); h.setPadding(0, a.dp(18), 0, a.dp(4));
                     h.setOnClickListener(v -> { boolean open = box.getVisibility() == View.GONE; box.setVisibility(open ? View.VISIBLE : View.GONE); h.setText((open ? "▾  " : "▸  ") + "حقوق وتراخيص"); });
                     pol.addView(h); pol.addView(box); curBox = box; continue;
                 }
-                TextView h = a.text(title, 15, a.dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); h.setPadding(0, a.dp(14), 0, a.dp(2)); curBox.addView(h);
+                TextView h = a.text(title, 15, a.dark ? 0xFF34D399 : 0xFF06553A, true); h.setPadding(0, a.dp(14), 0, a.dp(2)); curBox.addView(h);
             } else {
                 String s = line.startsWith("- ") ? "•  " + line.substring(2) : line;
                 TextView x = a.text(s, lic ? 12 : 13, a.SUB, false); x.setLineSpacing(0, 1.25f); x.setPadding(0, a.dp(5), 0, 0); curBox.addView(x);
