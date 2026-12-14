@@ -43,7 +43,7 @@ public class HomePage {
 
         final long[] t = PrayerManager.dayMillis(a, 0);
         final PrayerManager.Next nx = PrayerManager.next(a, false);
-        final int border = a.dark ? 0xFF2A3D2A : 0xFFD0DCB8;
+        final int border = a.dark ? 0xFF123024 : 0xFFD3E9DF;
 
         // ---- hero: the next prayer, its time, and how much is left
         LinearLayout hero = a.card();
@@ -358,7 +358,7 @@ public class HomePage {
     TextView pill(String s) {
         TextView v = a.text(s, 11, a.TXT, false);
         v.setPadding(a.dp(10), a.dp(9), a.dp(10), a.dp(9));
-        v.setBackground(a.round(a.CARD, 12, 1, a.dark ? 0xFF2A3D2A : 0xFFD0DCB8));
+        v.setBackground(a.round(a.CARD, 12, 1, a.dark ? 0xFF123024 : 0xFFD3E9DF));
         return v;
     }
 
