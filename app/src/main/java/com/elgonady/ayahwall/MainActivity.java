@@ -120,8 +120,11 @@ public class MainActivity extends Activity {
         row.removeAllViews();
         for (int i = 0; i < labels.length; i++) {
             final int idx = i; boolean on = i == sel;
-            TextView t = text(labels[i], 13, on ? Color.WHITE : TXT, on);
-            t.setGravity(Gravity.CENTER); t.setPadding(dp(4), 0, dp(4), 0);
+            TextView t = text(labels[i], 12, on ? Color.WHITE : TXT, on);
+            t.setGravity(Gravity.CENTER); t.setPadding(dp(2), 0, dp(2), 0);
+            t.setSingleLine(true); t.setEllipsize(null);
+            if (android.os.Build.VERSION.SDK_INT >= 26) t.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            else if (labels[i].length() > 8) t.setTextSize(10);
             t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF123024 : 0xFFD3E9DF));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             lp.setMarginEnd(dp(i == labels.length - 1 ? 0 : 8));
@@ -141,7 +144,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < labels.length; i++) {
             final int idx = i; boolean on = i == sel;
             TextView t = text(labels[i], 13, on ? Color.WHITE : TXT, on);
-            t.setGravity(Gravity.CENTER); t.setPadding(dp(16), 0, dp(16), 0);
+            t.setGravity(Gravity.CENTER); t.setPadding(dp(14), 0, dp(14), 0);
+            t.setSingleLine(true); t.setEllipsize(null);
             t.setBackground(round(on ? ACC : CARD, 24, on ? 0 : 1, dark ? 0xFF123024 : 0xFFD3E9DF));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(44));
             lp.setMarginEnd(dp(8));
@@ -234,7 +238,7 @@ public class MainActivity extends Activity {
             Switch sw = (Switch) v;
             int[][] st = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{ACC, dark ? 0xFF9CBBAE : 0xFFFFFFFF}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{(ACC & 0xFFFFFF) | 0x66000000, dark ? 0x551C3A2C : 0xFFD3E9DF}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{(ACC & 0xFFFFFF) | 0x66000000, dark ? 0x559CBBAE : 0xFFA9C4B7}));
         }
         if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int k = 0; k < g.getChildCount(); k++) tintAll(g.getChildAt(k)); }
     }

@@ -43,7 +43,7 @@ public class Tasbeeh {
     final MainActivity a;
     Ring ring;
     TextView countView, totalView, phraseView, hintView;
-    LinearLayout targetRow, phraseRow;
+    LinearLayout targetRow, phraseCard;
 
     Tasbeeh(MainActivity a) { this.a = a; }
 
@@ -102,8 +102,9 @@ public class Tasbeeh {
         root.addView(a.cardWrap(targetRow));
 
         root.addView(a.section("الذكر"));
-        phraseRow = new LinearLayout(a);
-        root.addView(a.cardWrap(phraseRow));
+        phraseCard = new LinearLayout(a);
+        phraseCard.setOrientation(LinearLayout.VERTICAL);
+        root.addView(a.cardWrap(phraseCard));
 
         android.widget.Button resetBtn = a.button("تصفير العدّاد", false);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, a.dp(48));
@@ -132,7 +133,8 @@ public class Tasbeeh {
     }
 
     void buildPhrases() {
-        a.chips(phraseRow, PHRASE_LABELS, phrase(a), i -> {
+        phraseCard.removeAllViews();
+        a.chipsScroll(phraseCard, PHRASE_LABELS, phrase(a), i -> {
             p(a).edit().putInt("tbPhrase", i).apply();
             phraseView.setText(PHRASES[i]);
             buildPhrases();
