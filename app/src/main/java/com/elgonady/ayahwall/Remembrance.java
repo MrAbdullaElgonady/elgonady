@@ -126,7 +126,7 @@ public class Remembrance {
             GradientDrawable g = new GradientDrawable(); g.setColor(dark ? 0xF21B231A : 0xF2F8F7F0); g.setCornerRadius(dp(c, 24));
             g.setStroke(dp(c, 1), dark ? 0xFF33402F : 0xFFD6D8C6);
             card.setBackground(g); card.setElevation(dp(c, 8));
-            int txt = dark ? 0xFFE9EFE4 : 0xFF1F2B1B, sub = dark ? 0xFFA9B8A2 : 0xFF64715C, acc = dark ? 0xFFA9C58F : 0xFF4F6F3A;
+            int txt = dark ? 0xFFE9F5EF : 0xFF0F2A20, sub = dark ? 0xFF9CBBAE : 0xFF4B6B5E, acc = dark ? 0xFF34D399 : 0xFF0B7A48;
             TextView t1 = new TextView(c); t1.setText(it.title); t1.setTextColor(acc); t1.setTextSize(12); t1.setTypeface(Fonts.get(c, 0), Typeface.BOLD);
             TextView t2 = new TextView(c); t2.setText(it.text); t2.setTextColor(txt); t2.setTextSize(it.text.length() > 140 ? 15 : 18); t2.setTypeface(Fonts.get(c, 0));
             t2.setLineSpacing(0, 1.35f); t2.setPadding(0, dp(c, 8), 0, dp(c, 8)); t2.setMaxLines(9);
