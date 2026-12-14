@@ -16,8 +16,8 @@ import java.util.Random;
 public class NurWidget extends AppWidgetProvider {
     public static final String[] THEMES = {"زيتوني", "فاتح", "رمل", "ليلي"};
     static final int[] BG = {R.drawable.wbg_olive, R.drawable.wbg_light, R.drawable.wbg_sand, R.drawable.wbg_night};
-    static final int[] TXT = {0xFFFFFFFF, 0xFF1F2B1B, 0xFF3A2A14, 0xFFE9EFE4};
-    static final int[] REF = {0xFFE8D9A8, 0xFF4F6F3A, 0xFF7A5324, 0xFFC9B27A};
+    static final int[] TXT = {0xFFFFFFFF, 0xFF0F2A20, 0xFF3A2A14, 0xFFE9F5EF};
+    static final int[] REF = {0xFFE9C46A, 0xFF0B7A48, 0xFF7A5324, 0xFFC9B27A};
     public static final String[] TYPES = {"متنوّع", "آيات", "أذكار", "البسملة", "الصلاة على النبي", "أحاديث"};
     public static final int[] INTERVAL_MIN = {30, 60, 180, 720};
     public static final String[] INTERVALS = {"كل نص ساعة", "كل ساعة", "كل ٣ ساعات", "مرتين في اليوم"};
