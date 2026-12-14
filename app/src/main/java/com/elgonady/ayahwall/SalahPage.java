@@ -77,7 +77,7 @@ public class SalahPage {
         LinearLayout gc = a.card();
         gc.setGravity(Gravity.CENTER_HORIZONTAL);
         gc.addView(a.text("حديقة الحسنات", 12, a.SUB, false));
-        GardenView garden = new GardenView(a, a.ACC, 0xFFE9C46A, a.dark ? 0xFF123024 : 0xFFD3E9DF, a.dark ? 0xFF6B5B3A : 0xFFB9A98A, streak);
+        GardenView garden = new GardenView(a, a.ACC, 0xFFE9C46A, a.dark ? 0xFF123024 : 0xFFD3E9DF, a.dark ? 0xFF6B5B3A : 0xFFE9C46A, streak);
         gc.addView(garden, new LinearLayout.LayoutParams(a.dp(180), a.dp(150)));
         gc.addView(a.text(streak == 0 ? "أول يوم كامل بيطلّع النبتة" : (streak < 10 ? "نبتتك بتكبر مع كل يوم كامل" : "شجرتك كاملة، ربنا يتقبّل"), 12, a.SUB, false));
         LinearLayout.LayoutParams gcl = new LinearLayout.LayoutParams(-1, -2); gcl.topMargin = a.dp(14);
@@ -141,7 +141,7 @@ public class SalahPage {
             int[] dd = log.get(d);
             int bg, fg;
             if (SalahStats.complete(dd)) { bg = a.ACC; fg = 0xFFFFFFFF; }
-            else if (SalahStats.prayed(dd) > 0) { bg = a.dark ? 0xFF3E5A2C : 0xFFD6E5BC; fg = a.TXT; }
+            else if (SalahStats.prayed(dd) > 0) { bg = a.dark ? 0xFF06553A : 0xFFE4F4EC; fg = a.TXT; }
             else { bg = a.dark ? 0xFF22301F : 0xFFEFF3E4; fg = a.SUB; }
             TextView cell = a.text(MushafData.ar(SalahStats.dayOfMonth(d)), 10, fg, SalahStats.complete(dd));
             cell.setGravity(Gravity.CENTER);
