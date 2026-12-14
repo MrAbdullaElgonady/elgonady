@@ -41,7 +41,7 @@ import java.util.List;
 /** Quran reader. Fixed pages (604), each showing exactly the ayat printed on that page of the Madinah mushaf. Line breaks are NOT the printed ones. */
 public class MushafActivity extends Activity {
     int page = 1, sel = -1;
-    boolean dark; int BG, TXT, SUB, ACC = 0xFF4F6F3A, GOLD;
+    boolean dark; int BG, TXT, SUB, ACC = 0xFF0B7A48, GOLD;
     Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star, fsBtn;
     LinearLayout topBar, botBar; boolean full;
     LinearLayout rootLl; GestureDetector gd;
@@ -61,7 +61,7 @@ public class MushafActivity extends Activity {
         int m = mode();
         if (m < 0) m = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES ? 1 : 0;
         applyColors(m);
-        getWindow().setStatusBarColor(0xFF2F4A24);
+        getWindow().setStatusBarColor(0xFF06553A);
         getWindow().setNavigationBarColor(BG);
         int want = getIntent().getIntExtra("page", 0);
         page = want > 0 ? want : (MushafData.lastPage(this) > 0 ? MushafData.lastPage(this) : 1);
@@ -83,10 +83,10 @@ public class MushafActivity extends Activity {
 
     void applyColors(int m) {
         dark = m == 1;
-        BG = m == 1 ? 0xFF0F1610 : (m == 2 ? 0xFFF1E4C8 : 0xFFF8F7F0);
-        TXT = m == 1 ? 0xFFE9EFE4 : (m == 2 ? 0xFF3A2A14 : 0xFF1F2B1B);
-        SUB = m == 1 ? 0xFFA9B8A2 : (m == 2 ? 0xFF7A5324 : 0xFF64715C);
-        GOLD = m == 1 ? 0xFFE8D9A8 : 0xFF8A6A1F;
+        BG = m == 1 ? 0xFF061410 : (m == 2 ? 0xFFF1E4C8 : 0xFFF8F7F0);
+        TXT = m == 1 ? 0xFFE9F5EF : (m == 2 ? 0xFF3A2A14 : 0xFF0F2A20);
+        SUB = m == 1 ? 0xFF9CBBAE : (m == 2 ? 0xFF7A5324 : 0xFF4B6B5E);
+        GOLD = m == 1 ? 0xFFE9C46A : 0xFF8A6A1F;
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent ev) { if (gd != null) gd.onTouchEvent(ev); return super.dispatchTouchEvent(ev); }
@@ -109,7 +109,7 @@ public class MushafActivity extends Activity {
 
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF2F4A24); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
+        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF06553A); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
         Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> menu());
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
@@ -131,17 +131,17 @@ public class MushafActivity extends Activity {
         LinearLayout hd = new LinearLayout(this); hd.setPadding(dp(18), dp(8), dp(18), 0);
         hdrJuz = tv("", 13, GOLD, true); hdrSurah = tv("", 13, GOLD, true); hdrSurah.setGravity(Gravity.END);
         hd.addView(hdrJuz, new LinearLayout.LayoutParams(0, -2, 1f)); hd.addView(hdrSurah, new LinearLayout.LayoutParams(0, -2, 1f));
-        hd.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD);
+        hd.setBackgroundColor(dark ? 0xFF05120E : 0xFFE4F4EC);
         rootLl.addView(hd, new LinearLayout.LayoutParams(-1, -2));
 
         sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
         rootLl.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        LinearLayout bot = new LinearLayout(this); botBar = bot; bot.setGravity(Gravity.CENTER_VERTICAL); bot.setBackgroundColor(dark ? 0xFF132016 : 0xFFE9EFDD); bot.setPadding(dp(8), dp(6), dp(8), dp(6));
-        TextView prev = chip("السابقة", 15, TXT, false); prev.setBackground(pill(dark ? 0xFF2A3D2A : 0xFFD8E4C2));
+        LinearLayout bot = new LinearLayout(this); botBar = bot; bot.setGravity(Gravity.CENTER_VERTICAL); bot.setBackgroundColor(dark ? 0xFF05120E : 0xFFE4F4EC); bot.setPadding(dp(8), dp(6), dp(8), dp(6));
+        TextView prev = chip("السابقة", 15, TXT, false); prev.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
         prev.setOnClickListener(v -> go(page - 1));
-        TextView next = chip("التالية", 15, TXT, false); next.setBackground(pill(dark ? 0xFF2A3D2A : 0xFFD8E4C2));
+        TextView next = chip("التالية", 15, TXT, false); next.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
         next.setOnClickListener(v -> go(page + 1));
         pageLbl = chip("", 15, TXT, true); pageLbl.setOnClickListener(v -> goTo());
         bot.addView(prev, new LinearLayout.LayoutParams(-2, -2));
@@ -294,7 +294,7 @@ public class MushafActivity extends Activity {
             if (lay == null) return;
             int w = getWidth(), h = getHeight();
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(3)); p.setColor(dark ? 0xFF6B8F4B : 0xFF4F6F3A);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(3)); p.setColor(dark ? 0xFF34D399 : 0xFF0B7A48);
             cv.drawRoundRect(new RectF(dp(6), dp(6), w - dp(6), h - dp(6)), dp(16), dp(16), p);
             p.setStrokeWidth(dp(1.1f)); p.setColor(GOLD);
             cv.drawRoundRect(new RectF(dp(13), dp(13), w - dp(13), h - dp(13)), dp(12), dp(12), p);
@@ -351,7 +351,7 @@ public class MushafActivity extends Activity {
         TextView d = tv(tf2.isEmpty() ? "التفسير مش متاح لالآية دي" : tf2, 15, SUB, false); d.setLineSpacing(0, 1.3f); l.addView(d);
         TextView shareImg = chip("شارك كصورة", 14, Color.WHITE, true);
         shareImg.setGravity(Gravity.CENTER);
-        shareImg.setBackground(pill(0xFF4F6F3A));
+        shareImg.setBackground(pill(0xFF0B7A48));
         shareImg.setPadding(dp(18), dp(10), dp(18), dp(10));
         LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
         shlp.topMargin = dp(18);
