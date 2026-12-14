@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    TextView section(String s) { TextView t = text(s, 16, dark ? 0xFF9DBE7A : 0xFF3E5A2C, true); t.setLetterSpacing(0.02f); t.setPadding(dp(4), dp(26), 0, dp(10)); return t; }
+    TextView section(String s) { TextView t = text(s, 16, dark ? 0xFF34D399 : 0xFF06553A, true); t.setLetterSpacing(0.02f); t.setPadding(dp(4), dp(26), 0, dp(10)); return t; }
 
     LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
@@ -300,7 +300,7 @@ public class MainActivity extends Activity {
         if (updSlot == null) return;
         updSlot.removeAllViews();
         if (in == null) return;
-        LinearLayout c = card(); c.setBackground(round(dark ? 0xFF24381F : 0xFFD6E5BC, 26, 1, dark ? 0xFF3E5A2C : 0xFFA9C47F));
+        LinearLayout c = card(); c.setBackground(round(dark ? 0xFF0E3A2A : 0xFFE4F4EC, 26, 1, dark ? 0xFF06553A : 0xFFA7F3D0));
         c.addView(text("تحديث جديد  " + in.tag, 16, dark ? 0xFFA7F3D0 : 0xFF06553A, true));
         String n = in.notes == null ? "" : in.notes.trim(); if (n.length() > 400) n = n.substring(0, 400) + "...";
         if (!n.isEmpty()) { TextView t = text(n, 12, SUB, false); t.setPadding(0, dp(6), 0, 0); t.setLineSpacing(0, 1.2f); c.addView(t); }
@@ -1141,7 +1141,7 @@ public class MainActivity extends Activity {
         if (batteryStatus == null) return;
         boolean ok = ignoring();
         batteryStatus.setText(ok ? "✓ التطبيق مسموح له يشتغل في الخلفية" : "⚠ الموبايل ممكن يقفل التطبيق في الخلفية");
-        batteryStatus.setTextColor(ok ? 0xFF4F8F3B : 0xFFC77A1E);
+        batteryStatus.setTextColor(ok ? 0xFF0B7A48 : 0xFFC77A1E);
     }
 
     String brandHint() {
@@ -1261,7 +1261,7 @@ public class MainActivity extends Activity {
         mid.addView(text(title, 16, TXT, true));
         TextView d = text(desc, 12, SUB, false); d.setPadding(0, dp(2), 0, 0); mid.addView(d);
         c.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (ok) c.addView(text("✓", 22, 0xFF4F8F3B, true));
+        if (ok) c.addView(text("✓", 22, 0xFF0B7A48, true));
         else { Button b = button("اسمح", true); b.setOnClickListener(v -> act.run()); c.addView(b, new LinearLayout.LayoutParams(dp(84), dp(44))); }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10);
         permRows.addView(c, lp);
