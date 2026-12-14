@@ -11,7 +11,7 @@ function slGardenStage(streak) {
 }
 
 function slGardenSvg(stage) {
-  const g = 'var(--acc)', leaf = 'var(--acc)', soil = '#B9A98A', pot = 'var(--stroke)';
+  const g = 'var(--acc)', leaf = 'var(--acc)', soil = 'var(--gold)', pot = 'var(--stroke)';
   let plant = '';
   if (stage === 0) {
     plant = `<circle cx="110" cy="150" r="6" fill="${soil}"/>`;
