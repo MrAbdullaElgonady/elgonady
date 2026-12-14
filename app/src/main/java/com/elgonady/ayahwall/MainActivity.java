@@ -494,6 +494,14 @@ public class MainActivity extends Activity {
         });
         root.addView(slc);
 
+        // تعلّم الصلاة: النصوص جاهزة للمراجعة، والشاشة مش منشورة للمستخدمين
+        root.addView(section("تعلّم الصلاة"));
+        LinearLayout lc2 = card();
+        lc2.addView(text("نصوص الصلاة والوضوء", 15, TXT, true));
+        TextView lcd = text("٢٢ نص بمصادرهم، بانتظار مراجعة شرعية قبل النشر. الشاشة مش ظاهرة للمستخدمين لحد ما المراجعة تخلص.", 12, SUB, false);
+        lcd.setLineSpacing(0, 1.3f); lcd.setPadding(0, dp(6), 0, 0); lc2.addView(lcd);
+        root.addView(lc2);
+
         root.addView(section("عن التطبيق"));
         LinearLayout ab = card();
         ab.addView(text("نور الجنيدي  •  الإصدار " + verName(), 15, TXT, true));
