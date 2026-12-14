@@ -59,7 +59,7 @@ public class SalahPage {
         segs.setPadding(0, a.dp(16), 0, 0);
         for (int i = 0; i < 5; i++) {
             View v = new View(a);
-            v.setBackground(a.round(i < done ? 0xFFE8D9A8 : 0x33FFFFFF, 6, 0, 0));
+            v.setBackground(a.round(i < done ? 0xFFE9C46A : 0x33FFFFFF, 6, 0, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(8), 1f);
             lp.setMarginEnd(a.dp(i == 4 ? 0 : 6));
             segs.addView(v, lp);
@@ -77,7 +77,7 @@ public class SalahPage {
         LinearLayout gc = a.card();
         gc.setGravity(Gravity.CENTER_HORIZONTAL);
         gc.addView(a.text("حديقة الحسنات", 12, a.SUB, false));
-        GardenView garden = new GardenView(a, a.ACC, 0xFFE8D9A8, a.dark ? 0xFF2A3D2A : 0xFFD0DCB8, a.dark ? 0xFF6B5B3A : 0xFFB9A98A, streak);
+        GardenView garden = new GardenView(a, a.ACC, 0xFFE9C46A, a.dark ? 0xFF123024 : 0xFFD3E9DF, a.dark ? 0xFF6B5B3A : 0xFFB9A98A, streak);
         gc.addView(garden, new LinearLayout.LayoutParams(a.dp(180), a.dp(150)));
         gc.addView(a.text(streak == 0 ? "أول يوم كامل بيطلّع النبتة" : (streak < 10 ? "نبتتك بتكبر مع كل يوم كامل" : "شجرتك كاملة، ربنا يتقبّل"), 12, a.SUB, false));
         LinearLayout.LayoutParams gcl = new LinearLayout.LayoutParams(-1, -2); gcl.topMargin = a.dp(14);
