@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
     LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(20), dp(18), dp(20), dp(20));
-        l.setBackground(round(CARD, 26, 1, dark ? 0xFF2A3D2A : 0xFFD0DCB8)); l.setElevation(dp(2));
+        l.setBackground(round(CARD, 26, 1, dark ? 0xFF123024 : 0xFFD3E9DF)); l.setElevation(dp(2));
         return l;
     }
 
@@ -102,8 +102,8 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label); b.setAllCaps(false); b.setTextSize(14);
         b.setTypeface(Fonts.get(this, 0), primary ? Typeface.BOLD : Typeface.NORMAL);
-        b.setTextColor(primary ? Color.WHITE : TXT);
-        b.setBackground(round(primary ? ACC : (dark ? 0xFF2A3D2A : 0xFFD8E4C2), 24, 0, 0)); b.setStateListAnimator(null); b.setElevation(0); b.setMinHeight(dp(48));
+        b.setTextColor(primary ? (dark ? 0xFF052E20 : Color.WHITE) : TXT);
+        b.setBackground(round(primary ? ACC : (dark ? 0xFF123024 : 0xFFE4F4EC), 24, 0, 0)); b.setStateListAnimator(null); b.setElevation(0); b.setMinHeight(dp(48));
         return b;
     }
 
@@ -160,14 +160,14 @@ public class MainActivity extends Activity {
         try { Prefs.bumpOpens(this); } catch (Throwable ignored) { }
         try { Notifier.allChannels(this); } catch (Throwable ignored) { }
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        BG = dark ? 0xFF0F1610 : 0xFFF3F6EC; CARD = dark ? 0xFF1A261B : 0xFFE6EDD8;
-        TXT = dark ? 0xFFE9EFE4 : 0xFF1F2B1B; SUB = dark ? 0xFFA9B8A2 : 0xFF64715C;
+        BG = dark ? 0xFF061410 : 0xFFF4FBF7; CARD = dark ? 0xFF0C1F18 : 0xFFFFFFFF;
+        TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
         ACC = accent();
-        getWindow().setStatusBarColor(dark ? 0xFF16251A : 0xFF2F4A24); getWindow().setNavigationBarColor(dark ? 0xFF132016 : 0xFFE9EFDD);
+        getWindow().setStatusBarColor(dark ? 0xFF07201A : 0xFF06553A); getWindow().setNavigationBarColor(dark ? 0xFF05120E : 0xFFE4F4EC);
 
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL); shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        Header hd = new Header(this, dark ? 0xFF16251A : 0xFF2F4A24, dark ? 0xFF22361F : 0xFF4F6F3A, 0xFFE8D9A8, Fonts.get(this, 0));
+        Header hd = new Header(this, dark ? 0xFF07201A : 0xFF06553A, dark ? 0xFF0E3A2A : 0xFF0B7A48, 0xFFE9C46A, Fonts.get(this, 0));
         shell.addView(hd, new LinearLayout.LayoutParams(-1, dp(76)));
         banner = text("", 13, Color.WHITE, true); banner.setGravity(Gravity.CENTER); banner.setVisibility(View.GONE);
         banner.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -242,7 +242,7 @@ public class MainActivity extends Activity {
     int accent() {
         int t = Prefs.theme(this);
         if (t == -2) t = Themes.byHour();
-        return dark ? 0xFF6B8F4B : 0xFF4F6F3A;
+        return dark ? 0xFF34D399 : 0xFF0B7A48;
     }
     int darken(int c) { return Color.rgb((int) (Color.red(c) * 0.72f), (int) (Color.green(c) * 0.72f), (int) (Color.blue(c) * 0.72f)); }
 
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
         updSlot.removeAllViews();
         if (in == null) return;
         LinearLayout c = card(); c.setBackground(round(dark ? 0xFF24381F : 0xFFD6E5BC, 26, 1, dark ? 0xFF3E5A2C : 0xFFA9C47F));
-        c.addView(text("تحديث جديد  " + in.tag, 16, dark ? 0xFFC9E3A8 : 0xFF2F4A24, true));
+        c.addView(text("تحديث جديد  " + in.tag, 16, dark ? 0xFFA7F3D0 : 0xFF06553A, true));
         String n = in.notes == null ? "" : in.notes.trim(); if (n.length() > 400) n = n.substring(0, 400) + "...";
         if (!n.isEmpty()) { TextView t = text(n, 12, SUB, false); t.setPadding(0, dp(6), 0, 0); t.setLineSpacing(0, 1.2f); c.addView(t); }
         final TextView st = text(in.size > 0 ? "الحجم حوالي " + (in.size / 1048576) + " ميجا" : "", 12, SUB, false); st.setPadding(0, dp(6), 0, 0); c.addView(st);
@@ -569,7 +569,7 @@ public class MainActivity extends Activity {
             cell.setBackground(round(on ? CARD : 0x00000000, 16, on ? 2 : 0, ACC));
             ImageView iv = new ImageView(this); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); clip(iv, 12);
             if (i < 0) {
-                iv.setBackground(round(dark ? 0xFF2A3D2A : 0xFFD8E4C2, 12, 0, 0));
+                iv.setBackground(round(dark ? 0xFF123024 : 0xFFE4F4EC, 12, 0, 0));
                 TextView ic = text(i == -2 ? "🕒" : "🎲", 26, TXT, false); ic.setGravity(Gravity.CENTER);
                 FrameLayout fl = new FrameLayout(this); fl.addView(iv); fl.addView(ic, new FrameLayout.LayoutParams(-1, -1));
                 cell.addView(fl, new LinearLayout.LayoutParams(dp(72), dp(128)));
@@ -826,7 +826,7 @@ public class MainActivity extends Activity {
         rootFrame.addView(drawerScrim, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(dark ? 0xFF16251A : 0xFFF3F6EC); panel.setElevation(dp(14));
+        panel.setBackgroundColor(dark ? 0xFF07201A : 0xFFF4FBF7); panel.setElevation(dp(14));
         panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         panel.setPadding(dp(14), dp(22), dp(14), dp(14));
         TextView ttl = text("نور الجنيدي", 19, TXT, true); ttl.setPadding(dp(12), 0, dp(12), dp(4)); panel.addView(ttl);
@@ -1356,7 +1356,7 @@ public class MainActivity extends Activity {
     View voiceRow(final String label, final int idx, final Voices.V v) {
         final boolean on = Prefs.rVar(this) == idx;
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(8), dp(6), dp(8), dp(6));
-        row.setBackground(round(on ? (dark ? 0xFF2A3D2A : 0xFFE7EFD8) : 0x00000000, 18, 0, 0));
+        row.setBackground(round(on ? (dark ? 0xFF123024 : 0xFFE7EFD8) : 0x00000000, 18, 0, 0));
         if (on) {
             Glyph ck = new Glyph(this, Glyph.CHECK, ACC);
             ck.setPadding(0, 0, 0, 0);
