@@ -195,7 +195,7 @@ public class Tasbeeh {
             int w = getWidth(), h = getHeight();
             float sw = a.dp(11);
             track.setStrokeWidth(sw);
-            track.setColor(a.dark ? 0xFF2A3D2A : 0xFFD8E4C2);
+            track.setColor(a.dark ? 0xFF123024 : 0xFFE4F4EC);
             arc.setStrokeWidth(sw);
             arc.setColor(a.ACC);
             float pad = sw / 2f + a.dp(2);
