@@ -855,6 +855,13 @@ function renderWall() {
   const mfont = LS.get('mfont', 'quran');
   if (!wallAyah) wallAyah = ayahOfDay();
   view.innerHTML = `<h1>الخلفيات والإعدادات</h1><p class="sub">اعمل خلفية بآية تنزّلها على موبايلك، وظبط شكل التطبيق.</p>
+    <h2>تعلّم الصلاة</h2>
+    <div class="card">
+      <div class="row"><div class="grow"><b>نصوص الصلاة والوضوء</b>
+        <div class="meta">٢٢ نص بمصادرهم، بانتظار مراجعة شرعية قبل النشر للمستخدمين.</div></div></div>
+      <div class="meta" style="margin-top:8px;line-height:1.6">الشاشة مش منشورة للمستخدمين. دي معاينة للمراجعة فقط، وكل نص معاه مصدره ورابطه.</div>
+      <a class="btn" style="margin-top:10px;display:block;text-align:center;text-decoration:none" href="learn-preview.html" target="_blank" rel="noopener">افتح معاينة النصوص للمراجعة</a>
+    </div>
     <h2>خلفية بآية</h2>
     <div class="card">
       <canvas id="wc" class="wallPrev" width="1080" height="1920" style="height:auto"></canvas>
