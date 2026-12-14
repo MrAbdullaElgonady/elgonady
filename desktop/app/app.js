@@ -806,7 +806,7 @@ function renderTasbeeh() {
     <div class="chips">${TASBEEH_WORDS.map(([l], i) => `<button class="chip ${w === i ? 'on' : ''}" data-w="${i}">${l}</button>`).join('')}</div>
     <div class="card tap" id="tapArea" style="text-align:center;margin-top:12px">
       <div class="meta">${done ? 'خلصت الورد، تقبّل الله' : (target > 0 ? 'باقي ' + ar(Math.max(0, target - n)) + ' من ' + ar(target) : 'من غير حد')}</div>
-      <div class="counter">${ar(n)}</div>
+      <div class="counter">${n ? ar(n) : '<span class="counterHint">اضغط للعدّ</span>'}</div>
       <div class="meta">${TASBEEH_WORDS[w][1]}</div>
     </div>
     <div class="chips" style="margin-top:14px">

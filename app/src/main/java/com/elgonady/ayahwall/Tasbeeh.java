@@ -165,7 +165,9 @@ public class Tasbeeh {
 
     void refresh() {
         int c = count(a);
-        countView.setText(MushafData.ar(c));
+        // الصفر في خط النسخ بيتحسب نقطة صغيرة تبان زي أيقونة مكسورة، فبنحط تلميح مكانه لحد ما يبدأ العد
+        if (c == 0) { countView.setTextSize(15); countView.setTextColor(a.SUB); countView.setText("اضغط للعدّ"); }
+        else { countView.setTextSize(52); countView.setTextColor(a.TXT); countView.setText(MushafData.ar(c)); }
         totalView.setText("المجموع الكلي: " + MushafData.ar(total(a)));
         if (ring != null) ring.invalidate();
     }
