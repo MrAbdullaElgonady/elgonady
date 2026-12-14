@@ -14,7 +14,7 @@ import android.widget.*;
 /** Per-widget settings: theme and content type; the rotation interval is shared by all widgets. */
 public class WidgetConfig extends Activity {
     int id, theme, type;
-    boolean dark; int BG, CARD, TXT, SUB, ACC = 0xFF4F6F3A;
+    boolean dark; int BG, CARD, TXT, SUB, ACC = 0xFF0B7A48;
 
     int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
@@ -24,8 +24,8 @@ public class WidgetConfig extends Activity {
         id = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
         if (id == 0) { finish(); return; }
         dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        BG = dark ? 0xFF10150F : 0xFFF8F7F0; CARD = dark ? 0xFF1B231A : 0xFFEFEFE3; TXT = dark ? 0xFFE9EFE4 : 0xFF1F2B1B; SUB = dark ? 0xFFA9B8A2 : 0xFF64715C;
-        if (dark) ACC = 0xFF6B8F4B;
+        BG = dark ? 0xFF10150F : 0xFFF8F7F0; CARD = dark ? 0xFF1B231A : 0xFFEFEFE3; TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
+        if (dark) ACC = 0xFF34D399;
         theme = NurWidget.theme(this, id); type = NurWidget.type(this, id);
         render();
     }
