@@ -35,8 +35,10 @@ jobs:
       - name: Set artifact version only
         working-directory: .
         run: |
-          P=$(find ios -name Info.plist -path '*App.app/Info.plist' | head -1)
+          P=$(find ios -path '*App/App/Info.plist' -not -path '*/build/*' | head -1)
+          [ -n "$P" ] || P=$(find ios -name Info.plist -not -path '*/build/*' | head -1)
           echo "plist=$P"
+          test -n "$P"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.41" "$P"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 141" "$P"
       - name: Build unsigned
