@@ -74,6 +74,8 @@ public class PrayerPage {
         if (SalahLog.on(a)) {
             root.addView(a.section("صلوات النهاردة"));
             root.addView(logCard());
+            root.addView(a.section("وضع الصلاة"));
+            root.addView(focusCard(nx));
         }
 
         // أذكار بعد الصلاة وبين الأذان والإقامة، مربوطة بشاشة الصلاة نفسها
@@ -200,6 +202,18 @@ public class PrayerPage {
             qc.addView(a.text("الموبايل مفيهوش حساس بوصلة. اتجاه القبلة بالدرجات فوق من الشمال الحقيقي.", 12, a.SUB, false));
         }
         root.addView(qc);
+    }
+
+    /** وضع الصلاة: شاشة هادية، وزرار الإيقاف دايمًا ظاهر جواها. */
+    LinearLayout focusCard(PrayerManager.Next nx) {
+        LinearLayout c = a.card();
+        c.addView(a.text("اقفل الدنيا شوية وابقى مع الصلاة", 16, a.TXT, true));
+        TextView d = a.text("بتفتح شاشة هادية والشاشة مش بتنطفي لحد ما تسجّل الصلاة أو توقفها بنفسك. مفيش قفل لتطبيقات تانية — التطبيق مش بيطلب صلاحية إتاحة.", 13, a.SUB, false);
+        d.setLineSpacing(0, 1.3f); d.setPadding(0, a.dp(6), 0, a.dp(12)); c.addView(d);
+        Button b = a.button(nx != null ? "ابدأ وضع الصلاة (" + PPrefs.PRAYERS[nx.prayer] + ")" : "ابدأ وضع الصلاة", true);
+        b.setOnClickListener(v -> PrayerFocus.open(a, nx != null ? nx.prayer : 0));
+        c.addView(b, new LinearLayout.LayoutParams(-1, a.dp(48)));
+        return c;
     }
 
     LinearLayout logCard() {

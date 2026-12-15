@@ -328,6 +328,7 @@ function renderAdhkar() {
     const rem = st.c[i] == null ? (d.n || 1) : st.c[i];
     html += `<div class="item ${rem <= 0 ? 'done' : ''}" data-i="${i}">
       <div class="t">${d.t}</div>
+      ${d.s ? `<div class="src">${d.s}</div>` : ''}
       <div class="n">${rem <= 0 ? 'تمّ ✓' : (rem === 1 ? 'باقي مرة واحدة' : 'باقي ' + ar(rem) + ' مرات')}</div>
     </div>`;
   });
@@ -543,7 +544,8 @@ function renderPrayer() {
         <button class="btn small" data-adj="${i}" data-v="1">+</button>
       </div>`).join('')}
     </div>
-    ${salahBlockHtml()}`;
+    ${salahBlockHtml()}
+    ${(typeof salahOn === 'function' && salahOn()) ? focusCardHtml() : ''}`;
 
   bindSalahBlock();
   $('#city').onchange = e => {

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Adhkar {
-    public static class D { public String t; public int n; }
+    public static class D { public String t; public int n; public String s; }
     static List<D> cache;
 
     public static synchronized List<D> all(Context c) {
@@ -17,7 +17,7 @@ public class Adhkar {
                 JSONArray arr = new JSONArray(Ayat.read(c, "adhkar.json"));
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
-                    D d = new D(); d.t = o.getString("t"); d.n = o.getInt("n"); l.add(d);
+                    D d = new D(); d.t = o.getString("t"); d.n = o.getInt("n"); d.s = o.optString("s", ""); l.add(d);
                 }
             } catch (Exception ignored) { }
             cache = l;

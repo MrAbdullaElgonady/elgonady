@@ -187,3 +187,61 @@ function salahCardHtml() {
   </div>`;
   } catch (e) { return ''; }
 }
+
+/* ---------------------------------------------------------------- وضع الصلاة */
+let focusTimer = null, focusStartAt = 0, focusLock = null;
+
+function focusCardHtml() {
+  try {
+    if (!salahOn()) return '';
+    return `<h2>وضع الصلاة</h2>
+    <div class="card">
+      <div class="meta">بتفتح شاشة هادية والشاشة مش بتنطفي لحد ما تسجّل الصلاة أو توقفها بنفسك.</div>
+      <button class="btn primary" style="margin-top:10px" onclick="focusStart()">ابدأ وضع الصلاة</button>
+    </div>`;
+  } catch (e) { return ''; }
+}
+
+function focusStart() {
+  focusStop(true);
+  const nx = (typeof nextPrayer === 'function') ? nextPrayer() : null;
+  const el = document.createElement('div');
+  el.className = 'focusOv';
+  el.id = 'focusOv';
+  el.innerHTML = `<div class="meta">وضع الصلاة</div>
+    <div class="fname">${nx ? NAMES[nx.i] : 'صلاة'}</div>
+    <div class="ftimer" id="fTimer">0:00</div>
+    <div class="fhint">سيب الموبايل. الدنيا هادية لحد ما تخلص.</div>
+    <button class="btn primary" onclick="focusLog()">سجّل الصلاة</button>
+    <button class="btn" style="margin-top:10px;background:var(--pill);color:var(--txt)" onclick="focusStop()">إيقاف وضع الصلاة</button>`;
+  document.body.appendChild(el);
+  focusStartAt = Date.now();
+  focusTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - focusStartAt) / 1000);
+    const t = document.getElementById('fTimer');
+    if (t) t.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+  if (navigator.wakeLock && navigator.wakeLock.request) {
+    navigator.wakeLock.request('screen').then(l => { focusLock = l; }).catch(() => { });
+  }
+}
+
+function focusLog() {
+  const nx = (typeof nextPrayer === 'function') ? nextPrayer() : null;
+  if (nx) {
+    const S = window.Salah, st = slState(), today = S.today();
+    const arr = S.unpack(st.days[today]);
+    arr[nx.i] = 1;
+    st.days[today] = S.pack(arr);
+    salahSave(st);
+  }
+  focusStop();
+}
+
+function focusStop(silent) {
+  if (focusTimer) { clearInterval(focusTimer); focusTimer = null; }
+  if (focusLock) { try { focusLock.release(); } catch (e) { } focusLock = null; }
+  const el = document.getElementById('focusOv');
+  if (el) el.remove();
+  if (!silent && typeof current !== 'undefined' && current === 'prayer' && typeof renderPrayer === 'function') renderPrayer();
+}

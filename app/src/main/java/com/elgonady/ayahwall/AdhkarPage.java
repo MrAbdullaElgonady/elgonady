@@ -193,6 +193,12 @@ public class AdhkarPage {
         t.setLineSpacing(0, 1.45f);
         c.addView(t);
 
+        if (d.s != null && !d.s.isEmpty()) {
+            TextView src = a.text(d.s, 11, a.SUB, false);
+            src.setPadding(0, a.dp(6), 0, 0);
+            c.addView(src);
+        }
+
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, a.dp(10), 0, 0);
