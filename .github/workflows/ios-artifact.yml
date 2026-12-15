@@ -1,0 +1,65 @@
+name: iOS artifact (no release)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync web bundle into ios/www
+        working-directory: .
+        run: |
+          set -e
+          for f in app.js style.css salah.js salah-ui.js salah-extra.js sw.js; do cp "desktop/app/$f" "ios/www/$f"; done
+          cp desktop/app/data/adhkar.json ios/www/data/adhkar.json
+          echo synced
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Add iOS platform if missing
+        run: test -d ios/App || npx cap add ios
+      - name: Sync Capacitor
+        run: npx cap sync ios
+      - name: Drop unreviewed drafts from the build copy
+        working-directory: .
+        run: |
+          find ios -type f -name 'learn-preview.html' -print -delete || true
+          find ios -type f -name 'prayer_learn.json' -print -delete || true
+      - name: Set artifact version only
+        working-directory: .
+        run: |
+          P=$(find ios -name Info.plist -path '*App.app/Info.plist' | head -1)
+          echo "plist=$P"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.41" "$P"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 141" "$P"
+      - name: Build unsigned
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -20
+      - name: Package IPA
+        run: |
+          APP=$(find ios/App/build/Build/Products/Release-iphoneos -maxdepth 1 -name 'App.app' | head -1)
+          cp resources/adhan-notify.wav "$APP/"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry Nur-Elgonady-artifact.ipa Payload
+          ls -l Nur-Elgonady-artifact.ipa
+      - name: Verify artifact contents
+        run: |
+          I=Nur-Elgonady-artifact.ipa
+          echo "draft_page=$(unzip -l $I | grep -c learn-preview.html || true)"
+          echo "draft_data=$(unzip -l $I | grep -c prayer_learn.json || true)"
+          unzip -p $I Payload/App.app/public/data/adhkar.json | python3 -c "import json,sys;d=json.load(sys.stdin);it=d if isinstance(d,list) else d.get('items',[]);print('adhkar',len(it),'with_source',sum(1 for x in it if x.get('s')))"
+          unzip -p $I Payload/App.app/Info.plist | python3 -c "import plistlib,sys;d=plistlib.load(sys.stdin.buffer);print('version',d.get('CFBundleShortVersionString'),'build',d.get('CFBundleVersion'))"
+          echo "codesig=$(unzip -l $I | grep -c _CodeSignature || true)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nur-Elgonady-artifact
+          path: ios/Nur-Elgonady-artifact.ipa
+          retention-days: 7
