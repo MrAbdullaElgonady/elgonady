@@ -58,7 +58,7 @@ jobs:
           echo "draft_page=$(unzip -l $I | grep -c learn-preview.html || true)"
           echo "draft_data=$(unzip -l $I | grep -c prayer_learn.json || true)"
           unzip -p $I Payload/App.app/public/data/adhkar.json | python3 -c "import json,sys;d=json.load(sys.stdin);it=d if isinstance(d,list) else d.get('items',[]);print('adhkar',len(it),'with_source',sum(1 for x in it if x.get('s')))"
-          unzip -p $I Payload/App.app/Info.plist | python3 -c "import plistlib,sys;d=plistlib.load(sys.stdin.buffer);print('version',d.get('CFBundleShortVersionString'),'build',d.get('CFBundleVersion'))"
+          unzip -p $I Payload/App.app/Info.plist | python3 -c "import plistlib,sys;d=plistlib.loads(sys.stdin.buffer.read());print('version',d.get('CFBundleShortVersionString'),'build',d.get('CFBundleVersion'))"
           echo "codesig=$(unzip -l $I | grep -c _CodeSignature || true)"
       - uses: actions/upload-artifact@v4
         with:
