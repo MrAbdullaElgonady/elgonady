@@ -1,5 +1,5 @@
 /* نور الجنيدي — خدمة العمل من غير إنترنت */
-const V = 'nur-v8';
+const V = 'nur-v9';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
@@ -7,17 +7,21 @@ const FILES = [
   'data/quran.txt', 'data/pages.txt', 'data/quarters.txt', 'data/sajda.txt',
   'data/adhkar.json', 'data/remember.json', 'data/privacy.md', 'data/tafsir.txt', 'data/ayat.json',
   'data/salawat.json', 'data/salah_adhkar.json',
-  'salah.js', 'salah-ui.js', 'salah-extra.js'
+  'salah.js', 'salah-ui.js', 'salah-extra.js',
+  'shell.css', 'shell.js'
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  /* كل ملف لوحده: لو ملف واحد ناقص، باقي الكاش بيكمل عادي */
+  e.waitUntil(caches.open(V)
+    .then(c => Promise.all(FILES.map(f => c.add(f).catch(() => 0))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 /* الملفات الصغيرة اللي بتتغير مع كل تحديث (الصفحة والسكربتات) بتيجي من النت الأول
    عشان التحديث يوصل على طول، ولو مفيش نت بترجع من الكاش. */
-const SHELL = /(^|\/)(index\.html|app\.js|style\.css|sw\.js|manifest\.webmanifest)?(\?.*)?$/;
+const SHELL = /(^|\/)(index\.html|app\.js|style\.css|shell\.css|shell\.js|sw\.js|manifest\.webmanifest)?(\?.*)?$/;
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
