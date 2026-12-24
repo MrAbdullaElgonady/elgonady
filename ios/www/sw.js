@@ -1,7 +1,7 @@
 /* نور الجنيدي — خدمة العمل من غير إنترنت */
-const V = 'nur-v4';
+const V = 'nur-v5';
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'shell.css', 'shell.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/naskh.ttf', 'fonts/amiriquran.ttf', 'fonts/amiri.ttf', 'fonts/ruqaa.ttf', 'fonts/kufi.ttf',
   'data/quran.txt', 'data/pages.txt', 'data/quarters.txt', 'data/sajda.txt',

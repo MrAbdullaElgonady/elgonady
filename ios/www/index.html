@@ -8,6 +8,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shell.css">
 <!-- 1) منع الزوم والإحساس بالمتصفح -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -41,9 +42,10 @@
 <div class="chrome">
 <header class="hd">
   <button class="menu" id="menuBtn" aria-label="القائمة">☰</button>
-  <div class="banner" id="banner" hidden></div>
+  <div class="brand"><div class="b1">نور الجنيدي</div><div class="b2">آيات وأذكار ومواقيت، في مكان واحد</div></div>
   <div class="hgold" aria-hidden="true">﷽</div>
 </header>
+<div class="subbar"><div class="banner" id="banner" hidden></div></div>
 <nav class="tabs" id="tabs">
   <button data-tab="home" class="on">الرئيسية</button>
   <button data-tab="mushaf">المصحف</button>
@@ -65,6 +67,7 @@
 <script src="salah-ui.js"></script>
 <script src="salah-extra.js"></script>
 <script src="app.js"></script>
+<script src="shell.js"></script>
 <script src="ios.js"></script>
 </body>
 </html>
