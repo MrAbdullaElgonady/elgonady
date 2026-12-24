@@ -27,6 +27,20 @@ jobs:
           P="ios/App/App/Info.plist"
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'عشان نحسب مواقيت الصلاة والقبلة من مكانك. لو مش عايز، اختار مدينتك يدوي.'" "$P" || true
           /usr/libexec/PlistBuddy -c "Add :NSMotionUsageDescription string 'عشان البوصلة تعرف اتجاه القبلة.'" "$P" || true
+      - name: Stamp the version into the Xcode project
+        # التاج بيتسمّى من package.json + run_number، فلازم نفس الرقم يتحط جوه التطبيق.
+        # مشروع Xcode في الريبو ثابت على 1.37/137، وInfo.plist بياخد $(MARKETING_VERSION)،
+        # فمن غير الخطوة دي الـipa بيطلع دايماً 1.37 مهما كان التاج.
+        run: |
+          V=$(node -p "require('./package.json').version")
+          B=${{ github.run_number }}
+          PBX=ios/App/App.xcodeproj/project.pbxproj
+          test -f "$PBX"
+          sed -i '' -E "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $V;/g" "$PBX"
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $B;/g" "$PBX"
+          echo "MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$B"
+          grep -n -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" "$PBX" | head
+
       - name: Build (unsigned)
         run: |
           cd ios/App
