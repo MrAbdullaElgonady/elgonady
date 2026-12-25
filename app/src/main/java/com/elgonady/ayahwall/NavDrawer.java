@@ -180,9 +180,27 @@ public class NavDrawer {
 
         TextView ver = text("نور الجنيدي · بياناتك على جهازك", 9.5f, h.sub(), false);
         ver.setGravity(Gravity.CENTER);
-        ver.setPadding(0, dp(9), 0, 0);
+        ver.setPadding(0, dp(10), 0, 0);
         foot.addView(ver, new LinearLayout.LayoutParams(-1, -2));
         p.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+
+        // مساحة تنفس تحت + احترام شريط النظام: على شاشات قصيرة أو ملاحة إيماءة
+        // الفوتر مايتقصش ولا يلزق في آخر الشاشة.
+        final LinearLayout footRef = foot;
+        final LinearLayout panelRef = p;
+        p.setOnApplyWindowInsetsListener((v, ins) -> {
+            int top = 0, bottom = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars());
+                top = bars.top; bottom = bars.bottom;
+            } else {
+                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
+            }
+            panelRef.setPadding(0, top, 0, 0);
+            footRef.setPadding(dp(14), dp(10), dp(14), dp(18) + bottom);
+            return ins;
+        });
+        p.requestApplyInsets();
 
         panel = p;
         panelW = Math.min(dp(320), (int) (a.getResources().getDisplayMetrics().widthPixels * 0.86f));
