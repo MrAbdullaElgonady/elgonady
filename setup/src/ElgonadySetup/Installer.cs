@@ -261,6 +261,8 @@ namespace ElgonadySetup
         public string browserProgId { get; set; }
         public string browserClientsKey { get; set; }
 
+        // التسلسل هنا مصدره مولّد (source-generated) لأن النشر بيقفل الـreflection-based serialization،
+        // وده اللي كان بيكسر التثبيت الصامت برسالة TypeInfoResolver.
         public static void Write(string targetDir, SetupConfig c)
         {
             var info = new UninstallInfo
@@ -277,10 +279,14 @@ namespace ElgonadySetup
                 browserProgId = c.browser == null ? null : c.browser.progId,
                 browserClientsKey = c.browser == null ? null : Browser.ClientsKey(c)
             };
-            var json = JsonSerializer.Serialize(info, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(info, UninstallInfoJson.Default.UninstallInfo);
             File.WriteAllText(Path.Combine(targetDir, "uninstall.json"), json, new UTF8Encoding(false));
         }
     }
+
+    [System.Text.Json.Serialization.JsonSerializable(typeof(UninstallInfo))]
+    [System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
+    internal partial class UninstallInfoJson : System.Text.Json.Serialization.JsonSerializerContext { }
 
     /// <summary>تسجيل التطبيق كمتصفح (للمتصفح بس).</summary>
     public static class Browser
