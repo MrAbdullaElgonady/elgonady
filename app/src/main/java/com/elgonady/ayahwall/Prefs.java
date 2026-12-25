@@ -19,6 +19,18 @@ public class Prefs {
     /** -2 = by time of day, -1 = random, else index into Themes.ALL */
     public static int theme(Context c) { return sp(c).getInt("theme", Themes.ALL.length - 1); }
     public static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).apply(); }
+
+    /** مبدّل المظهر في الدراور: 0 زي الجهاز، 1 فاتح، 2 غامق. */
+    public static final int UI_AUTO = 0, UI_LIGHT = 1, UI_DARK = 2;
+    public static int uiTheme(Context c) { return sp(c).getInt("uiTheme", UI_AUTO); }
+    public static void setUiTheme(Context c, int v) { sp(c).edit().putInt("uiTheme", v).apply(); }
+    public static boolean dark(Context c) {
+        int t = uiTheme(c);
+        if (t == UI_LIGHT) return false;
+        if (t == UI_DARK) return true;
+        return (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
     /** 0 home, 1 lock, 2 both */
     public static int target(Context c) { return sp(c).getInt("target", 1); }
     public static void setTarget(Context c, int v) { sp(c).edit().putInt("target", v).apply(); }

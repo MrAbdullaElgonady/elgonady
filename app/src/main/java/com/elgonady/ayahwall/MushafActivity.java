@@ -110,7 +110,7 @@ public class MushafActivity extends Activity {
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF06553A); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
-        Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> menu());
+        Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> { if (drawer != null) drawer.open(); else menu(); });
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -149,7 +149,10 @@ public class MushafActivity extends Activity {
         bot.addView(next, new LinearLayout.LayoutParams(-2, -2));
         bot.setMinimumHeight(dp(58));
         rootLl.addView(bot, new LinearLayout.LayoutParams(-1, -2));
-        setContentView(rootLl);
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.addView(rootLl, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(wrap);
+        try { drawer = new NavDrawer(this, wrap, navHost); } catch (Throwable t) { Crash.save(this, t); } // القائمة بقت دراور زي الرئيسية
         if (keepOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (getIntent() != null && getIntent().getBooleanExtra("search", false)) {
             getIntent().removeExtra("search");
@@ -196,8 +199,49 @@ public class MushafActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (drawer != null && drawer.isOpen()) {
+            if (drawer.isIndexShown()) drawer.hideIndex(); else drawer.close();
+            return;
+        }
         if (full) { setFull(false); return; }
         super.onBackPressed();
+    }
+
+    // ---------------------------------------------------------------- الدراور
+    NavDrawer drawer;
+
+    final NavDrawer.Host navHost = new NavDrawer.Host() {
+        @Override public boolean dark() { return dark; }
+        @Override public int txt() { return TXT; }
+        @Override public int sub() { return SUB; }
+        @Override public int card() { return dark ? 0xFF0C1F18 : 0xFFFFFFFF; }
+        @Override public int accent() { return dark ? 0xFF34D399 : 0xFF0B7A48; }
+        @Override public void nav(int tab) {
+            drawer.close();
+            if (tab == 100) return; // إحنا في المصحف أصلاً
+            Intent i = new Intent(MushafActivity.this, MainActivity.class);
+            i.putExtra("tab", tab);
+            i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            startActivity(i);
+        }
+        @Override public void page(int p) { drawer.close(); go(p); }
+        @Override public void theme(int t) { setUiTheme(t); }
+        @Override public void readerTool(int tool) {
+            if (tool == 0) size(2);
+            else if (tool == 1) size(-2);
+            else if (tool == 2) keepToggle();
+            else if (tool == 3) goTo();
+        }
+        @Override public boolean reader() { return true; }
+        @Override public int tab() { return 100; }
+    };
+
+    /** نفس مبدّل المظهر اللي في الرئيسية: بيحكم القارئ كمان. */
+    void setUiTheme(int t) {
+        Prefs.setUiTheme(this, t);
+        if (t == Prefs.UI_LIGHT) MushafData.sp(this).edit().putInt("mode", 0).apply();
+        else if (t == Prefs.UI_DARK) MushafData.sp(this).edit().putInt("mode", 1).apply();
+        recreate();
     }
     void size(int d) { int s = Math.max(16, Math.min(40, fontSize() + d)); MushafData.sp(this).edit().putInt("size", s).apply(); show(); }
 

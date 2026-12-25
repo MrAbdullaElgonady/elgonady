@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
         Crash.install(getApplicationContext());
         try { Prefs.bumpOpens(this); } catch (Throwable ignored) { }
         try { Notifier.allChannels(this); } catch (Throwable ignored) { }
-        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        dark = Prefs.dark(this); // مبدّل المظهر في الدراور بيحكم: زي الجهاز / فاتح / غامق
         BG = dark ? 0xFF061410 : 0xFFF4FBF7; CARD = dark ? 0xFF0C1F18 : 0xFFFFFFFF;
         TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
         ACC = accent();
@@ -823,45 +823,53 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- drawer
+    NavDrawer navDrawer;
+
+    final NavDrawer.Host navHost = new NavDrawer.Host() {
+        @Override public boolean dark() { return dark; }
+        @Override public int txt() { return TXT; }
+        @Override public int sub() { return SUB; }
+        @Override public int card() { return CARD; }
+        @Override public int accent() { return ACC; }
+        @Override public void nav(int tab) { goNav(tab); }
+        @Override public void page(int p) { openMushafPage(p); }
+        @Override public void theme(int t) { setUiTheme(t); }
+        @Override public void readerTool(int tool) { }
+        @Override public boolean reader() { return false; }
+        @Override public int tab() { return navSel; }
+    };
+
     void buildDrawer() {
-        rootFrame.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        drawerScrim = new View(this); drawerScrim.setBackgroundColor(0x88000000); drawerScrim.setAlpha(0f); drawerScrim.setVisibility(View.GONE);
-        drawerScrim.setOnClickListener(v -> closeDrawer());
-        rootFrame.addView(drawerScrim, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(dark ? 0xFF07201A : 0xFFF4FBF7); panel.setElevation(dp(14));
-        panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        panel.setPadding(dp(14), dp(22), dp(14), dp(14));
-        TextView ttl = text("نور الجنيدي", 19, TXT, true); ttl.setPadding(dp(12), 0, dp(12), dp(4)); panel.addView(ttl);
-        TextView stl = text("آيات وأذكار هادية على شاشتك", 12, SUB, false); stl.setPadding(dp(12), 0, dp(12), dp(14)); panel.addView(stl);
-        View div = new View(this); div.setBackgroundColor(dark ? 0xFF1C3A2C : 0xFFD3E9DF); panel.addView(div, new LinearLayout.LayoutParams(-1, dp(1)));
-        drawerList = new LinearLayout(this); drawerList.setOrientation(LinearLayout.VERTICAL); drawerList.setPadding(0, dp(12), 0, 0);
-        panel.addView(drawerList, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView foot = text("الإصدار 22.0", 11, SUB, false); foot.setPadding(dp(12), dp(8), dp(12), 0); panel.addView(foot);
-
-        drawerPanel = panel;
-        int w = Math.min(dp(296), (int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, -1);
-        lp.gravity = Gravity.RIGHT | Gravity.TOP;
-        rootFrame.addView(panel, lp);
-        panel.setTranslationX(w);
-        fillDrawer();
+        try {
+            navDrawer = new NavDrawer(this, rootFrame, navHost);
+        } catch (Throwable t) {
+            Crash.save(this, t); // لو الدراور وقع، التطبيق يفتح عادي
+        }
     }
 
-    void fillDrawer() {
-        if (drawerList == null) return;
-        drawerList.removeAllViews();
-        for (int k = 0; k < NAV_LABELS.length; k++) {
-            if (NAV_TABS[k] == 10 && !SalahLog.on(this)) continue; // اختيارية: التبويب بيظهر بس لما المستخدم يفعّلها
-            final int idx = k; boolean on = NAV_TABS[k] == navSel;
-            TextView t = text(NAV_LABELS[k], 16, on ? Color.WHITE : (NAV_TABS[k] == 7 ? ACC : TXT), on);
-            t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); t.setPadding(dp(18), 0, dp(18), 0);
-            t.setBackground(round(on ? ACC : 0, 20, 0, 0));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50)); lp.bottomMargin = dp(4);
-            drawerList.addView(t, lp);
-            t.setOnClickListener(v -> { closeDrawer(); goNav(NAV_TABS[idx]); });
-        }
+    void fillDrawer() { if (navDrawer != null) navDrawer.refresh(); }
+    void openDrawer() { if (navDrawer != null) navDrawer.open(); }
+    void closeDrawer() { if (navDrawer != null) navDrawer.close(); }
+
+    void openMushafPage(int page) {
+        closeDrawer();
+        navSel = 100;
+        fillDrawer();
+        Intent i = new Intent(this, MushafActivity.class);
+        i.putExtra("page", Math.max(1, page));
+        startActivity(i);
+    }
+
+    /** مبدّل المظهر: بيحكم التطبيق كله والقارئ كمان. «سيبيا» اللي المستخدم مختارها بنفسه بتفضل زي ما هي. */
+    void setUiTheme(int t) {
+        try {
+            Prefs.setUiTheme(this, t);
+            int m = MushafData.sp(this).getInt("mode", -1);
+            if (t == Prefs.UI_LIGHT) MushafData.sp(this).edit().putInt("mode", 0).apply();
+            else if (t == Prefs.UI_DARK) MushafData.sp(this).edit().putInt("mode", 1).apply();
+            else if (m == 0 || m == 1) MushafData.sp(this).edit().putInt("mode", -1).apply();
+        } catch (Throwable ignored) { }
+        recreate();
     }
 
     void goNav(int tab) {
@@ -871,24 +879,11 @@ public class MainActivity extends Activity {
     }
     void navHighlight(int tab) { navSel = tab; fillDrawer(); }
 
-    void openDrawer() {
-        if (drawerOpen || drawerPanel == null) return;
-        drawerOpen = true; fillDrawer();
-        drawerScrim.setVisibility(View.VISIBLE);
-        drawerPanel.animate().translationX(0f).setDuration(240).start();
-        drawerScrim.animate().alpha(1f).setDuration(240).start();
-    }
-
-    void closeDrawer() {
-        if (!drawerOpen || drawerPanel == null) return;
-        drawerOpen = false;
-        int w = drawerPanel.getWidth() > 0 ? drawerPanel.getWidth() : dp(296);
-        drawerPanel.animate().translationX(w).setDuration(200).start();
-        drawerScrim.animate().alpha(0f).setDuration(200).withEndAction(() -> drawerScrim.setVisibility(View.GONE)).start();
-    }
-
     @Override public void onBackPressed() {
-        if (drawerOpen) { closeDrawer(); return; }
+        if (navDrawer != null && navDrawer.isOpen()) {
+            if (navDrawer.isIndexShown()) navDrawer.hideIndex(); else navDrawer.close();
+            return;
+        }
         if (curTab != 0) { goNav(0); return; }
         super.onBackPressed();
     }
