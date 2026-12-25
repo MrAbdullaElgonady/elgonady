@@ -2,7 +2,7 @@
   "id": "com.elgonady.lamha.win",
   "name": "لمحة",
   "tagline": "كاميرا لمحة على ويندوز: صور وفيديو وفلاتر، أوفلاين بالكامل.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "الجنيدي",
   "installDirName": "Lamha",
   "entryPoint": "lamha-windows.exe",
