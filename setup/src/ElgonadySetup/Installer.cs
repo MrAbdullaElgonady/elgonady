@@ -229,18 +229,21 @@ namespace ElgonadySetup
         {
             try
             {
-                var type = Type.GetTypeFromProgID("WScript.Shell");
-                if (type == null) { Log.Write("shortcut-failed " + lnkPath + " : no WScript.Shell ProgID"); return; }
-                // النداء المتأخر بالـreflection على __ComObject مش مدعوم في .NET 8، فبنستخدم dynamic (IDispatch)
-                dynamic shell = Activator.CreateInstance(type);
-                dynamic sc = shell.CreateShortcut(lnkPath);
-                sc.TargetPath = target;
-                sc.WorkingDirectory = Path.GetDirectoryName(target);
-                sc.IconLocation = target;
-                sc.Description = name;
-                sc.Save();
-                if (Marshal.IsComObject(sc)) Marshal.ReleaseComObject(sc);
-                if (Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
+                // COM مباشر بـinterfaces معرّفة هنا: النداء المتأخر (reflection على __ComObject)
+                // وdynamic الاتنين بيفشلوا/بيكراشوا في .NET 8 بعد الـtrimming.
+                var link = (IShellLinkW)new ShellLinkCoClass();
+                try
+                {
+                    link.SetPath(target);
+                    link.SetWorkingDirectory(Path.GetDirectoryName(target));
+                    link.SetIconLocation(target, 0);
+                    link.SetDescription(name);
+                    ((IPersistFile)link).Save(lnkPath, true);
+                }
+                finally
+                {
+                    if (Marshal.IsComObject(link)) Marshal.ReleaseComObject(link);
+                }
             }
             catch (Exception ex)
             {
@@ -249,6 +252,43 @@ namespace ElgonadySetup
                     " | inner: " + (ex.InnerException == null ? "-" : ex.InnerException.GetType().Name + ": " + ex.InnerException.Message));
             }
         }
+    }
+
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    internal class ShellLinkCoClass { }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+    internal interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszName, int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszDir, int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszArgs, int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszIconPath, int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, uint dwReserved);
+        void Resolve(IntPtr hwnd, uint fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0000010b-0000-0000-C000-000000000046")]
+    internal interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        void IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
     }
 
     /// <summary>الملف اللي بيقراه برنامج إلغاء التثبيت من جوه مجلد التثبيت.</summary>
