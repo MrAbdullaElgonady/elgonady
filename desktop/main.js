@@ -3,6 +3,7 @@
 const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, powerMonitor, protocol, net, nativeImage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { CITIES, prayerTimes } = require('./prayer');
 
@@ -287,8 +288,24 @@ function registerIpc() {
 /* ---------------- التحديث من جوه التطبيق ---------------- */
 // النسخة الأحدث بتتقرأ من ملف الإصدارات على الموقع، والمقارنة بتحصل مع نسخة التطبيق نفسها.
 const UPDATE_JSON = 'https://elgonady.com/downloads/nur-version.json';
+/* التحديث بيتنزّل ويتشغّل تلقائيًا، فمينفعش نثق في أي دومين أو أي ملف من غير بصمة. */
+const UPDATE_HOSTS = ['elgonady.com', 'www.elgonady.com', 'github.com', 'objects.githubusercontent.com', 'api.github.com'];
+function safeUpdateUrl(u) {
+  try {
+    const x = new URL(String(u));
+    if (x.protocol !== 'https:') return null;
+    if (!UPDATE_HOSTS.includes(x.hostname.toLowerCase())) return null;
+    return x.toString();
+  } catch (e) { return null; }
+}
+function normSha(v) {
+  const m = /^(?:sha256:)?([0-9a-f]{64})$/i.exec(String(v || '').trim());
+  return m ? m[1].toLowerCase() : null;
+}
+function sha256Hex(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 let updateInfo = null;
 let updateFile = null;
+let updateVerified = false;
 
 function sendUpdate(evt) {
   try { if (win && win.webContents) win.webContents.send('app:update', evt); } catch (e) { }
@@ -324,29 +341,31 @@ async function githubLatest() {
       if (!m) continue;
       const exe = (rel.assets || []).find(a => /\.exe$/i.test(String(a.name || '')));
       if (!exe) continue;
-      return { version: m[1], url: exe.browser_download_url, size: Number(exe.size) || 0, notes: [] };
+      return { version: m[1], url: exe.browser_download_url, size: Number(exe.size) || 0, notes: [], sha: normSha(exe.digest) };
     }
   } catch (e) { }
   return null;
 }
 
 async function checkUpdate() {
-  let v = '', url = '', size = 0, notes = [];
+  let v = '', url = '', size = 0, notes = [], sha = null;
   try {
     const res = await net.fetch(UPDATE_JSON + '?t=' + Date.now(), { headers: { 'User-Agent': 'Nur-Elgonady', 'Cache-Control': 'no-cache' } });
     if (res.ok) {
       const d = await res.json();
       const w = (d && d.windows) || {};
-      v = String(w.version || ''); url = String(w.url || ''); size = Number(w.size) || 0;
+      v = String(w.version || ''); url = safeUpdateUrl(w.url) || ''; size = Number(w.size) || 0;
+      sha = normSha(w.sha256);
       notes = Array.isArray(w.notes) ? w.notes.slice(0, 3) : [];
     }
   } catch (e) { }
-  if (!v || !url || !isNewer(v, app.getVersion())) {
+  if (!v || !url || !sha || !isNewer(v, app.getVersion())) {
     const g = await githubLatest();
-    if (g) { v = g.version; url = g.url; size = g.size; notes = g.notes; }
+    if (g) { v = g.version; url = safeUpdateUrl(g.url) || ''; size = g.size; notes = g.notes; sha = g.sha; }
   }
-  if (!v || !url || !isNewer(v, app.getVersion())) { sendUpdate({ type: 'upd', none: true }); return; }
-  updateInfo = { tag: v, url, size, notes };
+  // مفيش بصمة = مفيش تحديث. مش بنعرض على المستخدم حاجة مش قادرين نتأكد منها.
+  if (!v || !url || !sha || !isNewer(v, app.getVersion())) { sendUpdate({ type: 'upd', none: true }); return; }
+  updateInfo = { tag: v, url, size, notes, sha };
   sendUpdate({ type: 'upd', tag: v, notes, size });
 }
 
@@ -359,6 +378,8 @@ async function downloadUpdate() {
     const dest = path.join(dir, 'Nur-Elgonady-Setup-' + updateInfo.tag.replace(/^v/, '') + '.exe');
     const res = await net.fetch(updateInfo.url);
     if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    // بعد التحويل لازم يكون على دومين مسموح كمان
+    if (res.url && !safeUpdateUrl(res.url)) throw new Error('دومين غير مسموح');
     const total = Number(res.headers.get('content-length')) || updateInfo.size || 0;
     const chunks = [];
     let got = 0;
@@ -372,8 +393,17 @@ async function downloadUpdate() {
       const pct = total ? Math.round(got * 100 / total) : 0;
       if (pct !== lastPct) { lastPct = pct; sendUpdate({ type: 'updProgress', pct: pct }); }
     }
-    fs.writeFileSync(dest, Buffer.concat(chunks));
+    const buf = Buffer.concat(chunks);
+    const gotHash = sha256Hex(buf);
+    if (!updateInfo.sha || gotHash !== updateInfo.sha) {
+      try { fs.unlinkSync(dest); } catch (e) { }
+      updateFile = null; updateVerified = false;
+      sendUpdate({ type: 'updError', msg: 'ملف التحديث مش مطابق للبصمة — اترفض' });
+      return;
+    }
+    fs.writeFileSync(dest, buf);
     updateFile = dest;
+    updateVerified = true;
     sendUpdate({ type: 'updDone' });
   } catch (e) {
     sendUpdate({ type: 'updError', msg: 'التنزيل وقف' });
@@ -383,6 +413,7 @@ async function downloadUpdate() {
 function installUpdate() {
   try {
     if (!updateFile || !fs.existsSync(updateFile)) { sendUpdate({ type: 'updError', msg: 'ملف التحديث مش موجود' }); return; }
+    if (!updateVerified) { sendUpdate({ type: 'updError', msg: 'ملف التحديث مش متحقق منه' }); return; }
     require('child_process').spawn(updateFile, [], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => { quitting = true; app.quit(); }, 600);
   } catch (e) {

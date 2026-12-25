@@ -46,10 +46,8 @@ jobs:
             "$BT/apksigner" verify --print-certs Nur-Elgonady-test.apk | head -4
             echo "signed=release" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::KEYSTORE_BASE64 is not set — publishing the debug-signed APK. It cannot be installed over the released 1.38 build without uninstalling first."
-            cp app/build/outputs/apk/debug/app-debug.apk Nur-Elgonady-test.apk
-            "$BT/apksigner" verify --print-certs Nur-Elgonady-test.apk | head -4
-            echo "signed=debug" >> "$GITHUB_OUTPUT"
+            echo "::error::KEYSTORE_BASE64 مش موجود — مش هننشر نسخة ديبج. البناء اتوقف."
+            exit 1
           fi
           "$BT/aapt" dump badging Nur-Elgonady-test.apk | head -1 || true
           ls -l Nur-Elgonady-test.apk

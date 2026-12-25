@@ -31,16 +31,44 @@ public class Updater {
     static final String LIST = "https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases?per_page=20";
     static final Handler H = new Handler(Looper.getMainLooper());
 
-    public static class Info { public String tag, notes, apkUrl; public long size; }
+    public static class Info { public String tag, notes, apkUrl, sha256; public long size; }
     public interface Result { void on(Info info, String error); } // info == null && error == null -> up to date
     public interface Progress { void on(int pct, File done, String error); }
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("upd", Context.MODE_PRIVATE); }
+
+    /** الدومينات المسموح التنزيل منها بس. أي دومين تاني = مرفوض. */
+    static final String[] OK_HOSTS = {"github.com", "objects.githubusercontent.com", "elgonady.com", "www.elgonady.com"};
+
+    static String safeUrl(String u) {
+        try {
+            URL x = new URL(u);
+            if (!"https".equalsIgnoreCase(x.getProtocol())) return null;
+            String h = x.getHost() == null ? "" : x.getHost().toLowerCase(Locale.US);
+            for (String ok : OK_HOSTS) if (h.equals(ok)) return u;
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** بياخد "sha256:abc…" أو "abc…" وبيرجع ٦٤ حرف hex صغيرة، أو null لو مش صالحة. */
+    static String normSha(String v) {
+        if (v == null) return null;
+        String t = v.trim().toLowerCase(Locale.US);
+        if (t.startsWith("sha256:")) t = t.substring(7);
+        return t.matches("[0-9a-f]{64}") ? t : null;
+    }
+
+    static String hex(byte[] b) {
+        StringBuilder sb = new StringBuilder(b.length * 2);
+        for (byte x : b) sb.append(String.format(Locale.US, "%02x", x));
+        return sb.toString();
+    }
     public static Info cached(Context c) {
         SharedPreferences p = sp(c);
         String t = p.getString("tag", null); if (t == null) return null;
         Info i = new Info(); i.tag = t; i.notes = p.getString("notes", ""); i.apkUrl = p.getString("url", ""); i.size = p.getLong("size", 0);
-        return isNewer(c, i.tag, p.getLong("pub", 0)) ? i : null;
+        i.sha256 = p.getString("sha", null);
+        return (i.sha256 != null && safeUrl(i.apkUrl) != null && isNewer(c, i.tag, p.getLong("pub", 0))) ? i : null;
     }
 
     static long installTime(Context c) {
@@ -73,24 +101,27 @@ public class Updater {
                 h.setRequestProperty("Accept", "application/vnd.github+json"); h.setRequestProperty("User-Agent", "NurAljunaidi");
                 if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
                 JSONArray rels = new JSONArray(readAll(h.getInputStream()));
-                String tag = null, notes = "", url = null; long size = 0, pub = 0;
+                String tag = null, notes = "", url = null, sha = null; long size = 0, pub = 0;
                 for (int r = 0; r < rels.length(); r++) {
                     JSONObject rel = rels.getJSONObject(r);
                     JSONArray as = rel.optJSONArray("assets");
-                    String u = null; long sz = 0;
+                    String u = null, sh = null; long sz = 0;
                     for (int i = 0; as != null && i < as.length(); i++) {
                         JSONObject a = as.getJSONObject(i);
-                        if (a.optString("name").endsWith(".apk")) { u = a.getString("browser_download_url"); sz = a.optLong("size"); break; }
+                        if (a.optString("name").endsWith(".apk")) { u = a.getString("browser_download_url"); sz = a.optLong("size"); sh = normSha(a.optString("digest", "")); break; }
                     }
                     if (u == null) continue;
-                    tag = rel.getString("tag_name"); notes = rel.optString("body", ""); url = u; size = sz;
+                    u = safeUrl(u);
+                    if (u == null) continue;   // دومين مش مسموح
+                    if (sh == null) continue;  // مفيش بصمة = منقبلوش
+                    tag = rel.getString("tag_name"); notes = rel.optString("body", ""); url = u; size = sz; sha = sh;
                     pub = parseDate(rel.optString("published_at"));
                     break;
                 }
                 if (tag == null) throw new Exception("no apk");
                 sp(c).edit().putLong("last", System.currentTimeMillis()).putString("tag", tag).putString("notes", notes)
-                    .putString("url", url).putLong("size", size).putLong("pub", pub).apply();
-                if (isNewer(c, tag, pub)) { found = new Info(); found.tag = tag; found.notes = notes; found.apkUrl = url; found.size = size; }
+                    .putString("url", url).putLong("size", size).putLong("pub", pub).putString("sha", sha).apply();
+                if (isNewer(c, tag, pub)) { found = new Info(); found.tag = tag; found.notes = notes; found.apkUrl = url; found.size = size; found.sha256 = sha; }
             } catch (Exception e) { err = "مفيش إنترنت أو مفيش رد دلوقتي"; }
             final Info f = found; final String e2 = err;
             H.post(() -> cb.on(f, e2));
@@ -114,7 +145,11 @@ public class Updater {
             for (File f : dir.listFiles()) f.delete();
             File out = new File(dir, "nur-update.apk");
             try {
-                HttpURLConnection h = (HttpURLConnection) new URL(info.apkUrl).openConnection();
+                String safe = safeUrl(info.apkUrl);
+                if (safe == null) throw new Exception("دومين غير مسموح");
+                if (info.sha256 == null) throw new Exception("مفيش بصمة");
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                HttpURLConnection h = (HttpURLConnection) new URL(safe).openConnection();
                 h.setConnectTimeout(10000); h.setReadTimeout(20000); h.setInstanceFollowRedirects(true);
                 h.setRequestProperty("User-Agent", "NurAljunaidi");
                 if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
@@ -122,12 +157,13 @@ public class Updater {
                 try (InputStream in = h.getInputStream(); FileOutputStream fo = new FileOutputStream(out)) {
                     byte[] b = new byte[32768]; int n;
                     while ((n = in.read(b)) > 0) {
-                        fo.write(b, 0, n); got += n;
+                        fo.write(b, 0, n); got += n; md.update(b, 0, n);
                         int pct = total > 0 ? (int) (got * 100 / total) : 0;
                         if (pct != last) { last = pct; final int pp = pct; H.post(() -> cb.on(pp, null, null)); }
                     }
                 }
                 if (total > 0 && got < total) throw new Exception("short");
+                if (!hex(md.digest()).equalsIgnoreCase(info.sha256)) throw new Exception("hash");
                 H.post(() -> cb.on(100, out, null));
             } catch (Exception e) { out.delete(); H.post(() -> cb.on(0, null, "التنزيل وقف. حاول تاني بعد شوية")); }
         }).start();
