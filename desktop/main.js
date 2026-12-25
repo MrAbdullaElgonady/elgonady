@@ -337,7 +337,8 @@ async function githubLatest() {
     if (!res.ok) return null;
     const list = await res.json();
     for (const rel of (Array.isArray(list) ? list : [])) {
-      const m = /^desktop-v?(\d+\.\d+\.\d+)/.exec(String(rel.tag_name || ''));
+      // التاج بيبقى desktop-v1.41.0.26 ونسخة التطبيق 1.41 — لازم نقارن الرقم كامل، وإلا التحديث عمره ما يظهر
+      const m = /^desktop-v?(\d+(?:\.\d+)+)/.exec(String(rel.tag_name || ''));
       if (!m) continue;
       const exe = (rel.assets || []).find(a => /\.exe$/i.test(String(a.name || '')));
       if (!exe) continue;
