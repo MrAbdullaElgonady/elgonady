@@ -48,6 +48,7 @@ public class QuranService extends Service {
     static String lastError;      // رسالة آخر فشل — الشريط بيعرضها
     static boolean pausedByAdhan; // اتوقف مؤقتاً عشان الأذان
     static long sleepUntil;       // مؤقت النوم — وقت الوقوف (٠ = مقفول)
+    static int repDone;           // كام مرة اتكررت الوحدة الحالية (آية أو سورة)
 
     MediaPlayer mp;
     static MediaPlayer live;   // للقراءة بس (الموضع والمدة للشريط)
@@ -73,6 +74,7 @@ public class QuranService extends Service {
     /** تشغيل من آية معيّنة (فهرسها في MushafData.all). */
     public static void play(Context c, int at) {
         idx = Math.max(0, at);
+        repDone = 0;
         wantPlay = true;
         Intent i = new Intent(c, QuranService.class).setAction(A_PLAY);
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
@@ -239,6 +241,22 @@ public class QuranService extends Service {
     void nextAyah() {
         int next = idx + 1;
         if (next >= MushafData.all.size()) { wantPlay = false; halt(); stopSelf(); return; }
+
+        // ---- التكرار
+        final int mode = Prefs.qRepeatMode(this), count = Prefs.qRepeatCount(this);
+        final int curS = MushafData.all.get(idx).n, nxS = MushafData.all.get(next).n;
+        if (mode == 1) { // نفس الآية
+            if (count == 0 || repDone + 1 < count) { repDone++; load(); return; }
+            repDone = 0; // خلصنا العدد، نكمّل عادي
+        } else if (mode == 2 && nxS != curS && !Prefs.qStopSurah(this)) { // آخر آية في السورة (إلا لو «آخر السورة» مختار — الوقوف أهم)
+            if (count == 0 || repDone + 1 < count) {
+                repDone++;
+                idx = QuranAudio.surahRange(curS)[0]; // نرجع لأول السورة
+                load();
+                return;
+            }
+            repDone = 0;
+        }
         // إعداد «سورة واحدة بس»: نقف عند آخر آية في السورة
         if (Prefs.qSingle(this) && MushafData.all.get(next).n != MushafData.all.get(idx).n) {
             wantPlay = false; halt(); publish(); stopSelf(); return;
@@ -256,6 +274,7 @@ public class QuranService extends Service {
         int next = idx + dir;
         if (next < 0 || next >= MushafData.all.size()) return;
         idx = next;
+        repDone = 0;
         load();
     }
 

@@ -151,6 +151,40 @@ public class ListenSheet {
         ot.setOnClickListener(v -> { Prefs.setQSingle(a, !single); d.dismiss(); show(a, surah); });
         box.addView(one);
 
+        // ---- التكرار
+        final int rm = Prefs.qRepeatMode(a), rc2 = Prefs.qRepeatCount(a);
+        box.addView(label(a, rm == 0 ? "التكرار" : ("التكرار: " + (rm == 1 ? "الآية" : "السورة")
+                + " · " + (rc2 == 0 ? "مستمر" : MushafData.ar(rc2) + (rc2 == 1 ? " مرة" : " مرات"))), sub));
+        LinearLayout rmode = new LinearLayout(a);
+        rmode.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        String[] ml = {"مقفول", "الآية", "السورة"};
+        for (int i = 0; i < 3; i++) {
+            final int mv = i;
+            TextView c = chip(a, ml[i], rm == mv, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 38), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            rmode.addView(c, lp);
+            c.setOnClickListener(v -> { Prefs.setQRepeatMode(a, mv); d.dismiss(); show(a, surah); });
+        }
+        box.addView(rmode);
+        LinearLayout rcnt = new LinearLayout(a);
+        rcnt.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int[] cvals = {1, 3, 5, 0};
+        String[] clab = {"مرة", "٣", "٥", "مستمر"};
+        for (int i = 0; i < cvals.length; i++) {
+            final int cv = cvals[i];
+            TextView c = chip(a, clab[i], rc2 == cv, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 36), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            rcnt.addView(c, lp);
+            c.setOnClickListener(v -> {
+                Prefs.setQRepeatCount(a, cv);
+                if (Prefs.qRepeatMode(a) == 0) Prefs.setQRepeatMode(a, 1);
+                d.dismiss(); show(a, surah);
+            });
+        }
+        box.addView(rcnt);
+
         // ---- تنزيل السورة
         box.addView(label(a, "السورة الحالية: " + sName, sub));
         LinearLayout dl = new LinearLayout(a);

@@ -128,6 +128,13 @@ public class Prefs {
     public static int qQuality(Context c) { return sp(c).getInt("qQ", 128); }
     public static void setQQuality(Context c, int v) { sp(c).edit().putInt("qQ", v).apply(); }
     public static boolean qSingle(Context c) { return sp(c).getBoolean("qSingle", false); }
+    /** التكرار: ٠ مقفول، ١ الآية، ٢ السورة. */
+    public static int qRepeatMode(Context c) { return sp(c).getInt("qRepMode", 0); }
+    public static void setQRepeatMode(Context c, int v) { sp(c).edit().putInt("qRepMode", v).apply(); }
+    /** عدد المرات: ١/٣/٥، و٠ = مستمر. */
+    public static int qRepeatCount(Context c) { return sp(c).getInt("qRepCount", 1); }
+    public static void setQRepeatCount(Context c, int v) { sp(c).edit().putInt("qRepCount", v).apply(); }
+
     /** مؤقت النوم: ٠ = مقفول، أو ١٥/٣٠/٦٠ دقيقة. */
     public static int qSleep(Context c) { return sp(c).getInt("qSleep", 0); }
     public static void setQSleep(Context c, int v) { sp(c).edit().putInt("qSleep", v).apply(); }
