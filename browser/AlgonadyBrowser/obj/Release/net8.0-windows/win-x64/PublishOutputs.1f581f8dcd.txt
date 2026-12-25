@@ -1,5 +1,0 @@
-/tmp/br2/out/AlgonadyBrowser-Test.pdb
-/tmp/br2/out/Microsoft.Web.WebView2.Core.xml
-/tmp/br2/out/Microsoft.Web.WebView2.WinForms.xml
-/tmp/br2/out/Microsoft.Web.WebView2.Wpf.xml
-/tmp/br2/out/AlgonadyBrowser-Test.exe
