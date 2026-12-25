@@ -83,6 +83,13 @@ public class QuranService extends Service {
     public static void next(Context c) { c.startService(new Intent(c, QuranService.class).setAction(A_NEXT)); }
     public static int currentIndex() { return idx; }
 
+    /** فهرس آخر آية سمعها المستخدم (مقصوص على حدود البيانات)، أو -١ لو مفيش. */
+    public static int resumeIndex(Context c) {
+        int v = Prefs.qLast(c);
+        if (v < 0 || MushafData.all == null || MushafData.all.isEmpty()) return -1;
+        return Math.max(0, Math.min(MushafData.all.size() - 1, v));
+    }
+
     // ------------------------------------------------------------------ دورة الحياة
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -142,6 +149,9 @@ public class QuranService extends Service {
         if (!MushafData.ready(this) || idx < 0 || idx >= MushafData.all.size()) return;
         if (!focus()) return;
         final int at = idx;
+        // نسجّل مكان التوقف مع كل آية — «كمّل من حيث وقفت»
+        Prefs.setQLast(this, at);
+        Prefs.setQLastAt(this, System.currentTimeMillis());
         try {
             mp = new MediaPlayer();
             live = mp;

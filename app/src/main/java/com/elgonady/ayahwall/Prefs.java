@@ -128,6 +128,12 @@ public class Prefs {
     public static int qQuality(Context c) { return sp(c).getInt("qQ", 128); }
     public static void setQQuality(Context c, int v) { sp(c).edit().putInt("qQ", v).apply(); }
     public static boolean qSingle(Context c) { return sp(c).getBoolean("qSingle", false); }
+    /** آخر آية سمعها المستخدم — «كمّل من حيث وقفت». */
+    public static int qLast(Context c) { return sp(c).getInt("qLast", -1); }
+    public static void setQLast(Context c, int v) { sp(c).edit().putInt("qLast", v).apply(); }
+    public static long qLastAt(Context c) { return sp(c).getLong("qLastAt", 0); }
+    public static void setQLastAt(Context c, long v) { sp(c).edit().putLong("qLastAt", v).apply(); }
+
     public static void setQSingle(Context c, boolean v) { sp(c).edit().putBoolean("qSingle", v).apply(); }
 
     public static boolean unlockOn(Context c) { return sp(c).getBoolean("uOn", false); }

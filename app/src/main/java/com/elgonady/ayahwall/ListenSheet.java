@@ -48,6 +48,36 @@ public class ListenSheet {
         String[] names = Ayat.surahNames(a);
         String sName = names != null && surah >= 1 && surah <= 114 ? names[surah - 1] : "";
 
+        // ---- كمّل من حيث وقفت
+        final int last = QuranService.resumeIndex(a);
+        if (last >= 0 && MushafData.all != null) {
+            Ayat.A x = MushafData.all.get(last);
+            LinearLayout rc = new LinearLayout(a);
+            rc.setOrientation(LinearLayout.VERTICAL);
+            rc.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            GradientDrawable rbg = new GradientDrawable();
+            rbg.setColor(dark ? 0xFF12352A : 0xFFE8F6EF);
+            rbg.setCornerRadius(dp(a, 14));
+            rc.setBackground(rbg);
+            rc.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 10));
+            TextView rt = new TextView(a);
+            rt.setText("كمّل من حيث وقفت");
+            rt.setTextSize(14);
+            rt.setTypeface(Fonts.get(a, 0), Typeface.BOLD);
+            rt.setTextColor(ink);
+            rc.addView(rt);
+            TextView rs = new TextView(a);
+            rs.setText("سورة " + x.s + " · آية " + MushafData.ar(x.a));
+            rs.setTextSize(11.5f);
+            rs.setTextColor(sub);
+            rs.setPadding(0, dp(a, 2), 0, 0);
+            rc.addView(rs);
+            rc.setOnClickListener(v -> { d.dismiss(); QuranService.play(a, last); });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = dp(a, 10);
+            box.addView(rc, rlp);
+        }
+
         // ---- القارئ
         box.addView(label(a, "القارئ", sub));
         LinearLayout rec = new LinearLayout(a);
