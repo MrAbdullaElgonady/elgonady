@@ -16,6 +16,9 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <DebugType>none</DebugType>
+    <!-- PublishTrimmed بيقفل الـbuilt-in COM افتراضياً، والاختصارات بتتعمل بـWScript.Shell (COM).
+         من غير السطر ده اختصار سطح المكتب وقائمة ابدأ بيتكسروا بـNotSupportedException. -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
 
   <ItemGroup>
