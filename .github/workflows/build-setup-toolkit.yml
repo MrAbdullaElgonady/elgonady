@@ -28,7 +28,11 @@ jobs:
           -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/uninstall
 
       - name: Embed the uninstaller in the setup template
-        run: Copy-Item out/uninstall/ElgonadyUninstall.exe src/ElgonadySetup/Resources/ElgonadyUninstall.exe -Force
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src/ElgonadySetup/Resources | Out-Null
+          Copy-Item out/uninstall/ElgonadyUninstall.exe src/ElgonadySetup/Resources/ElgonadyUninstall.exe -Force
+          if (-not (Test-Path src/ElgonadySetup/Resources/ElgonadyUninstall.exe)) { throw 'uninstaller not embedded' }
 
       - name: Publish the setup template
         run: >
