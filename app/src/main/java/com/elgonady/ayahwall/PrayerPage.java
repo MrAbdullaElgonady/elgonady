@@ -124,7 +124,7 @@ public class PrayerPage {
 
         final TextView ts = a.text("جرّبه بنفسك: بيتظبط كتنبيه حقيقي بعد دقيقة، اقفل التطبيق واسحبه من قائمة التطبيقات المفتوحة واستنى.", 12, a.SUB, false);
         ts.setLineSpacing(0, 1.25f); ts.setPadding(0, a.dp(6), 0, a.dp(8)); sc.addView(ts);
-        Button test = a.button("اختبر الأذان بعد دقيقة", false);
+        Button test = a.button("اختبر الأذان", false);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, a.dp(48)); tl.topMargin = a.dp(2);
         sc.addView(test, tl);
         test.setOnClickListener(v -> {

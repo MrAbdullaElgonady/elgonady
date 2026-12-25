@@ -8,11 +8,11 @@ import java.util.Set;
 public class Prefs {
     public static final String[] TARGETS = {"الرئيسية", "القفل", "الاتنين"};
     public static final int[] MINUTES = {15, 60, 360, 1440};
-    public static final String[] INTERVALS = {"15 دقيقة", "ساعة", "6 ساعات", "يوم"};
+    public static final String[] INTERVALS = {"١٥ دقيقة", "ساعة", "٦ ساعات", "يوم"};
     public static final String[] SOURCES = {"آيات", "مفضلتي", "نصي", "البسملة"};
     public static final String[] UNLOCK_EVENTS = {"عند القفل", "عند الفتح"};
     public static final int[] GAP_SECONDS = {10, 60, 300, 1800};
-    public static final String[] GAPS = {"10 ثواني", "دقيقة", "5 دقايق", "30 دقيقة"};
+    public static final String[] GAPS = {"١٠ ثواني", "دقيقة", "٥ دقايق", "٣٠ دقيقة"};
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("ayahwall", Context.MODE_PRIVATE); }
 

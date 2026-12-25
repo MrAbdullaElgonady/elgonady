@@ -299,8 +299,8 @@ public class NavDrawer {
     void item(String label, int icon, final int tab, boolean on, boolean opensIndex) {
         LinearLayout r = row(label, icon, on);
         if (opensIndex) {
-            TextView cv = text("‹", 15, h.sub(), false);
-            r.addView(cv);
+            // سهم الفهرس: أيقونة مرسومة (مش حرف) عشان تطلع سليمة في RTL
+            r.addView(new NavIcon(a, NavIcon.BACK, h.sub(), 15));
         }
         r.setOnClickListener(v -> {
             if (opensIndex) { showIndex(); return; }
@@ -332,11 +332,12 @@ public class NavDrawer {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         r.setPadding(dp(12), 0, dp(12), 0);
-        r.setBackground(round(on ? h.accent() : 0, 14, 0, 0));
+        int onFg = h.dark() ? 0xFF12210B : 0xFFFFFFFF;
+        r.setBackground(round(on ? (h.dark() ? gold() : h.accent()) : 0, 14, 0, 0));
 
-        r.addView(new NavIcon(a, icon, on ? (h.dark() ? 0xFF04120E : 0xFFFFFFFF) : h.txt(), 19),
+        r.addView(new NavIcon(a, icon, on ? onFg : h.txt(), 19),
             new LinearLayout.LayoutParams(dp(19), dp(19)));
-        TextView t = text(label, 14, on ? (h.dark() ? 0xFF04120E : 0xFFFFFFFF) : h.txt(), true);
+        TextView t = text(label, 14, on ? onFg : h.txt(), true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         tlp.setMarginStart(dp(11));
         r.addView(t, tlp);

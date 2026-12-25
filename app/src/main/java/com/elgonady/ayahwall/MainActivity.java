@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     PrayerPage prayerPage; HomePage homePage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
     View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
-    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "السبحة", "الصلاة والأذان", "صلواتي", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
+    final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "المسبحة", "الصلاة والأذان", "صلواتي", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
     final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 10, 9, 5, 0, 4, 7};
     ImageView preview; TextView favBtn, batteryStatus;
     LinearLayout themeRow, targetRow, intervalRow, srcRow, srcArea, fontRow, unlockEvRow, unlockGapRow;
@@ -312,10 +312,10 @@ public class MainActivity extends Activity {
         final Button go = button("نزّل وسطّب", true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, dp(46)); gl.topMargin = dp(10); c.addView(go, gl);
         go.setOnClickListener(v -> {
-            go.setEnabled(false); st.setText("بينزّل... 0%");
+            go.setEnabled(false); st.setText("بينزّل… ٠٪");
             Updater.download(this, in, (pct, file, err) -> {
                 if (err != null) { st.setText(err); go.setEnabled(true); return; }
-                if (file == null) { st.setText("بينزّل... " + pct + "%"); return; }
+                if (file == null) { st.setText("بينزّل… " + MushafData.ar(pct) + "٪"); return; }
                 st.setText("خلص التنزيل");
                 go.setEnabled(true); go.setText("سطّب دلوقتي");
                 go.setOnClickListener(v2 -> installOrAsk(file));
@@ -459,7 +459,7 @@ public class MainActivity extends Activity {
         ssw.setChecked(Prefs.shadeOn(this)); shc.addView(ssw);
         TextView shd = text("إشعار واحد هادي من غير صوت: الصلاة الجاية وفاضل قد إيه، ومعاه زراير سريعة للمصحف والأذكار والمواقيت. مغلق افتراضياً، ولو قفلته بيختفي خالص.", 12, SUB, false);
         shd.setPadding(0, dp(6), 0, dp(10)); shd.setLineSpacing(0, 1.3f); shc.addView(shd);
-        Button nst = button("إعدادات إشعارات التطبيق", false); shc.addView(nst);
+        Button nst = button("إشعارات التطبيق", false); shc.addView(nst);
         nst.setOnClickListener(v -> openNotifSettings());
         ssw.setOnCheckedChangeListener((b, on) -> {
             Prefs.setShadeOn(this, on);
@@ -1303,12 +1303,12 @@ public class MainActivity extends Activity {
                 .setPositiveButton(Speaker.voiceMissing(this) ? "نزّل الصوت العربي" : "تمام", (dd0, ww0) -> { if (Speaker.voiceMissing(this)) Speaker.openInstall(this); })
                 .setNegativeButton("إلغاء", null).show();
         }));
-        Button sc = button("اختار تسجيل من عندي", false);
+        Button sc = button("تسجيل من عندي", false);
         LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(-1, dp(44)); scl.topMargin = dp(6); c.addView(sc, scl);
         sc.setOnClickListener(v -> { Intent pi = new Intent(Intent.ACTION_GET_CONTENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE);
             try { startActivityForResult(Intent.createChooser(pi, "اختار تسجيل"), 13); } catch (Exception e) { Toast.makeText(this, "مفيش تطبيق ملفات متاح", Toast.LENGTH_SHORT).show(); } });
         if (Speaker.customFile(this).exists()) {
-            Button sr = button("استخدم التسجيلات الأصلية", false);
+            Button sr = button("التسجيلات الأصلية", false);
             LinearLayout.LayoutParams srl = new LinearLayout.LayoutParams(-1, dp(44)); srl.topMargin = dp(6); c.addView(sr, srl);
             sr.setOnClickListener(v -> { Speaker.removeCustom(this); Toast.makeText(this, "رجعنا للتسجيلات الأصلية", Toast.LENGTH_SHORT).show(); sr.setVisibility(View.GONE); });
         }
