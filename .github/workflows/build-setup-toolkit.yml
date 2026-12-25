@@ -70,20 +70,25 @@ jobs:
           }
           '@
           $cfg | Out-File -Encoding utf8 sample/app.json
-          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.zip --config sample/app.json --out sample/Test-Setup-0.0.1-test-1.exe
-          if (-not (Test-Path sample/Test-Setup-0.0.1-test-1.exe)) { throw "builder produced nothing" }
+          & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 sample/payload.7z .\sample\app\* | Out-Null
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.zip --config sample/app.json --out sample/Test-Setup-zip-0.0.1-test-1.exe
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.7z --config sample/app.json --out sample/Test-Setup-7z-0.0.1-test-1.exe
+          foreach ($f in @("sample/Test-Setup-zip-0.0.1-test-1.exe", "sample/Test-Setup-7z-0.0.1-test-1.exe")) {
+            if (-not (Test-Path $f)) { throw "builder produced nothing: $f" }
+            Get-Item $f | Select-Object Name, Length
+          }
 
       - name: Screenshot the installer window
         shell: pwsh
         run: |
-          ./sample/Test-Setup-0.0.1-test-1.exe --screenshot sample/setup-window.png
+          ./sample/Test-Setup-7z-0.0.1-test-1.exe --screenshot sample/setup-window.png
           if (-not (Test-Path sample/setup-window.png)) { throw "no screenshot" }
 
       - name: Silent install test
         shell: pwsh
         run: |
           $target = Join-Path $env:TEMP "ElgonadySetupTest"
-          ./sample/Test-Setup-0.0.1-test-1.exe --silent-install $target
+          ./sample/Test-Setup-7z-0.0.1-test-1.exe --silent-install $target
           if ($LASTEXITCODE -ne 0) { throw "silent install failed with $LASTEXITCODE" }
           if (-not (Test-Path (Join-Path $target "TestApp.exe"))) { throw "app files missing" }
           if (-not (Test-Path (Join-Path $target "Uninstall.exe"))) { throw "uninstaller missing" }
@@ -105,6 +110,19 @@ jobs:
           if (Test-Path $target) { throw "install dir still there" }
           if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest") { throw "registry key still there" }
           "uninstall ok"
+
+      - name: Silent install test (zip payload)
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "ElgonadySetupTestZip"
+          ./sample/Test-Setup-zip-0.0.1-test-1.exe --silent-install $target
+          if ($LASTEXITCODE -ne 0) { throw "zip silent install failed" }
+          if (-not (Test-Path (Join-Path $target "TestApp.exe"))) { throw "zip payload files missing" }
+          Remove-Item -Recurse -Force $target
+          Remove-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path "$env:USERPROFILE\Desktop\تطبيق تجريبي.lnk" -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\تطبيق تجريبي.lnk" -Force -ErrorAction SilentlyContinue
+          "zip payload ok"
 
       - name: Pack the toolkit
         shell: pwsh

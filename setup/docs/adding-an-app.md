@@ -5,7 +5,7 @@
 1. في `package.json`: حط `"executableName"` في `build.win` باسم لاتيني (`Lamha`, `Watr`, `NurElgonady`)
    عشان مسار ملف التشغيل يبقى ثابت في كل بيئات البناء.
 2. في الـworkflow: استبدل `electron-builder --win nsis` بـ`electron-builder --win dir --x64`،
-   وبعدها `Compress-Archive` على `dist/win-unpacked/*`.
+   وبعدها `7z a -t7z -mx=9 payload.7z .\dist\win-unpacked\*` (7z موجود على runners ويندوز).
 3. نزّل `setup-toolkit.zip` من release `setup-v<ver>` بتاع ريبو `elgonady-setup`.
 4. شغّل `ElgonadySetupBuilder.exe` بملف بيانات التطبيق والأيقونة.
 5. ارفع الملف الناتج بس (مش محتاج portable، لأن «تشغيل من غير تثبيت» جوّه المثبت).

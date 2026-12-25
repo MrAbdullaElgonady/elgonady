@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -46,13 +47,10 @@ namespace ElgonadySetup.Builder
                 var name = cfg["name"].ToString();
                 var version = cfg["version"].ToString();
 
-                using (var zip = ZipFile.OpenRead(payload))
+                if (!HasEntry(payload, entryPoint))
                 {
-                    if (zip.GetEntry(entryPoint) == null)
-                    {
-                        Console.Error.WriteLine("محتوى التطبيق مفيهوش ملف التشغيل: " + entryPoint);
-                        return 2;
-                    }
+                    Console.Error.WriteLine("محتوى التطبيق مفيهوش ملف التشغيل: " + entryPoint);
+                    return 2;
                 }
 
                 byte[] iconBytes;
@@ -127,17 +125,62 @@ namespace ElgonadySetup.Builder
             return null;
         }
 
+        static bool IsSevenZip(string path)
+        {
+            using (var fs = File.OpenRead(path))
+            {
+                var buf = new byte[6];
+                if (fs.Read(buf, 0, 6) < 6) return false;
+                return buf[0] == 0x37 && buf[1] == 0x7A && buf[2] == 0xBC && buf[3] == 0xAF && buf[4] == 0x27 && buf[5] == 0x1C;
+            }
+        }
+
+        static string Normalize(string key)
+        {
+            return key.Replace('\\', '/').TrimStart('/');
+        }
+
+        static bool HasEntry(string payload, string entryPoint)
+        {
+            var want = Normalize(entryPoint);
+            if (IsSevenZip(payload))
+            {
+                using (var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.Open(payload))
+                    return archive.Entries.Any(e => !e.IsDirectory && Normalize(e.Key) == want);
+            }
+            using (var zip = ZipFile.OpenRead(payload))
+                return zip.GetEntry(entryPoint) != null;
+        }
+
+        static void ExtractEntry(string payload, string entryPoint, string destination)
+        {
+            var want = Normalize(entryPoint);
+            if (IsSevenZip(payload))
+            {
+                using (var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.Open(payload))
+                {
+                    var entry = archive.Entries.FirstOrDefault(e => !e.IsDirectory && Normalize(e.Key) == want);
+                    if (entry == null) return;
+                    using (var input = entry.OpenEntryStream())
+                    using (var output = File.Create(destination))
+                        input.CopyTo(output);
+                }
+                return;
+            }
+            using (var zip = ZipFile.OpenRead(payload))
+            {
+                var entry = zip.GetEntry(entryPoint);
+                if (entry != null) entry.ExtractToFile(destination, true);
+            }
+        }
+
         static byte[] IcoFromPayload(string payload, string entryPoint)
         {
             var temp = Path.Combine(Path.GetTempPath(), "elgicon-" + Guid.NewGuid().ToString("N") + ".exe");
             try
             {
-                using (var zip = ZipFile.OpenRead(payload))
-                {
-                    var entry = zip.GetEntry(entryPoint);
-                    if (entry == null) return null;
-                    entry.ExtractToFile(temp, true);
-                }
+                ExtractEntry(payload, entryPoint, temp);
+                if (!File.Exists(temp)) return null;
                 using (var icon = Icon.ExtractAssociatedIcon(temp))
                 {
                     if (icon == null) return null;

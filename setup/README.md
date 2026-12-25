@@ -26,13 +26,14 @@
 ## إزاي تضيف تطبيق جديد
 
 1. حط ملف بيانات التطبيق في ريبو التطبيق، مثال `installer/lamha.json` (شوف `samples/lamha/`).
-2. في البناء: طلّع مجلد التطبيق (`electron-builder --win dir`) → اضغطه zip → شغّل الأداة:
+2. في البناء: طلّع مجلد التطبيق (`electron-builder --win dir`) → اضغطه بـ7z (`7z a -t7z -mx=9 payload.7z .\win-unpacked\*`) → شغّل الأداة:
 
 ```
 ElgonadySetupBuilder.exe --template ElgonadySetup.exe --payload payload.zip --config lamha.json --icon app/icon-512.png --out Lamha-Setup-0.2.0-test-1.exe
 ```
 
-الأداة بتتحقق إن `entryPoint` موجود جوّه الـzip، وبتاخد الأيقونة من `--icon`
+المثبت بيقرا الاتنين: zip أو 7z (بيتعرف من أول بايت). 7z بيوفّر ~20% في الحجم، فاستخدمه.
+الأداة بتتحقق إن `entryPoint` موجود جوّه المحتوى، وبتاخد الأيقونة من `--icon`
 (لو PNG بتحوّلها لأيقونة ويندوز بكل المقاسات)، وبتلزق المحتوى والبيانات في نهاية القالب.
 
 3. ارفع الملف الناتج على الـrelease. أي نسخة تجريبية اسمها فيه `-test-<رقم>`.
@@ -47,6 +48,8 @@ ElgonadySetupBuilder.exe --template ElgonadySetup.exe --payload payload.zip --co
   الملفات والاختصارات والريجستري، وبعدها إلغاء تثبيت صامت ويتأكد إن مفيش بقايا.
 
 الريبوهات التانية بتاخد `setup-toolkit.zip` من release `setup-v1.0.0`.
+
+**الحجم:** القالب ~23 ميجا (بعد التريم) + محتوى التطبيق مضغوط 7z. يعني مثبت لمحة متوقع ~95 ميجا مقابل 73.5 النهارده.
 
 ## حدود معروفة
 

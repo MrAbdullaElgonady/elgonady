@@ -19,11 +19,20 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <TrimmerRootAssembly Include="SharpCompress" />
+    <TrimmerRootAssembly Include="ElgonadySetup" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="..\..\assets\fonts\Tajawal-Regular.ttf" LogicalName="Tajawal-Regular.ttf" />
     <EmbeddedResource Include="..\..\assets\fonts\Tajawal-Medium.ttf" LogicalName="Tajawal-Medium.ttf" />
     <EmbeddedResource Include="..\..\assets\fonts\Tajawal-Bold.ttf" LogicalName="Tajawal-Bold.ttf" />
     <EmbeddedResource Include="..\..\assets\fonts\Tajawal-ExtraBold.ttf" LogicalName="Tajawal-ExtraBold.ttf" />
     <EmbeddedResource Include="Resources\ElgonadyUninstall.exe" LogicalName="ElgonadyUninstall.exe" Condition="Exists('Resources\ElgonadyUninstall.exe')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.38.0" />
   </ItemGroup>
 
 </Project>

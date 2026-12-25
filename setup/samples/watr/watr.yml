@@ -1,0 +1,149 @@
+name: Build Watr (Android + Windows)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watr-build
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unpack the source bundle if the tree is not there yet
+        run: |
+          if [ ! -d ui ]; then
+            curl -sSL -o /tmp/src.zip "https://github.com/MrAbdullaElgonady/watr/releases/download/v1.0.0/watr-source2.zip"
+            unzip -q -o /tmp/src.zip -d . -x '.github/workflows/*'
+            rm -rf node_modules android/build android/out android/app/src/main/assets/ui
+            git config user.name "watr-bot"
+            git config user.email "watr-bot@users.noreply.github.com"
+            git add -A
+            git commit -m "فكّ حزمة المصدر [skip ci]" || true
+            git push || true
+          fi
+  android:
+    needs: unpack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the version from VERSION
+        run: echo "VERSION_NAME=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Install Android build-tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/watr.keystore
+      - name: Build and sign the APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          VERSION_CODE=$((1000 + ${{ github.run_number }})) VERSION_NAME="$VERSION_NAME" ./build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: watr-apk, path: android/out/Watr.apk, retention-days: 3 }
+
+  windows:
+    needs: unpack
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the version from VERSION
+        shell: bash
+        run: echo "VERSION_NAME=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Copy the shared UI into the desktop shell
+        shell: bash
+        run: mkdir -p desktop/ui && cp -r ui/. desktop/ui/
+      - name: Install
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Build the app folder (no NSIS)
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          npx electron-builder --win --dir --x64 --publish never
+          if (-not (Test-Path "dist/win-unpacked/Watr.exe")) { throw "Watr.exe not built" }
+          & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 dist/payload.7z ".\dist\win-unpacked\*" | Out-Null
+      - name: Get the setup toolkit
+        shell: pwsh
+        run: |
+          curl.exe -L -o toolkit.zip https://github.com/MrAbdullaElgonady/elgonady-setup/releases/download/setup-v1.0.0/setup-toolkit.zip
+          Expand-Archive toolkit.zip -DestinationPath toolkit -Force
+          if (-not (Test-Path toolkit/ElgonadySetupBuilder.exe)) { throw "toolkit missing" }
+      - name: Build the branded installer
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $cfg = Get-Content ../installer/watr.json -Raw | ConvertFrom-Json
+          $cfg.version = "$env:VERSION_NAME-test-${{ github.run_number }}"
+          $cfg | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 dist/watr.json
+          $out = "dist/Watr-Setup-$env:VERSION_NAME-test-${{ github.run_number }}.exe"
+          ../toolkit/ElgonadySetupBuilder.exe --template ../toolkit/ElgonadySetup.exe --payload dist/payload.7z --config dist/watr.json --icon ../icon-512.png --out $out
+          if (-not (Test-Path $out)) { throw "installer not produced" }
+          Get-Item $out | Select-Object Name, Length
+      - name: Screenshot the installer window
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          ./"dist/Watr-Setup-$env:VERSION_NAME-test-${{ github.run_number }}.exe" --screenshot dist/installer-window.png
+          if (-not (Test-Path dist/installer-window.png)) { throw "no screenshot" }
+      - uses: actions/upload-artifact@v4
+        with: { name: watr-windows, path: 'desktop/dist/*.exe', retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: watr-installer-preview, path: 'desktop/dist/installer-window.png', retention-days: 14 }
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the version from VERSION
+        id: v
+        run: echo "name=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { path: dist }
+      - name: Collect files
+        run: |
+          mkdir -p out
+          find dist -name '*.apk' -exec cp {} out/Watr.apk \;
+          find dist -name '*.exe' -exec cp {} out/ \;
+          ls -l out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.name }}
+          name: وتر ${{ steps.v.outputs.name }}
+          body: |
+            نسخة جديدة من وتر: أندرويد + ويندوز.
+
+            - أندرويد: Watr.apk (نفس الحزمة com.elgonady.watr، تُثبّت فوق القديمة)
+            - ويندوز: Watr-Setup (مثبّت) و Watr-Portable (من غير تثبيت)
+          files: |
+            out/Watr.apk
+            out/*.exe
+          fail_on_unmatched_files: false

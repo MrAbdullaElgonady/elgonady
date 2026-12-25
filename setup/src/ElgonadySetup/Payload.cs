@@ -1,17 +1,40 @@
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
+using SharpCompress.Archives.SevenZip;
 
 namespace ElgonadySetup
 {
-    /// <summary>قراءة محتوى التطبيق المضغوط المدمج في نهاية ملف المثبت.</summary>
+    /// <summary>قراءة محتوى التطبيق المدمج في نهاية المثبت (zip أو 7z).</summary>
     public static class Payload
     {
+        static readonly byte[] SevenZipMagic = { 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C };
+
+        public static bool IsSevenZip(Stream s)
+        {
+            var pos = s.Position;
+            var buf = new byte[SevenZipMagic.Length];
+            int read = s.Read(buf, 0, buf.Length);
+            s.Seek(pos, SeekOrigin.Begin);
+            if (read < buf.Length) return false;
+            for (int i = 0; i < buf.Length; i++) if (buf[i] != SevenZipMagic[i]) return false;
+            return true;
+        }
+
         public static void ExtractTo(SetupConfig cfg, string targetDir, Action<int> progress)
         {
             using (var file = File.OpenRead(cfg.SelfPath))
             using (var sub = new SubStream(file, cfg.PayloadOffset, cfg.PayloadLength))
-            using (var zip = new ZipArchive(sub, ZipArchiveMode.Read))
+            {
+                if (IsSevenZip(sub)) ExtractSevenZip(sub, targetDir, progress);
+                else ExtractZip(sub, targetDir, progress);
+            }
+        }
+
+        static void ExtractZip(Stream stream, string targetDir, Action<int> progress)
+        {
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, true))
             {
                 int total = Math.Max(1, zip.Entries.Count);
                 int done = 0;
@@ -19,30 +42,56 @@ namespace ElgonadySetup
                 {
                     var rel = entry.FullName.Replace('\\', '/').TrimStart('/');
                     if (string.IsNullOrEmpty(rel)) { done++; continue; }
-                    var dest = Path.GetFullPath(Path.Combine(targetDir, rel.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!dest.StartsWith(Path.GetFullPath(targetDir), StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("مسار غير مسموح في المحتوى: " + rel);
-
-                    if (rel.EndsWith("/"))
-                    {
-                        Directory.CreateDirectory(dest);
-                    }
+                    var dest = SafeJoin(targetDir, rel);
+                    if (rel.EndsWith("/")) Directory.CreateDirectory(dest);
                     else
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(dest));
                         entry.ExtractToFile(dest, true);
-                        try
-                        {
-                            if ((entry.ExternalAttributes & 0x10) != 0) { }
-                        }
-                        catch { }
                     }
                     done++;
-                    if (progress != null && (done % 8 == 0 || done == total))
-                        progress((int)Math.Round(done * 100.0 / total));
+                    Report(progress, done, total);
                 }
                 if (progress != null) progress(100);
             }
+        }
+
+        static void ExtractSevenZip(Stream stream, string targetDir, Action<int> progress)
+        {
+            using (var archive = SevenZipArchive.Open(stream))
+            {
+                var entries = archive.Entries.Where(e => !e.IsDirectory).ToList();
+                int total = Math.Max(1, entries.Count);
+                int done = 0;
+                foreach (var entry in entries)
+                {
+                    var rel = entry.Key.Replace('\\', '/').TrimStart('/');
+                    if (string.IsNullOrEmpty(rel)) { done++; continue; }
+                    var dest = SafeJoin(targetDir, rel);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    using (var input = entry.OpenEntryStream())
+                    using (var output = File.Create(dest))
+                        input.CopyTo(output);
+                    done++;
+                    Report(progress, done, total);
+                }
+                if (progress != null) progress(100);
+            }
+        }
+
+        static void Report(Action<int> progress, int done, int total)
+        {
+            if (progress != null && (done % 8 == 0 || done == total))
+                progress((int)Math.Round(done * 100.0 / total));
+        }
+
+        static string SafeJoin(string targetDir, string relative)
+        {
+            var root = Path.GetFullPath(targetDir);
+            var dest = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+            if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("مسار غير مسموح في المحتوى: " + relative);
+            return dest;
         }
 
         /// <summary>قطعة من ملف: من موضع بطول محدد.</summary>

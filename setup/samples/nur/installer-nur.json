@@ -1,0 +1,13 @@
+{
+  "id": "com.elgonady.nurdesktop",
+  "name": "نور الجنيدي",
+  "tagline": "مصحف وأذكار وقبلة وختمة ومواقيت وأذان، من غير حساب ومن غير إنترنت.",
+  "version": "1.41.0-test-1",
+  "publisher": "الجنيدي",
+  "installDirName": "NurElgonady",
+  "entryPoint": "Nur Elgonady.exe",
+  "shortcutName": "نور الجنيدي",
+  "dataDir": "%APPDATA%\\Nur Elgonady",
+  "launchAfterInstall": true,
+  "removeDataPrompt": true
+}

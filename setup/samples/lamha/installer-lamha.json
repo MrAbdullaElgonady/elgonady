@@ -7,7 +7,7 @@
   "installDirName": "Lamha",
   "entryPoint": "Lamha.exe",
   "shortcutName": "لمحة",
-  "dataDir": "%LOCALAPPDATA%\\lamha",
+  "dataDir": "%APPDATA%\\لمحة",
   "launchAfterInstall": true,
   "removeDataPrompt": true
 }
