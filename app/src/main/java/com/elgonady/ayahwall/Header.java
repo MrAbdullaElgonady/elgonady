@@ -9,7 +9,7 @@ import android.widget.TextView;
 
 /** Deep-green app header with a faint eight-pointed-star lattice (drawn once, cached as a bitmap). */
 public class Header extends FrameLayout {
-    final int base, top; Bitmap pat; int pw, ph; public View menuBtn;
+    final int base, top; Bitmap pat; int pw, ph; public View menuBtn; public TextView helpBtn;
     public Header(Context c, int base, int top, int gold, Typeface tf) {
         super(c); this.base = base; this.top = top; setWillNotDraw(false);
         float d = c.getResources().getDisplayMetrics().density;
@@ -24,6 +24,21 @@ public class Header extends FrameLayout {
         lm0.setMarginStart((int) (6 * d)); addView(menu, lm0); menuBtn = menu;
         LayoutParams lp = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.START);
         lp.setMarginStart((int) (52 * d)); addView(col, lp);
+        // «؟» ثابت في كل الشاشات — بيفتح تعليمات القسم الحالي
+        helpBtn = new TextView(c);
+        helpBtn.setText("؟");
+        helpBtn.setTextColor(Color.WHITE);
+        helpBtn.setTextSize(16);
+        helpBtn.setTypeface(tf, Typeface.BOLD);
+        helpBtn.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable hb = new android.graphics.drawable.GradientDrawable();
+        hb.setColor(0x33FFFFFF);
+        hb.setCornerRadius(22 * d);
+        helpBtn.setBackground(hb);
+        LayoutParams lh = new LayoutParams((int) (36 * d), (int) (36 * d), Gravity.CENTER_VERTICAL | Gravity.END);
+        lh.setMarginEnd((int) (62 * d));
+        addView(helpBtn, lh);
+
         TextView m = new TextView(c); m.setText("﷽"); m.setTextColor(gold); m.setTextSize(26);
         LayoutParams lm = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END); lm.setMarginEnd((int) (20 * d)); addView(m, lm);
     }

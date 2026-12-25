@@ -89,7 +89,7 @@
       '<div class="drwBody drwMain">' + list + '</div>' +
       '<div class="drwIdx" id="drwIdx"></div>' +
       '<div class="drwFoot"><div class="thm" id="thm">' +
-      [['auto', 'زي الجهاز'], ['light', 'فاتح'], ['dark', 'غامق']].map(([k, l]) =>
+      [['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'غامق']].map(([k, l]) =>
         '<button data-th="' + k + '">' + l + '</button>').join('') +
       '</div><div class="v">نور الجنيدي · بياناتك على جهازك</div></div>';
 

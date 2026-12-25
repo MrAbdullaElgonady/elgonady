@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
         Crash.install(getApplicationContext());
         try { Prefs.bumpOpens(this); } catch (Throwable ignored) { }
         try { Notifier.allChannels(this); } catch (Throwable ignored) { }
-        dark = Prefs.dark(this); // مبدّل المظهر في الدراور بيحكم: زي الجهاز / فاتح / غامق
+        dark = Prefs.dark(this); // مبدّل المظهر في الدراور بيحكم: حسب الجهاز / فاتح / غامق
         BG = dark ? 0xFF061410 : 0xFFF4FBF7; CARD = dark ? 0xFF0C1F18 : 0xFFFFFFFF;
         TXT = dark ? 0xFFE9F5EF : 0xFF0F2A20; SUB = dark ? 0xFF9CBBAE : 0xFF4B6B5E;
         ACC = accent();
@@ -172,6 +172,10 @@ public class MainActivity extends Activity {
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL); shell.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         Header hd = new Header(this, dark ? 0xFF07201A : 0xFF06553A, dark ? 0xFF0E3A2A : 0xFF0B7A48, 0xFFE9C46A, Fonts.get(this, 0));
+        hd.helpBtn.setOnClickListener(v -> {
+            String sec = helpFor(curTab);
+            if (sec == null) Help.index(this); else Help.show(this, sec, Help.steps(sec));
+        });
         shell.addView(hd, new LinearLayout.LayoutParams(-1, dp(76)));
         banner = text("", 13, Color.WHITE, true); banner.setGravity(Gravity.CENTER); banner.setVisibility(View.GONE);
         banner.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -241,6 +245,16 @@ public class MainActivity extends Activity {
             sw.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{(ACC & 0xFFFFFF) | 0x66000000, dark ? 0x559CBBAE : 0xFFA9C4B7}));
         }
         if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int k = 0; k < g.getChildCount(); k++) tintAll(g.getChildAt(k)); }
+    }
+
+    /** القسم اللي شرحه بيتفتح من «؟» حسب التبويب الحالي. */
+    String helpFor(int tab) {
+        if (tab == 1) return "الفرق بين العلامات والمفضلة";
+        if (tab == 2) return "الأذكار";
+        if (tab == 3) return "المواقيت";
+        if (tab == 5) return "الختمة";
+        if (tab == 6) return "المسبحة";
+        return null;
     }
 
     int accent() {
@@ -375,7 +389,13 @@ public class MainActivity extends Activity {
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(8), 0, dp(4)); root.addView(hint);
         favBtn = text("", 14, ACC, true); favBtn.setGravity(Gravity.CENTER); favBtn.setPadding(0, dp(6), 0, dp(10));
         favBtn.setOnClickListener(v -> {
-            if (curContent != null && curContent.ayah != null) { Prefs.toggleFav(this, curContent.ayah.key()); updateFavBtn(); }
+            if (curContent != null && curContent.ayah != null) {
+                final String k = curContent.ayah.key();
+                boolean had = Prefs.isFav(this, k);
+                Prefs.setFav(this, k, !had);
+                updateFavBtn();
+                if (had) Undo.show(this, rootFrame, "اتشالت من المفضلة", () -> { Prefs.setFav(this, k, true); updateFavBtn(); });
+            }
         });
         root.addView(favBtn);
 
@@ -810,7 +830,13 @@ public class MainActivity extends Activity {
         LinearLayout acts = new LinearLayout(this); acts.setPadding(0, dp(10), 0, 0);
         final TextView fav = text(Prefs.isFav(this, a.key()) ? "♥ مفضلة" : "♡ مفضلة", 13, ACC, true);
         fav.setGravity(Gravity.CENTER);
-        fav.setOnClickListener(v -> { Prefs.toggleFav(this, a.key()); showTab(1); });
+        fav.setOnClickListener(v -> {
+            boolean had = Prefs.isFav(this, a.key());
+            Prefs.setFav(this, a.key(), !had);
+            showTab(1);
+            if (had) Undo.show(this, rootFrame, "اتشالت من المفضلة",
+                    () -> { Prefs.setFav(this, a.key(), true); showTab(1); });
+        });
         TextView tf = text("التفسير", 13, ACC, true); tf.setGravity(Gravity.CENTER);
         tf.setOnClickListener(v -> tafsir.setVisibility(tafsir.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         TextView wp = text("خلفية", 13, ACC, true); wp.setGravity(Gravity.CENTER);

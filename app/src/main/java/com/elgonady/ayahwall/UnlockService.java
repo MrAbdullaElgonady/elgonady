@@ -91,7 +91,7 @@ public class UnlockService extends Service {
                 text = "الصلاة الجاية: " + PPrefs.PRAYERS[nx.prayer] + " " + PrayerManager.fmt(nx.at) + "  ·  فاضل " + rem;
             }
         } catch (Throwable ignored) { }
-        String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : (Prefs.rOn(this) ? "التذكرة بعد الفتح شغّالة" : null);
+        String sub = null; // مفيش سطر جانبي — الإشعار بيتكلم عن محتواه بس
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, Notifier.CH_SHADE)
             .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF0B7A48)
             .setContentTitle("نور الجنيدي").setContentText(text)
@@ -122,7 +122,7 @@ public class UnlockService extends Service {
             Remembrance.Item it = Remembrance.pickType(this, Math.random() < 0.5 ? 3 : 1);
             if (it != null) text = it.text;
         } catch (Throwable ignored) { }
-        String sub = Prefs.unlockOn(this) ? "الخلفية بتتغير مع القفل" : "التذكرة بعد الفتح شغّالة";
+        String sub = null; // مفيش سطر جانبي — الإشعار بيتكلم عن محتواه بس
         return new NotificationCompat.Builder(this, Notifier.CH_SERVICE)
             .setSmallIcon(R.drawable.ic_nur_notify).setColor(0xFF0B7A48)
             .setContentTitle("نور الجنيدي").setContentText(text).setSubText(sub)

@@ -37,7 +37,9 @@ public class AboutPage {
         root.addView(a.section("عن التطبيق"));
         LinearLayout p = a.card();
         TextView ver = a.text("نور الجنيدي  •  الإصدار " + a.verName(), 16, a.TXT, true);
-        ver.setOnLongClickListener(v -> { showCrash(a); return true; });
+        // سجل الأعطال أداة تشخيص — مخفي ورا ٧ ضغطات على سطر الإصدار
+        final int[] taps = {0};
+        ver.setOnClickListener(v -> { if (++taps[0] >= 7) { taps[0] = 0; showCrash(a); } });
         p.addView(ver);
         String[] feats = {
             "خلفية وشاشة قفل بآيات من القرآن كله (٦٢٣٦ آية) بتتغيّر هادي.",

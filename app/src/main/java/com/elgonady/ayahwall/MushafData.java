@@ -107,4 +107,11 @@ public class MushafData {
         saveBm(c, l); return !had;
     }
     public static void removeBookmark(Context c, int idx) { List<Integer> l = bookmarks(c); l.remove((Integer) idx); saveBm(c, l); }
+    /** تراجع عن الحذف: بيرجّع العلامة في نفس ترتيبها القديم. */
+    public static void addBookmarkAt(Context c, int idx, int pos) {
+        List<Integer> l = bookmarks(c);
+        if (l.contains(idx)) return;
+        if (pos < 0 || pos > l.size()) pos = 0;
+        l.add(pos, idx); saveBm(c, l);
+    }
 }

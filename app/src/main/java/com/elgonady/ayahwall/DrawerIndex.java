@@ -161,14 +161,23 @@ public class DrawerIndex {
             row("◷", "آخر موضع قرأت", "صفحة " + MushafData.ar(cur), false, cur);
             List<Integer> bm = MushafData.bookmarks(a);
             if (bm.isEmpty()) {
-                list.addView(empty("لسه مفيش علامات.\nاضغط النجمة على أي آية تحبها."));
+                list.addView(empty("مفيش علامات لسه.\nدوس النجمة ☆ فوق على أي صفحة، أو اضغط مطوّلاً على آية."));
             } else {
                 for (int i = 0; i < Math.min(40, bm.size()); i++) {
-                    int idx = bm.get(i);
+                    final int idx = bm.get(i);
+                    final int pos = i;
                     if (idx < 0 || idx >= MushafData.all.size()) continue;
                     Ayat.A ay = MushafData.all.get(idx);
                     int page = MushafData.pageOf(idx);
-                    row("★", ay.s + " · آية " + MushafData.ar(ay.a), "صفحة " + MushafData.ar(page), false, page);
+                    // المستخدم بيفكر بـ«صفحة» — فنعرض الصفحة الأول، والآية تبقى تفصيل تحتها
+                    LinearLayout r = row("★", "صفحة " + MushafData.ar(page), ay.s + " · آية " + MushafData.ar(ay.a), false, page);
+                    LinearLayout del = delBtn();
+                    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(28), dp(28));
+                    dlp.setMarginStart(dp(6));
+                    r.addView(del, dlp);
+                    del.setOnClickListener(v -> removeMark(idx, pos));
+                    // الضغط المطوّل كمان — الإيماءة اللي المستخدم متوقعها، ومعاها نفس التراجع
+                    r.setOnLongClickListener(v -> { removeMark(idx, pos); return true; });
                 }
             }
         }
@@ -176,7 +185,7 @@ public class DrawerIndex {
 
     // ------------------------------------------------------------------ صفوف
 
-    void row(String num, String name, String meta, boolean on, final int page) {
+    LinearLayout row(String num, String name, String meta, boolean on, final int page) {
         LinearLayout r = new LinearLayout(a);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -208,6 +217,22 @@ public class DrawerIndex {
             drawer.close();
             h.page(page);
         });
+        return r;
+    }
+
+    /** زرار حذف صريح (مش مخفي في ضغط مطوّل) + تراجع. */
+    LinearLayout delBtn() {
+        LinearLayout b = new LinearLayout(a);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(round(0, 999, 1, stroke()));
+        b.addView(new NavIcon(a, NavIcon.CLOSE, h.sub(), 13));
+        return b;
+    }
+
+    void removeMark(final int idx, final int pos) {
+        MushafData.removeBookmark(a, idx);
+        refresh();
+        drawer.undo("اتشالت العلامة", () -> { MushafData.addBookmarkAt(a, idx, pos); refresh(); });
     }
 
     View empty(String msg) {

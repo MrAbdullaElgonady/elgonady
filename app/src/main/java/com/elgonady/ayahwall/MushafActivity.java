@@ -120,6 +120,10 @@ public class MushafActivity extends Activity {
         srch.setPadding(dp(14), dp(6), dp(14), dp(6));
         srch.setOnClickListener(v -> search());
         top.addView(srch, new LinearLayout.LayoutParams(-2, -2));
+        TextView helpBtn = chip("؟", 15, Color.WHITE, true);
+        helpBtn.setBackground(pill(0x33FFFFFF));
+        helpBtn.setOnClickListener(v -> Help.show(this, "المصحف", Help.steps("المصحف")));
+        top.addView(helpBtn, new LinearLayout.LayoutParams(-2, -2));
         star = new Glyph(this, Glyph.STAR, Color.WHITE);
         star.setOnClickListener(v -> { boolean on = MushafData.toggleBookmark(this, MushafData.pageFirst[page - 1]); star.setKind(on ? Glyph.STAR_ON : Glyph.STAR); toast(on ? "اتعلّمت الصفحة" : "اتشالت العلامة"); pv.invalidate(); });
         top.addView(star, new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -487,13 +491,75 @@ public class MushafActivity extends Activity {
 
     void bookmarks() {
         final List<Integer> l = MushafData.bookmarks(this);
-        if (l.isEmpty()) { toast("مفيش علامات لسه. اضغط ☆ أو اضغط على آية"); return; }
-        String[] it = new String[l.size()];
-        for (int i = 0; i < it.length; i++) { Ayat.A a = MushafData.all.get(l.get(i)); it[i] = "سورة " + a.s + " آية " + MushafData.ar(a.a) + "   (ص " + MushafData.ar(MushafData.pageOf(l.get(i))) + ")"; }
-        AlertDialog dlg = new AlertDialog.Builder(this).setTitle("العلامات (اضغط مطوّلاً للحذف)").setItems(it, (d, w) -> jump(l.get(w))).setNegativeButton("إغلاق", null).create();
-        dlg.getListView().setOnItemLongClickListener((p, v, pos, id) -> { MushafData.removeBookmark(this, l.get(pos)); toast("اتحذفت"); dlg.dismiss(); show(); return true; });
-        dlg.show();
+        if (l.isEmpty()) { toast("مفيش علامات لسه. دوس ☆ فوق على أي صفحة"); return; }
+        final int ink = Prefs.dark(this) ? 0xFFEAF6F0 : 0xFF0F2A20;
+        final int sub = Prefs.dark(this) ? 0xFFA9C4B7 : 0xFF4B6B5E;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        // رأس: عنوان + شرح مختصر + «؟»
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setPadding(dp(14), dp(12), dp(14), dp(4));
+        TextView ht = new TextView(this);
+        ht.setText("العلامات");
+        ht.setTextSize(16); ht.setTextColor(ink); ht.setTypeface(Fonts.get(this, 0), Typeface.BOLD);
+        head.addView(ht, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView help = chip("؟", 14, 0xFF8FE7C0, true);
+        help.setBackground(pill(0x1FFFFFFF));
+        help.setOnClickListener(v -> Help.show(this, "العلامات", Help.steps("العلامات")));
+        head.addView(help, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        box.addView(head);
+
+        ScrollView sv = new ScrollView(this);
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(6), dp(4), dp(6), dp(6));
+        for (int i = 0; i < l.size(); i++) {
+            final int idx = l.get(i);
+            final int pos = i;
+            Ayat.A a = MushafData.all.get(idx);
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setPadding(dp(10), dp(4), dp(10), dp(4));
+            TextView t = new TextView(this);
+            t.setText("صفحة " + MushafData.ar(MushafData.pageOf(idx)));
+            t.setTextSize(13.5f); t.setTextColor(ink); t.setTypeface(Fonts.get(this, 0), Typeface.BOLD);
+            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView pg = new TextView(this);
+            pg.setText("سورة " + a.s + " · آية " + MushafData.ar(a.a));
+            pg.setTextSize(11); pg.setTextColor(sub); pg.setTypeface(Fonts.get(this, 0), Typeface.NORMAL);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.setMarginEnd(dp(8));
+            r.addView(pg, plp);
+            final TextView del = chip("✕", 13, sub, true);
+            del.setBackground(pill(Prefs.dark(this) ? 0x1FFFFFFF : 0x11000000));
+            del.setOnClickListener(v -> {
+                MushafData.removeBookmark(this, idx);
+                list.removeView(r);
+                show();
+                Undo.show(this, (ViewGroup) findViewById(android.R.id.content), "اتشالت العلامة",
+                        () -> { MushafData.addBookmarkAt(this, idx, pos); show(); bookmarks(); });
+                if (list.getChildCount() == 0) toast("مفيش علامات لسه");
+            });
+            r.addView(del, new LinearLayout.LayoutParams(dp(34), dp(34)));
+            r.setOnClickListener(v -> { dlgHolder[0].dismiss(); jump(idx); });
+            r.setOnLongClickListener(v -> { del.performClick(); return true; });
+            list.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+        sv.addView(list);
+        box.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        AlertDialog d = new AlertDialog.Builder(this).setView(box).setNegativeButton("إغلاق", null).create();
+        dlgHolder[0] = d;
+        d.show();
     }
+    final AlertDialog[] dlgHolder = new AlertDialog[1];
 
     void theme() {
         new AlertDialog.Builder(this).setTitle("المظهر").setItems(MODES, (d, w) -> { MushafData.sp(this).edit().putInt("mode", w).apply(); recreate(); }).show();

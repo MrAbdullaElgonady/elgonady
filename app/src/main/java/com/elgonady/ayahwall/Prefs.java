@@ -20,7 +20,7 @@ public class Prefs {
     public static int theme(Context c) { return sp(c).getInt("theme", Themes.ALL.length - 1); }
     public static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).apply(); }
 
-    /** مبدّل المظهر في الدراور: 0 زي الجهاز، 1 فاتح، 2 غامق. */
+    /** مبدّل المظهر في الدراور: 0 حسب الجهاز، 1 فاتح، 2 غامق. */
     public static final int UI_AUTO = 0, UI_LIGHT = 1, UI_DARK = 2;
     public static int uiTheme(Context c) { return sp(c).getInt("uiTheme", UI_AUTO); }
     public static void setUiTheme(Context c, int v) { sp(c).edit().putInt("uiTheme", v).apply(); }
@@ -102,6 +102,11 @@ public class Prefs {
 
     public static Set<String> favorites(Context c) { return new HashSet<>(sp(c).getStringSet("favs", new HashSet<String>())); }
     public static boolean isFav(Context c, String k) { return favorites(c).contains(k); }
+    public static void setFav(Context c, String k, boolean on) {
+        Set<String> s = favorites(c);
+        if (on) s.add(k); else s.remove(k);
+        sp(c).edit().putStringSet("favs", s).apply();
+    }
     public static void toggleFav(Context c, String k) {
         Set<String> s = favorites(c);
         if (!s.remove(k)) s.add(k);

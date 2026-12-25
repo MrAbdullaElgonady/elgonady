@@ -36,7 +36,7 @@ public class NavDrawer {
         int accent();
         void nav(int tab);        // الانتقال لتبويب في التطبيق
         void page(int page);      // فتح صفحة في المصحف
-        void theme(int t);        // 0 زي الجهاز، 1 فاتح، 2 غامق
+        void theme(int t);        // 0 حسب الجهاز، 1 فاتح، 2 غامق
         void readerTool(int tool); // 0 تكبير، 1 تصغير، 2 إبقاء الشاشة، 3 الذهاب (للقارئ بس)
         boolean reader();
         int tab();                // التبويب الحالي (القارئ بيرجّع 100)
@@ -45,7 +45,7 @@ public class NavDrawer {
     static final int GOLD_D = 0xFFE9C46A, GOLD_L = 0xFFA9761D;
 
     /** نصوص مبدّل المظهر — مكان واحد، وأي تعديل يبقى هنا. */
-    static final String[] THEME_LABELS = {"زي الجهاز", "فاتح", "غامق"};
+    static final String[] THEME_LABELS = {"حسب الجهاز", "فاتح", "غامق"};
 
     final Activity a;
     final FrameLayout root;
@@ -306,6 +306,11 @@ public class NavDrawer {
         index.view().setVisibility(View.VISIBLE);
     }
 
+    /** شريط التراجع — بيظهر في نفس الجذر اللي فيه الدراور. */
+    public void undo(String msg, Runnable restore) {
+        Undo.show(a, root, msg, restore);
+    }
+
     public void hideIndex() {
         idxShown = false;
         index.view().setVisibility(View.GONE);
@@ -336,6 +341,10 @@ public class NavDrawer {
         item("الخلفيات والإعدادات", NavIcon.WALL, 0, sel == 0, false);
         item("عن التطبيق", NavIcon.ABOUT, 4, sel == 4, false);
         item("ادعم التطبيق", NavIcon.SUPPORT, 7, sel == 7, false);
+        // تعليمات: كل الشروح في مكان واحد
+        LinearLayout helpRow = row("كيف تستخدم نور", NavIcon.ABOUT, false);
+        helpRow.setOnClickListener(v -> { close(); Help.index(a); });
+        add(helpRow);
 
         if (h.reader()) {
             secLabel("أدوات القارئ");
@@ -359,8 +368,9 @@ public class NavDrawer {
             TextView b = findThemeBtn(i);
             if (b == null) continue;
             boolean on = i == t;
-            b.setTextColor(on ? onAcc() : h.sub());
-            b.setBackground(round(on ? accGreen() : 0, 11, 0, 0));
+            // في الغامق: نفس معالجة العنصر المختار (خفيف) — مش أخضر فاقع
+            b.setTextColor(on ? (h.dark() ? selFg() : 0xFFFFFFFF) : h.sub());
+            b.setBackground(round(on ? (h.dark() ? selBg() : accGreen()) : 0, 11, 0, 0));
         }
     }
 
@@ -375,7 +385,7 @@ public class NavDrawer {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        r.setPadding(dp(12), dp(20), dp(12), dp(8));
+        r.setPadding(dp(12), dp(16), dp(12), dp(8));
         TextView t = text(s, 10.5f, sub2(), true);
         t.setLetterSpacing(0.06f);
         r.addView(t);

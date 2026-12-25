@@ -95,6 +95,13 @@ public class Tasbeeh {
         totalView.setGravity(Gravity.CENTER);
         totalView.setPadding(0, a.dp(12), 0, a.dp(4));
         c.addView(totalView);
+
+        // تصفير ظاهر — مش إيماءة مخفية
+        TextView resetBtn = a.text("تصفير العدّاد", 12.5f, a.SUB, true);
+        resetBtn.setGravity(Gravity.CENTER);
+        resetBtn.setPadding(0, a.dp(10), 0, a.dp(6));
+        resetBtn.setOnClickListener(v -> reset());
+        c.addView(resetBtn);
         root.addView(c);
 
         root.addView(a.section("العدد"));

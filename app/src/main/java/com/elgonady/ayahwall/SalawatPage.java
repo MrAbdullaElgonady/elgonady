@@ -186,7 +186,13 @@ public class SalawatPage {
         totalView.setPadding(0, a.dp(8), 0, 0);
         cc.addView(totalView);
 
-        TextView hint = a.text("اضغط على الدايرة تعدّ، والضغط المطوّل يصفّر عدّاد الصيغة.", 11, a.SUB, false);
+        TextView resetBtn = a.text("تصفير العدّاد", 12.5f, a.SUB, true);
+        resetBtn.setGravity(Gravity.CENTER);
+        resetBtn.setPadding(0, a.dp(10), 0, a.dp(2));
+        resetBtn.setOnClickListener(v -> resetCount(i));
+        cc.addView(resetBtn);
+
+        TextView hint = a.text("اضغط على الدايرة تعدّ، أو دوس «تصفير العدّاد» تبدأ من جديد.", 11, a.SUB, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, a.dp(6), 0, 0);
         cc.addView(hint);
