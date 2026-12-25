@@ -42,7 +42,8 @@ namespace ElgonadySetup
         public long IconLength;
         public string SelfPath;
 
-        public const string Magic = "ELGNSETUP1";
+        // ٩ بايت بالظبط عن قصد: payloadOffset بيبدأ عند البايت ٩
+        public const string Magic = "ELGNSETUP";
         public const int FooterSize = 9 + 48;
 
         public string ShortcutName

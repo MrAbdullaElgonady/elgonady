@@ -90,7 +90,7 @@ namespace ElgonadySetup.Builder
                     long configLength = configBytes.Length;
 
                     var footer = new byte[57];
-                    Encoding.ASCII.GetBytes("ELGNSETUP1").CopyTo(footer, 0);
+                    Encoding.ASCII.GetBytes("ELGNSETUP").CopyTo(footer, 0); // ٩ بايت، والحقل اللي بعده عند ٩
                     BitConverter.GetBytes(payloadOffset).CopyTo(footer, 9);
                     BitConverter.GetBytes(payloadLength).CopyTo(footer, 17);
                     BitConverter.GetBytes(iconOffset).CopyTo(footer, 25);
@@ -133,7 +133,7 @@ namespace ElgonadySetup.Builder
                         read += n;
                     }
                     var magic = Encoding.ASCII.GetString(buf, 0, 9);
-                    if (magic != "ELGNSETUP1") { Console.Error.WriteLine("verify: magic=" + magic); return false; }
+                    if (magic != "ELGNSETUP") { Console.Error.WriteLine("verify: magic=" + magic); return false; }
                     long cfgOff = BitConverter.ToInt64(buf, 41);
                     long cfgLen = BitConverter.ToInt64(buf, 49);
                     if (cfgOff <= 0 || cfgLen <= 0 || cfgOff + cfgLen > fs.Length)
