@@ -88,6 +88,8 @@ jobs:
         shell: pwsh
         run: |
           ./sample/Test-Setup-7z-0.0.1-test-1.exe --screenshot sample/setup-window.png
+          $log = Join-Path $env:TEMP "elgonady-setup.log"
+          if (Test-Path $log) { "---- setup log ----"; Get-Content $log }
           if (-not (Test-Path sample/setup-window.png)) { throw "no screenshot" }
 
       - name: Silent install test

@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -12,6 +16,7 @@ namespace ElgonadySetup
     }
 
     [System.Text.Json.Serialization.JsonSerializable(typeof(SetupConfig))]
+    [System.Text.Json.Serialization.JsonSerializable(typeof(BrowserConfig))]
     internal partial class SetupJson : System.Text.Json.Serialization.JsonSerializerContext { }
 
     /// <summary>بيانات التطبيق اللي المثبت بيحمله في آخره، مع مواضع المحتوى.</summary>
@@ -50,61 +55,109 @@ namespace ElgonadySetup
             get { return string.IsNullOrWhiteSpace(publisher) ? "الجنيدي" : publisher; }
         }
 
-        public static SetupConfig Load()
+        static IEnumerable<string> CandidatePaths()
         {
+            var list = new List<string>();
+            try { var p = Environment.ProcessPath; if (!string.IsNullOrEmpty(p)) list.Add(p); } catch { }
             try
             {
-                var path = Environment.ProcessPath;
-                if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-
-                using (var fs = File.OpenRead(path))
+                var p = Process.GetCurrentProcess().MainModule == null ? null : Process.GetCurrentProcess().MainModule.FileName;
+                if (!string.IsNullOrEmpty(p)) list.Add(p);
+            }
+            catch { }
+            try { var p = Assembly.GetEntryAssembly() == null ? null : Assembly.GetEntryAssembly().Location; if (!string.IsNullOrEmpty(p)) list.Add(p); } catch { }
+            try
+            {
+                var dir = AppContext.BaseDirectory;
+                if (!string.IsNullOrEmpty(dir))
                 {
-                    if (fs.Length < FooterSize + 2) return null;
-                    fs.Seek(-FooterSize, SeekOrigin.End);
-                    var buf = ReadExactly(fs, FooterSize);
-                    if (buf == null) return null;
-                    if (Encoding.ASCII.GetString(buf, 0, 9) != Magic) return null;
-
-                    long payloadOffset = BitConverter.ToInt64(buf, 9);
-                    long payloadLength = BitConverter.ToInt64(buf, 17);
-                    long iconOffset = BitConverter.ToInt64(buf, 25);
-                    long iconLength = BitConverter.ToInt64(buf, 33);
-                    long configOffset = BitConverter.ToInt64(buf, 41);
-                    long configLength = BitConverter.ToInt64(buf, 49);
-
-                    if (configOffset <= 0 || configLength <= 0 || configOffset + configLength > fs.Length)
-                    {
-                        Log.Write("footer/config offsets out of range: " + configOffset + "/" + configLength);
-                        return null;
-                    }
-
-                    fs.Seek(configOffset, SeekOrigin.Begin);
-                    var json = ReadExactly(fs, (int)configLength);
-                    if (json == null)
-                    {
-                        Log.Write("could not read config bytes");
-                        return null;
-                    }
-
-                    var cfg = JsonSerializer.Deserialize(json, SetupJson.Default.SetupConfig);
-                    if (cfg == null) return null;
-                    cfg.PayloadOffset = payloadOffset;
-                    cfg.PayloadLength = payloadLength;
-                    cfg.IconOffset = iconOffset;
-                    cfg.IconLength = iconLength;
-                    cfg.SelfPath = path;
-                    if (string.IsNullOrWhiteSpace(cfg.entryPoint) || string.IsNullOrWhiteSpace(cfg.installDirName))
-                    {
-                        Log.Write("config missing entryPoint/installDirName");
-                        return null;
-                    }
-                    return cfg;
+                    list.Add(Path.Combine(dir, "ElgonadySetup.exe"));
+                    list.Add(Path.Combine(dir, "ElgonadySetup"));
                 }
             }
-            catch (Exception ex)
+            catch { }
+            return list.Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static SetupConfig Load()
+        {
+            foreach (var path in CandidatePaths())
             {
-                Log.Write("config load failed: " + ex);
-                return null;
+                try
+                {
+                    if (!File.Exists(path)) { Log.Write("load: no file at " + path); continue; }
+                    var cfg = TryLoadFrom(path);
+                    if (cfg != null) return cfg;
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("load: " + path + " threw " + ex.GetType().Name + ": " + ex.Message);
+                }
+            }
+            Log.Write("load: gave up, no candidate had a valid footer");
+            return null;
+        }
+
+        static SetupConfig TryLoadFrom(string path)
+        {
+            using (var fs = File.OpenRead(path))
+            {
+                Log.Write("load: " + path + " length=" + fs.Length);
+                if (fs.Length < FooterSize + 2) { Log.Write("load: file too small"); return null; }
+
+                fs.Seek(-FooterSize, SeekOrigin.End);
+                var buf = ReadExactly(fs, FooterSize);
+                if (buf == null) { Log.Write("load: could not read the footer"); return null; }
+
+                var magic = Encoding.ASCII.GetString(buf, 0, 9);
+                if (magic != Magic) { Log.Write("load: footer magic mismatch (" + magic + ")"); return null; }
+
+                long payloadOffset = BitConverter.ToInt64(buf, 9);
+                long payloadLength = BitConverter.ToInt64(buf, 17);
+                long iconOffset = BitConverter.ToInt64(buf, 25);
+                long iconLength = BitConverter.ToInt64(buf, 33);
+                long configOffset = BitConverter.ToInt64(buf, 41);
+                long configLength = BitConverter.ToInt64(buf, 49);
+                Log.Write("load: payload=" + payloadOffset + "+" + payloadLength +
+                          " icon=" + iconOffset + "+" + iconLength +
+                          " config=" + configOffset + "+" + configLength);
+
+                if (configOffset <= 0 || configLength <= 0 || configOffset + configLength > fs.Length)
+                {
+                    Log.Write("load: config offsets out of range");
+                    return null;
+                }
+
+                fs.Seek(configOffset, SeekOrigin.Begin);
+                var json = ReadExactly(fs, (int)configLength);
+                if (json == null) { Log.Write("load: could not read the config bytes"); return null; }
+                Log.Write("load: config bytes=" + json.Length);
+
+                SetupConfig cfg = null;
+                try
+                {
+                    cfg = JsonSerializer.Deserialize(json, SetupJson.Default.SetupConfig);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("load: json failed: " + ex.GetType().Name + ": " + ex.Message);
+                    return null;
+                }
+
+                if (cfg == null) { Log.Write("load: json produced null"); return null; }
+                if (string.IsNullOrWhiteSpace(cfg.entryPoint) || string.IsNullOrWhiteSpace(cfg.installDirName))
+                {
+                    Log.Write("load: config missing entryPoint/installDirName");
+                    return null;
+                }
+
+                cfg.PayloadOffset = payloadOffset;
+                cfg.PayloadLength = payloadLength;
+                cfg.IconOffset = iconOffset;
+                cfg.IconLength = iconLength;
+                cfg.SelfPath = path;
+                Log.Write("load: ok " + cfg.name + " " + cfg.version);
+                return cfg;
             }
         }
 
@@ -129,15 +182,7 @@ namespace ElgonadySetup
                 using (var fs = File.OpenRead(SelfPath))
                 {
                     fs.Seek(IconOffset, SeekOrigin.Begin);
-                    var buf = new byte[IconLength];
-                    int read = 0;
-                    while (read < buf.Length)
-                    {
-                        int n = fs.Read(buf, read, buf.Length - read);
-                        if (n <= 0) break;
-                        read += n;
-                    }
-                    return read == buf.Length ? buf : null;
+                    return ReadExactly(fs, (int)IconLength);
                 }
             }
             catch { return null; }

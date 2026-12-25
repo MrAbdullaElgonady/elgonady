@@ -100,6 +100,8 @@ namespace ElgonadySetup.Builder
                     output.Write(footer, 0, footer.Length);
                 }
 
+                if (!VerifyContainer(outPath, name, version)) return 3;
+
                 var size = new FileInfo(outPath).Length;
                 Console.WriteLine("تم: " + outPath);
                 Console.WriteLine("  التطبيق: " + name + " " + version);
@@ -110,6 +112,62 @@ namespace ElgonadySetup.Builder
             {
                 Console.Error.WriteLine("فشل: " + ex.Message);
                 return 1;
+            }
+        }
+
+
+        static bool VerifyContainer(string outPath, string expectedName, string expectedVersion)
+        {
+            try
+            {
+                using (var fs = File.OpenRead(outPath))
+                {
+                    if (fs.Length < 59) { Console.Error.WriteLine("verify: file too small"); return false; }
+                    fs.Seek(-57, SeekOrigin.End);
+                    var buf = new byte[57];
+                    int read = 0;
+                    while (read < 57)
+                    {
+                        int n = fs.Read(buf, read, 57 - read);
+                        if (n <= 0) { Console.Error.WriteLine("verify: footer short read"); return false; }
+                        read += n;
+                    }
+                    var magic = Encoding.ASCII.GetString(buf, 0, 9);
+                    if (magic != "ELGNSETUP1") { Console.Error.WriteLine("verify: magic=" + magic); return false; }
+                    long cfgOff = BitConverter.ToInt64(buf, 41);
+                    long cfgLen = BitConverter.ToInt64(buf, 49);
+                    if (cfgOff <= 0 || cfgLen <= 0 || cfgOff + cfgLen > fs.Length)
+                    {
+                        Console.Error.WriteLine("verify: bad config range " + cfgOff + "+" + cfgLen);
+                        return false;
+                    }
+                    fs.Seek(cfgOff, SeekOrigin.Begin);
+                    var json = new byte[cfgLen];
+                    read = 0;
+                    while (read < json.Length)
+                    {
+                        int n = fs.Read(json, read, json.Length - read);
+                        if (n <= 0) break;
+                        read += n;
+                    }
+                    var doc = System.Text.Json.JsonDocument.Parse(json);
+                    var name = doc.RootElement.GetProperty("name").GetString();
+                    var version = doc.RootElement.GetProperty("version").GetString();
+                    var entry = doc.RootElement.GetProperty("entryPoint").GetString();
+                    Console.WriteLine("verify: name=" + name + " version=" + version + " entry=" + entry +
+                                      " config=" + cfgOff + "+" + cfgLen);
+                    if (name != expectedName || version != expectedVersion)
+                    {
+                        Console.Error.WriteLine("verify: config does not match what was built");
+                        return false;
+                    }
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("verify: " + ex.Message);
+                return false;
             }
         }
 
