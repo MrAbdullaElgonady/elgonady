@@ -43,6 +43,8 @@ public class QuranService extends Service {
     static int idx = -1;          // فهرس الآية الحالية في MushafData.all
     static boolean playing;
     static boolean wantPlay;      // المستخدم طالب تشغيل (مش مجرد تركيز صوت)
+    static String lastError;      // رسالة آخر فشل — الشريط بيعرضها
+    static boolean pausedByAdhan; // اتوقف مؤقتاً عشان الأذان
 
     MediaPlayer mp;
     static MediaPlayer live;   // للقراءة بس (الموضع والمدة للشريط)
@@ -102,7 +104,7 @@ public class QuranService extends Service {
 
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         String a = in == null ? null : in.getAction();
-        if (A_STOP.equals(a)) { wantPlay = false; halt(); stopSelf(); return START_NOT_STICKY; }
+        if (A_STOP.equals(a)) { wantPlay = false; lastError = null; pausedByAdhan = false; halt(); stopSelf(); return START_NOT_STICKY; }
         if (A_PAUSE.equals(a)) { wantPlay = false; pause(); return START_STICKY; }
         if (A_NEXT.equals(a)) { step(1); return START_STICKY; }
         if (A_PREV.equals(a)) { step(-1); return START_STICKY; }
@@ -135,6 +137,7 @@ public class QuranService extends Service {
     }
 
     void load() {
+        lastError = null;
         halt();
         if (!MushafData.ready(this) || idx < 0 || idx >= MushafData.all.size()) return;
         if (!focus()) return;
@@ -160,9 +163,8 @@ public class QuranService extends Service {
             mp.setOnErrorListener((m, what, extra) -> {
                 playing = false;
                 publish();
-                if (!QuranAudio.has(this, at)) {
-                    android.widget.Toast.makeText(this, "الآية دي مش منزّلة ومفيش اتصال بالإنترنت", android.widget.Toast.LENGTH_LONG).show();
-                }
+                lastError = QuranAudio.has(this, at) ? "مش قادر يشغّل الملف" : "مش منزّلة ومفيش اتصال بالإنترنت";
+                android.widget.Toast.makeText(this, lastError, android.widget.Toast.LENGTH_LONG).show();
                 return true;
             });
             mp.prepareAsync();
@@ -233,8 +235,10 @@ public class QuranService extends Service {
             pause();
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
             resumeOnGain = playing || wantPlay;
+            pausedByAdhan = resumeOnGain;
             pause();
         } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
+            pausedByAdhan = false;
             if (resumeOnGain && wantPlay) { resumeOnGain = false; start(); }
         }
     }

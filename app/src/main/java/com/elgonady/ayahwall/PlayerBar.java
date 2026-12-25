@@ -163,16 +163,21 @@ public class PlayerBar {
     /** يعكس حالة المشغل الحالية على الشريط. */
     public void refresh(boolean follow) {
         int at = QuranService.currentIndex();
-        boolean active = QuranService.active();
+        boolean active = QuranService.active() || QuranService.lastError != null;
         root.setVisibility(active ? View.VISIBLE : View.GONE);
         if (!active) return;
         play.setText(QuranService.isPlaying() ? "⏸" : "▶");
-        if (MushafData.all != null && at < MushafData.all.size()) {
+        if (QuranService.lastError != null && !QuranService.isPlaying()) {
+            ayah.setText(QuranService.lastError);
+            meta.setText("نزّل السورة من ⚙ عشان تسمعها من غير نت");
+        } else if (MushafData.all != null && at < MushafData.all.size()) {
             Ayat.A x = MushafData.all.get(at);
             String t = x.t == null ? "" : x.t.replace("\n", " ");
             ayah.setText(t.length() > 70 ? t.substring(0, 70) + "…" : t);
-            meta.setText("سورة " + x.s + " · آية " + MushafData.ar(x.a) + " · "
-                    + QuranAudio.RECITER_NAMES[QuranAudio.reciterName(Prefs.qReciter(a))]);
+            meta.setText(QuranService.pausedByAdhan
+                    ? "موقوف مؤقتاً · الأذان شغال"
+                    : "سورة " + x.s + " · آية " + MushafData.ar(x.a) + " · "
+                        + QuranAudio.RECITER_NAMES[QuranAudio.reciterName(Prefs.qReciter(a))]);
         }
         resume.setVisibility(follow ? View.GONE : View.VISIBLE);
         int dur = QuranService.duration(), pos = QuranService.position();
