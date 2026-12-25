@@ -45,6 +45,7 @@ public class MushafActivity extends Activity {
     boolean dark; int BG, TXT, SUB, ACC = 0xFF0B7A48, GOLD;
     Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star, fsBtn;
     LinearLayout topBar, botBar; boolean full;
+    PlayerBar pbar; boolean follow = true;
     LinearLayout rootLl; GestureDetector gd;
     static final String[] MODES = {"نهاري", "ليلي", "سيبيا"};
 
@@ -142,6 +143,15 @@ public class MushafActivity extends Activity {
         sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
         rootLl.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        // شريط المشغل: تحت الصفحة وفوق شريط التنقل، فمايغطيش النص
+        pbar = new PlayerBar(this, new PlayerBar.Cb() {
+            @Override public void onTick() { syncWithPlayer(); }
+            @Override public void onOpenSheet() { ListenSheet.show(MushafActivity.this, surahOfPage()); }
+            @Override public void onClose() { QuranService.stop(MushafActivity.this); follow = true; sel = -1; show(); pbar.refresh(true); }
+            @Override public void onFollow() { follow = true; }
+        });
+        rootLl.addView(pbar.view(), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout bot = new LinearLayout(this); botBar = bot; bot.setGravity(Gravity.CENTER_VERTICAL); bot.setBackgroundColor(dark ? 0xFF05120E : 0xFFE4F4EC); bot.setPadding(dp(8), dp(6), dp(8), dp(6));
         TextView prev = chip("السابقة", 15, TXT, false); prev.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
@@ -259,7 +269,30 @@ public class MushafActivity extends Activity {
 
     void go(int p) {
         if (p < 1 || p > MushafData.pages()) return;
+        follow = false; // تنقّل يدوي: مانسحبش المستخدم مع التلاوة
         page = p; sel = -1; show(); sv.scrollTo(0, 0);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (pbar != null) { pbar.start(); syncWithPlayer(); }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (pbar != null) pbar.stop();
+    }
+
+    /** التظليل والتنقل التلقائي مع التلاوة. */
+    void syncWithPlayer() {
+        int at = QuranService.currentIndex();
+        boolean act = QuranService.active() && at >= 0 && at < (MushafData.all == null ? 0 : MushafData.all.size());
+        if (act && follow) {
+            int pg = MushafData.pageOf(at);
+            if (pg != page) { page = pg; show(); }
+            if (sel != at) { sel = at; pv.setPage(page, sel); }
+        }
+        if (pbar != null) pbar.refresh(follow);
     }
 
     void show() {
@@ -307,7 +340,7 @@ public class MushafActivity extends Activity {
                 if (sb.length() > 0 && sb.charAt(sb.length() - 1) == '\n' && false) { }
                 int st = sb.length();
                 sb.append(a.t);
-                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x5534D399 : 0x550B7A48), st, sb.length(), 0);
+                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x551FA97A : 0x550B7A48), st, sb.length(), 0);
                 int en = sb.length();
                 int n0 = sb.length(); sb.append("\u00A0﴿" + MushafData.ar(a.a) + "﴾" + (MushafData.isSajda(i) ? "\u00A0۩" : "") + " ");
                 sb.setSpan(new ForegroundColorSpan(GOLD), n0, sb.length(), 0);

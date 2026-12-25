@@ -45,6 +45,7 @@ public class QuranService extends Service {
     static boolean wantPlay;      // المستخدم طالب تشغيل (مش مجرد تركيز صوت)
 
     MediaPlayer mp;
+    static MediaPlayer live;   // للقراءة بس (الموضع والمدة للشريط)
     MediaSession session;
     AudioManager am;
     AudioFocusRequest fr;
@@ -71,6 +72,13 @@ public class QuranService extends Service {
     }
 
     public static boolean isPlaying() { return playing; }
+    /** هل فيه جلسة مشغل مفتوحة (حتى لو متوقفة مؤقتاً)؟ */
+    public static boolean active() { return idx >= 0 && live != null; }
+    public static int position() { try { return live == null ? 0 : live.getCurrentPosition(); } catch (Throwable t) { return 0; } }
+    public static int duration() { try { return live == null ? 0 : live.getDuration(); } catch (Throwable t) { return 0; } }
+
+    public static void prev(Context c) { c.startService(new Intent(c, QuranService.class).setAction(A_PREV)); }
+    public static void next(Context c) { c.startService(new Intent(c, QuranService.class).setAction(A_NEXT)); }
     public static int currentIndex() { return idx; }
 
     // ------------------------------------------------------------------ دورة الحياة
@@ -133,6 +141,7 @@ public class QuranService extends Service {
         final int at = idx;
         try {
             mp = new MediaPlayer();
+            live = mp;
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -192,6 +201,7 @@ public class QuranService extends Service {
         playing = false;
         try { if (mp != null) { mp.reset(); mp.release(); } } catch (Throwable ignored) { }
         mp = null;
+        live = null;
         abandon();
     }
 
