@@ -122,6 +122,14 @@ public class Prefs {
     public static int eveningTime(Context c) { return sp(c).getInt("eTime", 17 * 60 + 30); }
     public static void setEveningTime(Context c, int v) { sp(c).edit().putInt("eTime", v).apply(); }
 
+    // ---- الاستماع للقرآن
+    public static String qReciter(Context c) { return sp(c).getString("qRec", "ar.alafasy"); }
+    public static void setQReciter(Context c, String v) { sp(c).edit().putString("qRec", v).apply(); }
+    public static int qQuality(Context c) { return sp(c).getInt("qQ", 128); }
+    public static void setQQuality(Context c, int v) { sp(c).edit().putInt("qQ", v).apply(); }
+    public static boolean qSingle(Context c) { return sp(c).getBoolean("qSingle", false); }
+    public static void setQSingle(Context c, boolean v) { sp(c).edit().putBoolean("qSingle", v).apply(); }
+
     public static boolean unlockOn(Context c) { return sp(c).getBoolean("uOn", false); }
     public static void setUnlockOn(Context c, boolean v) { sp(c).edit().putBoolean("uOn", v).apply(); }
     public static int unlockEvent(Context c) { return sp(c).getInt("uEvent", 0); }

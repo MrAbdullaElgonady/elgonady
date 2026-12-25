@@ -236,6 +236,13 @@ public class MushafActivity extends Activity {
             else if (tool == 1) size(-2);
             else if (tool == 2) keepToggle();
             else if (tool == 3) goTo();
+            else if (tool == 4) {
+                MushafData.load(MushafActivity.this);
+                int at = Math.max(0, Math.min(MushafData.all.size() - 1, MushafData.pageFirst[Math.max(0, page - 1)]));
+                QuranService.play(MushafActivity.this, at);
+                toast("بيتشغّل من " + MushafData.all.get(at).s);
+            } else if (tool == 5) { QuranService.stop(MushafActivity.this); toast("اتوقف التشغيل"); }
+            else if (tool == 6) ListenSheet.show(MushafActivity.this, surahOfPage());
         }
         @Override public boolean reader() { return true; }
         @Override public int tab() { return 100; }
@@ -406,6 +413,17 @@ public class MushafActivity extends Activity {
         shlp.topMargin = dp(18);
         l.addView(shareImg, shlp);
         shareImg.setOnClickListener(v -> ShareAyah.share(this, a));
+        TextView play = chip("شغّل من هنا", 14, Color.WHITE, true);
+        play.setGravity(Gravity.CENTER);
+        play.setBackground(pill(0xFF0B7A48));
+        play.setPadding(dp(18), dp(10), dp(18), dp(10));
+        LinearLayout.LayoutParams plp2 = new LinearLayout.LayoutParams(-1, -2);
+        plp2.topMargin = dp(8);
+        l.addView(play, plp2);
+        play.setOnClickListener(v -> {
+            QuranService.play(MushafActivity.this, idx);
+            toast("بيتشغّل من " + a.s + " · آية " + MushafData.ar(a.a));
+        });
         s.addView(l);
         boolean has = MushafData.bookmarks(this).contains(idx);
         new AlertDialog.Builder(this).setTitle("سورة " + a.s + " • آية " + MushafData.ar(a.a)).setView(s)
@@ -431,6 +449,15 @@ public class MushafActivity extends Activity {
             else if (w == 5) bookmarks(); else if (w == 6) khatma(); else if (w == 7) theme();
             else if (w == 8) size(2); else if (w == 9) size(-2); else keepToggle();
         }).show();
+    }
+
+    /** رقم السورة اللي في الصفحة الحالية. */
+    int surahOfPage() {
+        try {
+            MushafData.load(this);
+            int at = MushafData.pageFirst[Math.max(0, page - 1)];
+            return MushafData.all.get(at).n;
+        } catch (Throwable t) { return 1; }
     }
 
     void jump(int idx) { page = MushafData.pageOf(idx); sel = idx; show(); sv.scrollTo(0, 0); }
