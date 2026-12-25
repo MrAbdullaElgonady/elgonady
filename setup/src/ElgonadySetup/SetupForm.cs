@@ -49,7 +49,7 @@ namespace ElgonadySetup
                 if (ico != null)
                 {
                     using (var ms = new MemoryStream(ico))
-                    using (var icon = new Icon(ms, new Size(64, 64)))
+                    using (var icon = new Icon(ms, new Size(256, 256)))
                     {
                         Icon = (Icon)icon.Clone();
                         _iconImage = icon.ToBitmap();
@@ -62,7 +62,7 @@ namespace ElgonadySetup
             _close.Click += (s, e) => { if (!_busy) Close(); };
             Controls.Add(_close);
 
-            _logo = new LogoCard { Left = (W - 70) / 2, Top = 44, Width = 70, Height = 70, Icon = _iconImage };
+            _logo = new LogoCard { Left = (W - 72) / 2, Top = 40, Width = 72, Height = 72, Icon = _iconImage };
             Controls.Add(_logo);
 
             _title = new Label
@@ -73,7 +73,7 @@ namespace ElgonadySetup
                 BackColor = Theme.Bg,
                 AutoSize = false,
                 Left = 40,
-                Top = 124,
+                Top = 128,
                 Width = W - 80,
                 Height = 36,
                 TextAlign = ContentAlignment.MiddleCenter
@@ -89,9 +89,9 @@ namespace ElgonadySetup
                 BackColor = Theme.Bg,
                 AutoSize = false,
                 Left = 40,
-                Top = 164,
+                Top = 176,
                 Width = W - 80,
-                Height = 44,
+                Height = 40,
                 TextAlign = ContentAlignment.MiddleCenter
             };
             Controls.Add(_subtitle);
@@ -103,30 +103,30 @@ namespace ElgonadySetup
                 BackColor = Theme.Bg,
                 AutoSize = false,
                 Left = 32,
-                Top = 218,
+                Top = 240,
                 Width = W - 64,
                 Height = 20,
                 TextAlign = ContentAlignment.MiddleRight
             };
             Controls.Add(_pathLabel);
 
-            _path = new PathField { Left = 120, Top = 242, Width = W - 120 - 32, Height = 34 };
+            _path = new PathField { Left = 120, Top = 268, Width = W - 120 - 32, Height = 34 };
             Controls.Add(_path);
 
-            _change = new RoundButton { Left = 32, Top = 242, Width = 84, Height = 34, Text = "تغيير", FontSize = 9.5f, Radius = 9 };
+            _change = new RoundButton { Left = 32, Top = 268, Width = 84, Height = 34, Text = "تغيير", FontSize = 9.5f, Radius = 9 };
             _change.MakeSecondary();
             _change.Click += (s, e) => Browse();
             Controls.Add(_change);
 
-            _progress = new SlimProgress { Left = 32, Top = 254, Width = W - 64, Height = 8, Visible = false };
+            _progress = new SlimProgress { Left = 32, Top = 306, Width = W - 64, Height = 8, Visible = false };
             Controls.Add(_progress);
 
-            _install = new RoundButton { Left = 298, Top = 304, Width = 250, Height = 44, Text = "تثبيت", FontSize = 11.5f };
+            _install = new RoundButton { Left = 298, Top = 326, Width = 240, Height = 44, Text = "تثبيت", FontSize = 11.5f };
             _install.MakePrimary();
             _install.Click += async (s, e) => await DoInstall();
             Controls.Add(_install);
 
-            _portable = new RoundButton { Left = 31, Top = 304, Width = 252, Height = 44, Text = "تشغيل من غير تثبيت", FontSize = 10.5f };
+            _portable = new RoundButton { Left = 42, Top = 326, Width = 240, Height = 44, Text = "تشغيل من غير تثبيت", FontSize = 10.5f };
             _portable.MakeSecondary();
             _portable.Click += async (s, e) => await DoPortable();
             Controls.Add(_portable);
@@ -138,9 +138,9 @@ namespace ElgonadySetup
                 BackColor = Theme.Bg,
                 AutoSize = false,
                 Left = 32,
-                Top = 358,
+                Top = 382,
                 Width = W - 64,
-                Height = 22,
+                Height = 20,
                 TextAlign = ContentAlignment.MiddleCenter
             };
             Controls.Add(_status);
@@ -152,9 +152,9 @@ namespace ElgonadySetup
                 BackColor = Theme.Bg,
                 AutoSize = false,
                 Left = 32,
-                Top = 392,
+                Top = 410,
                 Width = W - 64,
-                Height = 20,
+                Height = 18,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font = Theme.Font(8.5f)
             };
@@ -163,12 +163,12 @@ namespace ElgonadySetup
             var installed = Installer.InstalledPath(cfg);
             if (installed != null)
             {
-                _path.Box.Text = installed;
+                _path.SetPath(installed);
                 _install.Text = "تحديث";
             }
             else
             {
-                _path.Box.Text = Installer.DefaultDir(cfg);
+                _path.SetPath(Installer.DefaultDir(cfg));
             }
 
             DragMoveInit(this);
@@ -191,7 +191,7 @@ namespace ElgonadySetup
                 dlg.UseDescriptionForTitle = true;
                 if (Directory.Exists(_path.Box.Text)) dlg.SelectedPath = _path.Box.Text;
                 if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
-                    _path.Box.Text = dlg.SelectedPath;
+                    _path.SetPath(dlg.SelectedPath);
             }
         }
 

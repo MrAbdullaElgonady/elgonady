@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace ElgonadySetup.Ui
@@ -22,10 +23,28 @@ namespace ElgonadySetup.Ui
                 BackColor = Color.White,
                 ForeColor = Theme.Ink,
                 RightToLeft = RightToLeft.No,
-                TextAlign = HorizontalAlignment.Right,
+                TextAlign = HorizontalAlignment.Left,
                 Font = Theme.Font(9.5f)
             };
             Controls.Add(Box);
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        const int EM_SETSEL = 0xB1;
+        const int EM_SCROLLCARET = 0xB7;
+
+        /// <summary>بتحط المسار وتخلّي الخانة تعرض آخره (اسم المجلد) مش أوله.</summary>
+        public void SetPath(string path)
+        {
+            Box.Text = path ?? "";
+            Box.SelectionStart = Box.Text.Length;
+            Box.SelectionLength = 0;
+            if (Box.IsHandleCreated)
+            {
+                SendMessage(Box.Handle, EM_SETSEL, (IntPtr)Box.Text.Length, (IntPtr)Box.Text.Length);
+                SendMessage(Box.Handle, EM_SCROLLCARET, IntPtr.Zero, IntPtr.Zero);
+            }
         }
 
         protected override void OnResize(EventArgs e)

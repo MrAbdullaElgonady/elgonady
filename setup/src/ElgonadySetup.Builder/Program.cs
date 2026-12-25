@@ -59,6 +59,10 @@ namespace ElgonadySetup.Builder
                     iconBytes = iconPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
                         ? IcoWriter.FromPng(iconPath)
                         : File.ReadAllBytes(iconPath);
+                    var biggest = IcoWriter.LargestFrame(iconBytes);
+                    if (biggest < 256)
+                        Console.Error.WriteLine("تنبيه: أكبر مقاس في الأيقونة " + biggest + "×" + biggest +
+                            " — المثبت بيرسمها على ٤٨ بكسل، فالأفضل أيقونة فيها ٢٥٦×٢٥٦.");
                 }
                 else
                 {
@@ -257,6 +261,29 @@ namespace ElgonadySetup.Builder
     /// <summary>يحوّل PNG لأيقونة ويندوز بعدة مقاسات.</summary>
     internal static class IcoWriter
     {
+        /// <summary>أكبر مقاس موجود جوه ملف .ico (بالبكسل)، أو 0 لو الملف مش ico.</summary>
+        public static int LargestFrame(byte[] ico)
+        {
+            try
+            {
+                if (ico == null || ico.Length < 6) return 0;
+                if (BitConverter.ToUInt16(ico, 0) != 0 || BitConverter.ToUInt16(ico, 2) != 1) return 0;
+                int count = BitConverter.ToUInt16(ico, 4);
+                int biggest = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    int at = 6 + 16 * i;
+                    if (at + 2 > ico.Length) break;
+                    int w = ico[at] == 0 ? 256 : ico[at];
+                    int h = ico[at + 1] == 0 ? 256 : ico[at + 1];
+                    var m = Math.Min(w, h);
+                    if (m > biggest) biggest = m;
+                }
+                return biggest;
+            }
+            catch { return 0; }
+        }
+
         public static byte[] FromPng(string pngPath)
         {
             var sizes = new[] { 16, 24, 32, 48, 64, 128, 256 };

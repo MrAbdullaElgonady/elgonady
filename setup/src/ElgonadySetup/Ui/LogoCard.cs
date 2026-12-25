@@ -30,8 +30,9 @@ namespace ElgonadySetup.Ui
                 using (var b = new SolidBrush(Color.White)) g.FillPath(b, path);
                 using (var p = new Pen(Color.FromArgb(240, 236, 226))) g.DrawPath(p, path);
             }
-            int pad = Math.Max(8, Width / 6);
-            var inner = new Rectangle(pad, pad, Width - pad * 2, Height - pad * 2);
+            // الأيقونة بتترسم على ٤٨ بكسل بالظبط في نص البطاقة (مش متمددة من ٣٢).
+            const int iconSize = 48;
+            var inner = new Rectangle((Width - iconSize) / 2, (Height - iconSize) / 2, iconSize, iconSize);
             if (Icon != null)
             {
                 g.DrawImage(Icon, inner);

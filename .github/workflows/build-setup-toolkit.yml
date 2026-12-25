@@ -77,8 +77,8 @@ jobs:
           '@
           $cfg | Out-File -Encoding utf8 sample/app.json
           & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 sample/payload.7z .\sample\app\* | Out-Null
-          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.zip --config sample/app.json --out sample/Test-Setup-zip-0.0.1-test-1.exe
-          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.7z --config sample/app.json --out sample/Test-Setup-7z-0.0.1-test-1.exe
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.zip --config sample/app.json --icon assets/sample-icon.ico --out sample/Test-Setup-zip-0.0.1-test-1.exe
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.7z --config sample/app.json --icon assets/sample-icon.ico --out sample/Test-Setup-7z-0.0.1-test-1.exe
           foreach ($f in @("sample/Test-Setup-zip-0.0.1-test-1.exe", "sample/Test-Setup-7z-0.0.1-test-1.exe")) {
             if (-not (Test-Path $f)) { throw "builder produced nothing: $f" }
             Get-Item $f | Select-Object Name, Length
