@@ -242,7 +242,11 @@ namespace ElgonadySetup
                 if (Marshal.IsComObject(sc)) Marshal.ReleaseComObject(sc);
                 if (Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // الاختصار مش حرج للتثبيت، بس فشله لازم يبان في اللوج بدل ما يختفي
+                Log.Write("shortcut-failed", lnkPath + " : " + ex.GetType().Name + ": " + ex.Message);
+            }
         }
     }
 
