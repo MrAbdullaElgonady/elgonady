@@ -43,7 +43,7 @@ jobs:
           $cfg.version = "$ver-test-${{ github.run_number }}"
           $cfg | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 dist/nur.json
           $out = "dist/Nur-Elgonady-Setup-$ver-test-${{ github.run_number }}.exe"
-          ../toolkit/ElgonadySetupBuilder.exe --template ../toolkit/ElgonadySetup.exe --payload dist/payload.7z --config dist/nur.json --icon ../installer/nur-icon.ico --out $out
+          ./toolkit/ElgonadySetupBuilder.exe --template toolkit/ElgonadySetup.exe --payload dist/payload.7z --config dist/nur.json --icon ../installer/nur-icon.ico --out $out
           if (-not (Test-Path $out)) { throw "installer not produced" }
           Get-Item $out | Select-Object Name, Length
       - name: Screenshot the installer window
