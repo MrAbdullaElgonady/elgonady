@@ -230,22 +230,23 @@ namespace ElgonadySetup
             try
             {
                 var type = Type.GetTypeFromProgID("WScript.Shell");
-                if (type == null) return;
-                object shell = Activator.CreateInstance(type);
-                object sc = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
-                var scType = sc.GetType();
-                scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
-                scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
-                scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { target });
-                scType.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { name });
-                scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+                if (type == null) { Log.Write("shortcut-failed " + lnkPath + " : no WScript.Shell ProgID"); return; }
+                // النداء المتأخر بالـreflection على __ComObject مش مدعوم في .NET 8، فبنستخدم dynamic (IDispatch)
+                dynamic shell = Activator.CreateInstance(type);
+                dynamic sc = shell.CreateShortcut(lnkPath);
+                sc.TargetPath = target;
+                sc.WorkingDirectory = Path.GetDirectoryName(target);
+                sc.IconLocation = target;
+                sc.Description = name;
+                sc.Save();
                 if (Marshal.IsComObject(sc)) Marshal.ReleaseComObject(sc);
                 if (Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
             }
             catch (Exception ex)
             {
                 // الاختصار مش حرج للتثبيت، بس فشله لازم يبان في اللوج بدل ما يختفي
-                Log.Write("shortcut-failed " + lnkPath + " : " + ex.GetType().Name + ": " + ex.Message);
+                Log.Write("shortcut-failed " + lnkPath + " : " + ex.GetType().Name + ": " + ex.Message +
+                    " | inner: " + (ex.InnerException == null ? "-" : ex.InnerException.GetType().Name + ": " + ex.InnerException.Message));
             }
         }
     }
