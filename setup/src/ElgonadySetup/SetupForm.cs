@@ -240,24 +240,36 @@ namespace ElgonadySetup
             _progress.Value = 1;
             SetStatus("تم التثبيت. بفتح " + _cfg.name + "...");
 
+            if (_cfg.launchAfterInstall) Installer.Launch(dir, _cfg.entryPoint);
+
             if (_cfg.offerDefaultApps)
             {
-                var answer = MessageBox.Show(
-                    "تم التثبيت.\n\nتحب تخليه المتصفح الافتراضي؟ هفتحلك صفحة إعدادات ويندوز وتختاره بنفسك من هناك.",
-                    "المتصفح الافتراضي", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (answer == DialogResult.Yes) Installer.OpenDefaultAppsSettings();
+                ShowDoneState();
+                return;
             }
 
-            if (_cfg.launchAfterInstall)
-            {
-                Installer.Launch(dir, _cfg.entryPoint);
-                await Task.Delay(700);
-            }
-            else
-            {
-                await Task.Delay(900);
-            }
+            await Task.Delay(700);
             Close();
+        }
+
+        /// <summary>بعد التثبيت: خيار المتصفح الافتراضي جوّه الشاشة نفسها.</summary>
+        void ShowDoneState()
+        {
+            _busy = false;
+            _progress.Value = 1;
+            SetStatus("تم التثبيت.");
+
+            _install.Text = "خليه المتصفح الافتراضي";
+            _install.Enabled = true;
+            _install.Click += (s, e) =>
+            {
+                Installer.OpenDefaultAppsSettings();
+                Close();
+            };
+
+            _portable.Text = "تمام";
+            _portable.Enabled = true;
+            _portable.Click += (s, e) => Close();
         }
 
         async Task DoPortable()

@@ -11,6 +11,9 @@ namespace ElgonadySetup
         public string description { get; set; }
     }
 
+    [System.Text.Json.Serialization.JsonSerializable(typeof(SetupConfig))]
+    internal partial class SetupJson : System.Text.Json.Serialization.JsonSerializerContext { }
+
     /// <summary>بيانات التطبيق اللي المثبت بيحمله في آخره، مع مواضع المحتوى.</summary>
     public class SetupConfig
     {
@@ -49,46 +52,73 @@ namespace ElgonadySetup
 
         public static SetupConfig Load()
         {
-            var path = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-
-            using (var fs = File.OpenRead(path))
+            try
             {
-                if (fs.Length < FooterSize + 2) return null;
-                fs.Seek(-FooterSize, SeekOrigin.End);
-                var buf = new byte[FooterSize];
-                if (fs.Read(buf, 0, FooterSize) != FooterSize) return null;
-                if (Encoding.ASCII.GetString(buf, 0, 9) != Magic) return null;
+                var path = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
 
-                long payloadOffset = BitConverter.ToInt64(buf, 9);
-                long payloadLength = BitConverter.ToInt64(buf, 17);
-                long iconOffset = BitConverter.ToInt64(buf, 25);
-                long iconLength = BitConverter.ToInt64(buf, 33);
-                long configOffset = BitConverter.ToInt64(buf, 41);
-                long configLength = BitConverter.ToInt64(buf, 49);
-
-                if (configOffset <= 0 || configLength <= 0 || configOffset + configLength > fs.Length) return null;
-
-                fs.Seek(configOffset, SeekOrigin.Begin);
-                var json = new byte[configLength];
-                int read = 0;
-                while (read < json.Length)
+                using (var fs = File.OpenRead(path))
                 {
-                    int n = fs.Read(json, read, json.Length - read);
-                    if (n <= 0) break;
-                    read += n;
-                }
+                    if (fs.Length < FooterSize + 2) return null;
+                    fs.Seek(-FooterSize, SeekOrigin.End);
+                    var buf = ReadExactly(fs, FooterSize);
+                    if (buf == null) return null;
+                    if (Encoding.ASCII.GetString(buf, 0, 9) != Magic) return null;
 
-                var cfg = JsonSerializer.Deserialize<SetupConfig>(Encoding.UTF8.GetString(json, 0, read));
-                if (cfg == null) return null;
-                cfg.PayloadOffset = payloadOffset;
-                cfg.PayloadLength = payloadLength;
-                cfg.IconOffset = iconOffset;
-                cfg.IconLength = iconLength;
-                cfg.SelfPath = path;
-                if (string.IsNullOrWhiteSpace(cfg.entryPoint) || string.IsNullOrWhiteSpace(cfg.installDirName)) return null;
-                return cfg;
+                    long payloadOffset = BitConverter.ToInt64(buf, 9);
+                    long payloadLength = BitConverter.ToInt64(buf, 17);
+                    long iconOffset = BitConverter.ToInt64(buf, 25);
+                    long iconLength = BitConverter.ToInt64(buf, 33);
+                    long configOffset = BitConverter.ToInt64(buf, 41);
+                    long configLength = BitConverter.ToInt64(buf, 49);
+
+                    if (configOffset <= 0 || configLength <= 0 || configOffset + configLength > fs.Length)
+                    {
+                        Log.Write("footer/config offsets out of range: " + configOffset + "/" + configLength);
+                        return null;
+                    }
+
+                    fs.Seek(configOffset, SeekOrigin.Begin);
+                    var json = ReadExactly(fs, (int)configLength);
+                    if (json == null)
+                    {
+                        Log.Write("could not read config bytes");
+                        return null;
+                    }
+
+                    var cfg = JsonSerializer.Deserialize(json, SetupJson.Default.SetupConfig);
+                    if (cfg == null) return null;
+                    cfg.PayloadOffset = payloadOffset;
+                    cfg.PayloadLength = payloadLength;
+                    cfg.IconOffset = iconOffset;
+                    cfg.IconLength = iconLength;
+                    cfg.SelfPath = path;
+                    if (string.IsNullOrWhiteSpace(cfg.entryPoint) || string.IsNullOrWhiteSpace(cfg.installDirName))
+                    {
+                        Log.Write("config missing entryPoint/installDirName");
+                        return null;
+                    }
+                    return cfg;
+                }
             }
+            catch (Exception ex)
+            {
+                Log.Write("config load failed: " + ex);
+                return null;
+            }
+        }
+
+        static byte[] ReadExactly(FileStream fs, int count)
+        {
+            var buf = new byte[count];
+            int read = 0;
+            while (read < count)
+            {
+                int n = fs.Read(buf, read, count - read);
+                if (n <= 0) return null;
+                read += n;
+            }
+            return buf;
         }
 
         public byte[] ReadIcon()

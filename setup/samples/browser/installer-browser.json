@@ -1,0 +1,18 @@
+{
+  "id": "com.elgonady.browser",
+  "name": "متصفح الجنيدي",
+  "tagline": "متصفح عربي كامل: تبويبات وقراءة وإشارات وحجب إعلانات، بمحرك ويندوز.",
+  "version": "0.5.0-test-1",
+  "publisher": "الجنيدي",
+  "installDirName": "AlgonadyBrowser",
+  "entryPoint": "AlgonadyBrowser.exe",
+  "shortcutName": "متصفح الجنيدي",
+  "dataDir": "%LOCALAPPDATA%\\AlgonadyBrowser",
+  "launchAfterInstall": true,
+  "removeDataPrompt": true,
+  "offerDefaultApps": true,
+  "browser": {
+    "progId": "AlgonadyBrowser.html",
+    "description": "متصفح الجنيدي — متصفح عربي كامل"
+  }
+}

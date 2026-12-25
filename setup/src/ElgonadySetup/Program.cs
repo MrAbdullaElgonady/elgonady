@@ -13,14 +13,35 @@ namespace ElgonadySetup
         [STAThread]
         static int Main(string[] args)
         {
+            try
+            {
+                return Run(args);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("fatal: " + ex);
+                try
+                {
+                    ApplicationConfiguration.Initialize();
+                    Theme.Init();
+                    Application.Run(new FatalForm("حصل خطأ في المثبت.\nالتفاصيل في: " + Log.Path_));
+                }
+                catch { }
+                return 4;
+            }
+        }
+
+        static int Run(string[] args)
+        {
             ApplicationConfiguration.Initialize();
             Theme.Init();
 
             var cfg = SetupConfig.Load();
+            Log.Write("start: cfg=" + (cfg == null ? "null" : cfg.name + " " + cfg.version) + " args=" + string.Join(" ", args));
             if (cfg == null)
             {
-                MessageBox.Show("ملف التثبيت ناقص أو تالف. نزّل المثبت تاني.", "خطأ",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Log.Write("setup: config missing or broken, showing error screen");
+                Application.Run(new FatalForm("ملف التثبيت ناقص أو تالف.\nنزّل المثبت تاني."));
                 return 2;
             }
 
@@ -49,6 +70,7 @@ namespace ElgonadySetup
         /// <summary>يرسم الشاشة ويحفظها صورة — للتحقق البصري في البناء الآلي.</summary>
         static int TakeScreenshot(SetupConfig cfg, string path)
         {
+            Log.Write("screenshot -> " + path);
             try
             {
                 var form = new SetupForm(cfg)
@@ -73,6 +95,7 @@ namespace ElgonadySetup
             }
             catch (Exception ex)
             {
+                Log.Write("screenshot failed: " + ex);
                 try { File.WriteAllText(path + ".error.txt", ex.ToString()); } catch { }
                 return 3;
             }
@@ -81,13 +104,7 @@ namespace ElgonadySetup
         static int SilentInstall(SetupConfig cfg, string dir)
         {
             var error = Installer.Install(cfg, dir, null);
-            var log = Path.Combine(Path.GetTempPath(), "elgonady-setup-silent.log");
-            try
-            {
-                File.AppendAllText(log, DateTime.Now.ToString("s") + " -> " + dir + " : " +
-                    (error == null ? "OK" : "FAIL " + error) + Environment.NewLine);
-            }
-            catch { }
+            Log.Write("silent install -> " + dir + " : " + (error == null ? "OK" : "FAIL " + error));
             return error == null ? 0 : 1;
         }
     }

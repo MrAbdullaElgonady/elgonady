@@ -21,6 +21,7 @@
   <ItemGroup>
     <TrimmerRootAssembly Include="SharpCompress" />
     <TrimmerRootAssembly Include="ElgonadySetup" />
+    <TrimmerRootAssembly Include="System.Drawing.Common" />
   </ItemGroup>
 
   <ItemGroup>
