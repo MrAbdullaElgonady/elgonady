@@ -1,0 +1,13 @@
+{
+  "id": "com.elgonady.lamha",
+  "name": "لمحة",
+  "tagline": "كاميرا بفلاتر لون حقيقية، شغالة أوفلاين بالكامل.",
+  "version": "0.2.0-test-1",
+  "publisher": "الجنيدي",
+  "installDirName": "Lamha",
+  "entryPoint": "Lamha.exe",
+  "shortcutName": "لمحة",
+  "dataDir": "%LOCALAPPDATA%\\lamha",
+  "launchAfterInstall": true,
+  "removeDataPrompt": true
+}

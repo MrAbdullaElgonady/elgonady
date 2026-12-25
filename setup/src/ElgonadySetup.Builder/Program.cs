@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+
+namespace ElgonadySetup.Builder
+{
+    /// <summary>بياخد قالب المثبت + محتوى التطبيق + بياناته، ويطلع مثبت واحد جاهز.</summary>
+    internal static class Program
+    {
+        static int Main(string[] args)
+        {
+            try
+            {
+                var template = Arg(args, "--template");
+                var payload = Arg(args, "--payload");
+                var configPath = Arg(args, "--config");
+                var iconPath = Arg(args, "--icon");
+                var outPath = Arg(args, "--out");
+
+                if (template == null || payload == null || configPath == null || outPath == null)
+                {
+                    Console.Error.WriteLine("الاستخدام: ElgonadySetupBuilder --template Setup.exe --payload app.zip --config app.json --out App-Setup.exe [--icon app.ico]");
+                    return 2;
+                }
+
+                foreach (var f in new[] { template, payload, configPath })
+                    if (!File.Exists(f)) { Console.Error.WriteLine("مش لاقي الملف: " + f); return 2; }
+
+                var configJson = File.ReadAllText(configPath);
+                var cfg = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(configJson);
+                foreach (var key in new[] { "id", "name", "version", "installDirName", "entryPoint" })
+                {
+                    if (!cfg.ContainsKey(key) || string.IsNullOrWhiteSpace(cfg[key].ToString()))
+                    {
+                        Console.Error.WriteLine("ناقص في بيانات التطبيق: " + key);
+                        return 2;
+                    }
+                }
+
+                var entryPoint = cfg["entryPoint"].ToString();
+                var name = cfg["name"].ToString();
+                var version = cfg["version"].ToString();
+
+                using (var zip = ZipFile.OpenRead(payload))
+                {
+                    if (zip.GetEntry(entryPoint) == null)
+                    {
+                        Console.Error.WriteLine("محتوى التطبيق مفيهوش ملف التشغيل: " + entryPoint);
+                        return 2;
+                    }
+                }
+
+                byte[] iconBytes;
+                if (iconPath != null && File.Exists(iconPath))
+                {
+                    iconBytes = iconPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                        ? IcoWriter.FromPng(iconPath)
+                        : File.ReadAllBytes(iconPath);
+                }
+                else
+                {
+                    iconBytes = IcoFromPayload(payload, entryPoint);
+                    if (iconBytes != null)
+                        Console.Error.WriteLine("تنبيه: مفيش --icon، فالأيقونة اتاخدت من ملف التطبيق (دقة أقل).");
+                }
+
+                var configBytes = new UTF8Encoding(false).GetBytes(configJson);
+
+                using (var output = File.Create(outPath))
+                {
+                    using (var t = File.OpenRead(template)) t.CopyTo(output);
+
+                    long payloadOffset = output.Position;
+                    using (var p = File.OpenRead(payload)) p.CopyTo(output);
+                    long payloadLength = output.Position - payloadOffset;
+
+                    long iconOffset = output.Position;
+                    long iconLength = 0;
+                    if (iconBytes != null)
+                    {
+                        output.Write(iconBytes, 0, iconBytes.Length);
+                        iconLength = iconBytes.Length;
+                    }
+
+                    long configOffset = output.Position;
+                    output.Write(configBytes, 0, configBytes.Length);
+                    long configLength = configBytes.Length;
+
+                    var footer = new byte[57];
+                    Encoding.ASCII.GetBytes("ELGNSETUP1").CopyTo(footer, 0);
+                    BitConverter.GetBytes(payloadOffset).CopyTo(footer, 9);
+                    BitConverter.GetBytes(payloadLength).CopyTo(footer, 17);
+                    BitConverter.GetBytes(iconOffset).CopyTo(footer, 25);
+                    BitConverter.GetBytes(iconLength).CopyTo(footer, 33);
+                    BitConverter.GetBytes(configOffset).CopyTo(footer, 41);
+                    BitConverter.GetBytes(configLength).CopyTo(footer, 49);
+                    output.Write(footer, 0, footer.Length);
+                }
+
+                var size = new FileInfo(outPath).Length;
+                Console.WriteLine("تم: " + outPath);
+                Console.WriteLine("  التطبيق: " + name + " " + version);
+                Console.WriteLine("  الحجم: " + size.ToString("N0") + " بايت (" + (size / 1024.0 / 1024.0).ToString("N1") + " ميجا)");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("فشل: " + ex.Message);
+                return 1;
+            }
+        }
+
+        static string Arg(string[] args, string flag)
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
+                    return i + 1 < args.Length ? args[i + 1] : null;
+                if (args[i].StartsWith(flag + "=", StringComparison.OrdinalIgnoreCase))
+                    return args[i].Substring(flag.Length + 1);
+            }
+            return null;
+        }
+
+        static byte[] IcoFromPayload(string payload, string entryPoint)
+        {
+            var temp = Path.Combine(Path.GetTempPath(), "elgicon-" + Guid.NewGuid().ToString("N") + ".exe");
+            try
+            {
+                using (var zip = ZipFile.OpenRead(payload))
+                {
+                    var entry = zip.GetEntry(entryPoint);
+                    if (entry == null) return null;
+                    entry.ExtractToFile(temp, true);
+                }
+                using (var icon = Icon.ExtractAssociatedIcon(temp))
+                {
+                    if (icon == null) return null;
+                    using (var ms = new MemoryStream())
+                    {
+                        icon.Save(ms);
+                        return ms.ToArray();
+                    }
+                }
+            }
+            catch { return null; }
+            finally { try { File.Delete(temp); } catch { } }
+        }
+    }
+
+    /// <summary>يحوّل PNG لأيقونة ويندوز بعدة مقاسات.</summary>
+    internal static class IcoWriter
+    {
+        public static byte[] FromPng(string pngPath)
+        {
+            var sizes = new[] { 16, 24, 32, 48, 64, 128, 256 };
+            var images = new List<(int size, byte[] data)>();
+            using (var src = Image.FromFile(pngPath))
+            {
+                foreach (var s in sizes)
+                {
+                    using (var bmp = new Bitmap(s, s, PixelFormat.Format32bppArgb))
+                    {
+                        using (var g = Graphics.FromImage(bmp))
+                        {
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                            g.DrawImage(src, 0, 0, s, s);
+                        }
+                        using (var ms = new MemoryStream())
+                        {
+                            bmp.Save(ms, ImageFormat.Png);
+                            images.Add((s, ms.ToArray()));
+                        }
+                    }
+                }
+            }
+
+            using (var outMs = new MemoryStream())
+            using (var w = new BinaryWriter(outMs))
+            {
+                w.Write((ushort)0);
+                w.Write((ushort)1);
+                w.Write((ushort)images.Count);
+                int offset = 6 + 16 * images.Count;
+                foreach (var img in images)
+                {
+                    w.Write((byte)(img.size >= 256 ? 0 : img.size));
+                    w.Write((byte)(img.size >= 256 ? 0 : img.size));
+                    w.Write((byte)0);
+                    w.Write((byte)0);
+                    w.Write((ushort)1);
+                    w.Write((ushort)32);
+                    w.Write(img.data.Length);
+                    w.Write(offset);
+                    offset += img.data.Length;
+                }
+                foreach (var img in images) w.Write(img.data);
+                w.Flush();
+                return outMs.ToArray();
+            }
+        }
+    }
+}

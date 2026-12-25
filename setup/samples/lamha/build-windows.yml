@@ -1,0 +1,81 @@
+name: Build Lamha for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['lamha-win-*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build the app folder (no NSIS)
+        run: npx electron-builder --win --dir --x64 --publish never
+
+      - name: Zip the app
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/win-unpacked/Lamha.exe")) { throw "Lamha.exe not built" }
+          Compress-Archive -Path dist/win-unpacked/* -DestinationPath dist/payload.zip -Force
+
+      - name: Read the version
+        id: v
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=$ver-test-${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+
+      - name: Get the setup toolkit
+        shell: pwsh
+        run: |
+          curl.exe -L -o toolkit.zip https://github.com/MrAbdullaElgonady/elgonady-setup/releases/download/setup-v1.0.0/setup-toolkit.zip
+          Expand-Archive toolkit.zip -DestinationPath toolkit -Force
+          if (-not (Test-Path toolkit/ElgonadySetupBuilder.exe)) { throw "toolkit missing" }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $cfg = Get-Content installer/lamha.json -Raw | ConvertFrom-Json
+          $cfg.version = "${{ steps.v.outputs.version }}-test-${{ github.run_number }}"
+          $cfg | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 dist/lamha.json
+          $out = "dist/Lamha-Setup-${{ steps.v.outputs.tag }}.exe"
+          ./toolkit/ElgonadySetupBuilder.exe --template toolkit/ElgonadySetup.exe --payload dist/payload.zip --config dist/lamha.json --icon app/icon-512.png --out $out
+          if (-not (Test-Path $out)) { throw "installer not produced" }
+          Get-Item $out | Select-Object Name, Length
+
+      - name: Screenshot the installer window
+        shell: pwsh
+        run: |
+          ./"dist/Lamha-Setup-${{ steps.v.outputs.tag }}.exe" --screenshot dist/installer-window.png
+          if (-not (Test-Path dist/installer-window.png)) { throw "no screenshot" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lamha-windows
+          path: dist/Lamha-Setup-*.exe
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lamha-installer-preview
+          path: dist/installer-window.png
+          retention-days: 14
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Lamha-Setup-*.exe

@@ -1,0 +1,134 @@
+name: Build setup toolkit
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['setup-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: setup
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish the uninstaller
+        run: >
+          dotnet publish src/ElgonadySetup.Uninstall -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/uninstall
+
+      - name: Embed the uninstaller in the setup template
+        run: Copy-Item out/uninstall/ElgonadyUninstall.exe src/ElgonadySetup/Resources/ElgonadyUninstall.exe -Force
+
+      - name: Publish the setup template
+        run: >
+          dotnet publish src/ElgonadySetup -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:PublishTrimmed=true -p:_SuppressWinFormsTrimError=true -p:SuppressTrimAnalysisWarnings=true
+          -p:DebugType=none -o out/template
+
+      - name: Publish the builder
+        run: >
+          dotnet publish src/ElgonadySetup.Builder -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/builder
+
+      - name: Build a sample installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force sample/app | Out-Null
+          Copy-Item "$env:SystemRoot\System32\notepad.exe" sample/app/TestApp.exe -Force
+          "hello" | Out-File -Encoding utf8 sample/app/readme.txt
+          Compress-Archive -Path sample/app/* -DestinationPath sample/payload.zip -Force
+          $cfg = @'
+          {
+            "id": "com.elgonady.setuptest",
+            "name": "تطبيق تجريبي",
+            "tagline": "مثبت تجريبي بيتشغّل في البناء الآلي بس.",
+            "version": "0.0.1",
+            "publisher": "الجنيدي",
+            "installDirName": "ElgonadySetupTest",
+            "entryPoint": "TestApp.exe",
+            "shortcutName": "تطبيق تجريبي",
+            "launchAfterInstall": false,
+            "removeDataPrompt": true
+          }
+          '@
+          $cfg | Out-File -Encoding utf8 sample/app.json
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload sample/payload.zip --config sample/app.json --out sample/Test-Setup-0.0.1-test-1.exe
+          if (-not (Test-Path sample/Test-Setup-0.0.1-test-1.exe)) { throw "builder produced nothing" }
+
+      - name: Screenshot the installer window
+        shell: pwsh
+        run: |
+          ./sample/Test-Setup-0.0.1-test-1.exe --screenshot sample/setup-window.png
+          if (-not (Test-Path sample/setup-window.png)) { throw "no screenshot" }
+
+      - name: Silent install test
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "ElgonadySetupTest"
+          ./sample/Test-Setup-0.0.1-test-1.exe --silent-install $target
+          if ($LASTEXITCODE -ne 0) { throw "silent install failed with $LASTEXITCODE" }
+          if (-not (Test-Path (Join-Path $target "TestApp.exe"))) { throw "app files missing" }
+          if (-not (Test-Path (Join-Path $target "Uninstall.exe"))) { throw "uninstaller missing" }
+          if (-not (Test-Path (Join-Path $target "uninstall.json"))) { throw "uninstall.json missing" }
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest"
+          if (-not (Test-Path $key)) { throw "uninstall registry key missing" }
+          $v = Get-ItemProperty $key
+          if ($v.DisplayName -ne "تطبيق تجريبي") { throw "wrong DisplayName: $($v.DisplayName)" }
+          if (-not (Test-Path "$env:USERPROFILE\Desktop\تطبيق تجريبي.lnk")) { throw "desktop shortcut missing" }
+          "silent install ok: $($v.DisplayName) $($v.DisplayVersion)"
+
+      - name: Silent uninstall test
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "ElgonadySetupTest"
+          $exe = Join-Path $target "Uninstall.exe"
+          Start-Process -FilePath $exe -ArgumentList "--quiet" -Wait
+          Start-Sleep -Seconds 5
+          if (Test-Path $target) { throw "install dir still there" }
+          if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest") { throw "registry key still there" }
+          "uninstall ok"
+
+      - name: Pack the toolkit
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/pack | Out-Null
+          Copy-Item out/template/ElgonadySetup.exe out/pack/
+          Copy-Item out/builder/ElgonadySetupBuilder.exe out/pack/
+          Compress-Archive -Path out/pack/* -DestinationPath out/setup-toolkit.zip -Force
+          Get-ChildItem out/pack, out/setup-toolkit.zip | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-toolkit
+          path: |
+            setup/out/pack/ElgonadySetup.exe
+            setup/out/pack/ElgonadySetupBuilder.exe
+            setup/out/setup-toolkit.zip
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-preview
+          path: setup/sample/setup-window.png
+          retention-days: 14
+
+      - name: Publish the toolkit release
+        if: startsWith(github.ref, 'refs/tags/setup-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "out/pack/ElgonadySetup.exe" "out/pack/ElgonadySetupBuilder.exe" "out/setup-toolkit.zip" --title "أدوات المثبت ${{ github.ref_name }}" --notes "قالب المثبت الموحّد + أداة البناء."
