@@ -81,6 +81,9 @@ jobs:
         shell: pwsh
         run: |
           ./sample/Test-Setup-7z-0.0.1-test-1.exe --screenshot sample/setup-window.png
+          "exit code = $LASTEXITCODE"
+          Get-ChildItem sample | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+          if (Test-Path sample/setup-window.png.error.txt) { Write-Host '--- error file ---'; Get-Content sample/setup-window.png.error.txt }
           if (-not (Test-Path sample/setup-window.png)) { throw "no screenshot" }
 
       - name: Silent install test
