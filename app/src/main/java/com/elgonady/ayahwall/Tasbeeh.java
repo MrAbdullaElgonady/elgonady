@@ -113,11 +113,6 @@ public class Tasbeeh {
         phraseCard.setOrientation(LinearLayout.VERTICAL);
         root.addView(a.cardWrap(phraseCard));
 
-        android.widget.Button resetBtn = a.button("تصفير العدّاد", false);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, a.dp(48));
-        rlp.topMargin = a.dp(20);
-        root.addView(resetBtn, rlp);
-        resetBtn.setOnClickListener(v -> reset());
 
         TextView note = a.text("العدد الكلي بيزيد مع كل تسبيحة وبيتحفظ. التصفير بيرجّع عدّاد الجلسة بس، والكلي بيفضل زي ما هو.", 11, a.SUB, false);
         note.setLineSpacing(0, 1.3f);
