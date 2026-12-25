@@ -1,0 +1,118 @@
+name: Build Lamha Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'lamha-win-v*'
+
+defaults:
+  run:
+    working-directory: setup
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish the setup template and the builder
+        shell: pwsh
+        run: |
+          dotnet publish src/ElgonadySetup.Uninstall -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/uninstall
+          New-Item -ItemType Directory -Force src/ElgonadySetup/Resources | Out-Null
+          Copy-Item out/uninstall/ElgonadyUninstall.exe src/ElgonadySetup/Resources/ElgonadyUninstall.exe -Force
+          dotnet publish src/ElgonadySetup -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -p:PublishTrimmed=true -p:TrimMode=partial -p:_SuppressWinFormsTrimError=true -p:SuppressTrimAnalysisWarnings=true `
+            -p:DebugType=none -o out/template
+          dotnet publish src/ElgonadySetup.Builder -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out/builder
+
+      - name: Fetch the Lamha Windows builds
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force lamha/app | Out-Null
+          Invoke-WebRequest "https://elgonady.com/dl/lamha-windows.exe" -OutFile lamha/app/lamha-windows.exe
+          Invoke-WebRequest "https://elgonady.com/dl/lamha-windows-portable.exe" -OutFile lamha/app/lamha-windows-portable.exe
+          $a = (Get-Item lamha/app/lamha-windows.exe).Length
+          $b = (Get-Item lamha/app/lamha-windows-portable.exe).Length
+          "lamha-windows.exe = $a"
+          "lamha-windows-portable.exe = $b"
+          if ($a -ne 77112033) { throw "حجم lamha-windows.exe مختلف عن المتوقع: $a" }
+          if ($b -ne 76886556) { throw "حجم lamha-windows-portable.exe مختلف عن المتوقع: $b" }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 lamha/payload.7z .\lamha\app\* | Out-Null
+          if (-not (Test-Path lamha/payload.7z)) { throw "الضغط فشل" }
+          ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload lamha/payload.7z --config lamha/app.json --icon assets/lamha-icon.ico --out lamha/Lamha-Setup-0.2.1.exe
+          if (-not (Test-Path lamha/Lamha-Setup-0.2.1.exe)) { throw "البناء مطلعش ملف" }
+          Get-Item lamha/Lamha-Setup-0.2.1.exe | Select-Object Name, Length
+
+      - name: Screenshot the installer window
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "./lamha/Lamha-Setup-0.2.1.exe" -ArgumentList "--screenshot","lamha/lamha-preview.png" -PassThru
+          $deadline = (Get-Date).AddSeconds(120)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path lamha/lamha-preview.png)) { Start-Sleep -Milliseconds 500 }
+          if ($p.HasExited) { "exit code = $($p.ExitCode)" } else { "لسه شغال بعد ما كتب الصورة — بنقفله"; $p.Kill(); $p.WaitForExit(10000) | Out-Null }
+          $log = Join-Path $env:TEMP "elgonady-setup.log"
+          if (Test-Path $log) { "---- setup log ----"; Get-Content $log }
+          if (-not (Test-Path lamha/lamha-preview.png)) { throw "مفيش سكرين شوت" }
+
+      - name: Silent install test
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "LamhaSetupTest"
+          $p = Start-Process -FilePath "./lamha/Lamha-Setup-0.2.1.exe" -ArgumentList "--silent-install",$target -PassThru
+          if (-not $p.WaitForExit(600000)) { throw "التثبيت ما خلصش في ١٠ دقايق" }
+          if ($p.ExitCode -ne 0) { throw "التثبيت الصامت فشل: $($p.ExitCode)" }
+          foreach ($f in @("lamha-windows.exe", "lamha-windows-portable.exe", "Uninstall.exe", "uninstall.json")) {
+            if (-not (Test-Path (Join-Path $target $f))) { throw "ناقص بعد التثبيت: $f" }
+          }
+          if (-not (Test-Path "$env:USERPROFILE\Desktop\لمحة.lnk")) { throw "اختصار سطح المكتب ناقص" }
+          "silent install ok"
+
+      - name: Silent uninstall test
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:TEMP "LamhaSetupTest"
+          $u = Start-Process -FilePath (Join-Path $target "Uninstall.exe") -ArgumentList "--quiet" -PassThru
+          if (-not $u.WaitForExit(300000)) { $u.Kill() }
+          Start-Sleep -Seconds 5
+          if (Test-Path $target) { throw "مجلد التثبيت لسه موجود" }
+          "uninstall ok"
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamha-installer
+          path: setup/lamha/Lamha-Setup-0.2.1.exe
+          if-no-files-found: error
+
+      - name: Upload the preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamha-preview
+          path: setup/lamha/lamha-preview.png
+          if-no-files-found: warn
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/lamha-win-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release create $tag setup/lamha/Lamha-Setup-0.2.1.exe setup/lamha/app/lamha-windows-portable.exe `
+            --title "لمحة ويندوز 0.2.1 (مثبت)" `
+            --notes "مثبت ويندوز للنسخة 0.2.0 من لمحة (نفس التطبيق، طريقة تثبيت جديدة): اختصار على سطح المكتب وفي قائمة ابدأ، وتسجيل في إضافة وإزالة البرامج، وإلغاء تثبيت نظيف. ومعاه نسخة portable جوه نفس الملف."
