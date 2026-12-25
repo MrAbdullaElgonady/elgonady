@@ -245,7 +245,7 @@ namespace ElgonadySetup
             catch (Exception ex)
             {
                 // الاختصار مش حرج للتثبيت، بس فشله لازم يبان في اللوج بدل ما يختفي
-                Log.Write("shortcut-failed", lnkPath + " : " + ex.GetType().Name + ": " + ex.Message);
+                Log.Write("shortcut-failed " + lnkPath + " : " + ex.GetType().Name + ": " + ex.Message);
             }
         }
     }
