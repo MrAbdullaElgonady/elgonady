@@ -46,7 +46,7 @@ public class DrawerIndex {
 
         LinearLayout backBox = new LinearLayout(a);
         backBox.setGravity(Gravity.CENTER);
-        backBox.setBackground(round(pill(), 10, 1, stroke()));
+        backBox.setBackground(round(0, 999, 1, stroke()));
         backBox.addView(new NavIcon(a, NavIcon.BACK, h.sub(), 16));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(30), dp(30));
         blp.setMarginEnd(dp(9));
@@ -122,8 +122,9 @@ public class DrawerIndex {
         for (int i = 0; i < tabRow.getChildCount(); i++) {
             TextView t = (TextView) tabRow.getChildAt(i);
             boolean on = i == tab;
-            t.setTextColor(on ? (h.dark() ? 0xFF12210B : 0xFFFFFFFF) : h.sub());
-            t.setBackground(round(on ? (h.dark() ? 0xFFE9C46A : h.accent()) : 0, 11, 0, 0));
+            // المختار أخضر نور بس — مفيش دهبي في الحالة المختارة
+            t.setTextColor(on ? (h.dark() ? 0xFF04120E : 0xFFFFFFFF) : h.sub());
+            t.setBackground(round(on ? (h.dark() ? 0xFF1FA97A : h.accent()) : 0, 11, 0, 0));
         }
         search.setVisibility(tab == 3 ? View.GONE : View.VISIBLE);
 
@@ -181,7 +182,7 @@ public class DrawerIndex {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         r.setPadding(dp(8), dp(6), dp(8), dp(6));
-        if (on) r.setBackground(round(h.dark() ? 0x1FE9C46A : 0x120B7A48, 12, 1, h.dark() ? 0x57E9C46A : 0x380B7A48));
+        if (on) r.setBackground(round(h.dark() ? 0x331FA97A : 0x1C0B7A48, 999, 1, h.dark() ? 0x4D1FA97A : 0x330B7A48));
 
         TextView n = text(num, 10, h.dark() ? 0xFFE9C46A : 0xFFA9761D, true);
         n.setGravity(Gravity.CENTER);
@@ -190,7 +191,7 @@ public class DrawerIndex {
         nlp.setMarginEnd(dp(10));
         r.addView(n, nlp);
 
-        TextView nm = text(name, 13, on && h.dark() ? 0xFFE9C46A : h.txt(), true);
+        TextView nm = text(name, 13, on ? (h.dark() ? 0xFF8FE7C0 : 0xFF06553A) : h.txt(), true);
         nm.setSingleLine(true);
         r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
 

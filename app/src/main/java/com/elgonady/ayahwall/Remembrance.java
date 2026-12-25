@@ -80,7 +80,7 @@ public class Remembrance {
             }
             case 2: { if (hadith.isEmpty()) return null; String[] s = hadith.get(RND.nextInt(hadith.size())); it.text = s[0]; it.src = s[1]; break; }
             case 3: { Adhkar.D d = Adhkar.shortOne(c); it.text = d.t + (d.n > 1 ? "  (" + d.n + " مرة)" : ""); it.src = "حصن المسلم"; break; }
-            default: it.text = BASMALA; it.src = "سورة الفاتحة • آية 1";
+            default: it.text = BASMALA; it.src = "سورة الفاتحة • آية ١";
         }
         return it;
     }

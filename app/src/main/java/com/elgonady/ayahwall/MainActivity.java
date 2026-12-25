@@ -379,7 +379,7 @@ public class MainActivity extends Activity {
         });
         root.addView(favBtn);
 
-        root.addView(section("الثيم"));
+        root.addView(section("المظهر"));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
         themeRow = new LinearLayout(this); hs.addView(themeRow); root.addView(cardWrap(hs));
 

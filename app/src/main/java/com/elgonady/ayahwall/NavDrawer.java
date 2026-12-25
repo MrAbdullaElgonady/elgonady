@@ -2,21 +2,28 @@ package com.elgonady.ayahwall;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Outline;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * الدراور الجانبي الموحّد — نفس تصميم وسلوك نسخة الويب (shell.css): أقسام، أيقونات،
- * فهرس المصحف جوّه الدراور، ومبدّل ثيم تحت. مستخدم في الشاشة الرئيسية وفي شاشة المصحف
- * عشان الشكل يبقى واحد في التطبيق كله.
+ * الدراور الجانبي الموحّد — نفس تصميم وسلوك نسخة الويب (shell.css): بانل أخضر عليه اللوجو،
+ * أقسام، أيقونات، فهرس المصحف جوّه الدراور، ومبدّل ثيم تحت. مستخدم في الشاشة الرئيسية وفي
+ * شاشة المصحف عشان الشكل يبقى واحد في التطبيق كله.
+ *
+ * قواعد التصميم (٢٥ ديسمبر): عنصر مختار واحد بس، والحالة المختارة أخضر نور (فاتح/غامق) —
+ * مفيش دهبي في الحالة المختارة، ومفيش أخضر نعناعي. الدهبي للأورنامنت والفاصل الرفيع بس.
  */
 public class NavDrawer {
 
@@ -37,6 +44,9 @@ public class NavDrawer {
 
     static final int GOLD_D = 0xFFE9C46A, GOLD_L = 0xFFA9761D;
 
+    /** نصوص مبدّل المظهر — مكان واحد، وأي تعديل يبقى هنا. */
+    static final String[] THEME_LABELS = {"زي الجهاز", "فاتح", "غامق"};
+
     final Activity a;
     final FrameLayout root;
     final Host h;
@@ -48,10 +58,19 @@ public class NavDrawer {
     boolean open, idxShown;
     int panelW;
 
+    // مقاسات الهيدر — على الشاشات الضيقة (٣٦٠) بنصغّر اللوجو والسطر تحته
+    final boolean compact;
+    final int heroH, logoSz;
+
     public NavDrawer(Activity a, FrameLayout root, Host h) {
         this.a = a;
         this.root = root;
         this.h = h;
+        float wDp = a.getResources().getDisplayMetrics().widthPixels
+                / a.getResources().getDisplayMetrics().density;
+        compact = wDp < 380f;
+        heroH = compact ? 84 : 92;
+        logoSz = compact ? 52 : 60;
         build();
     }
 
@@ -74,10 +93,33 @@ public class NavDrawer {
         return g;
     }
 
+    // ------------------------------------------------------------------ ألوان
+
     int gold() { return h.dark() ? GOLD_D : GOLD_L; }
     int lineGold() { return h.dark() ? 0x57E9C46A : 0x4DA9761D; }
     int stroke() { return h.dark() ? 0xFF1C3A2C : 0xFFD3E9DF; }
     int pill() { return h.dark() ? 0xFF0E2E23 : 0xFFE4F4EC; }
+
+    /** لون جسم الدراور — اللوجو بيلزمه إطار بنفس اللون عشان يبان على البانل الأخضر. */
+    int panel() { return h.dark() ? 0xFF0A1B15 : 0xFFFFFFFF; }
+    /** لون ليبلات الأقسام: أغمق من اللون الثانوي بدرجة. */
+    int sub2() { return h.dark() ? 0xFF7FA898 : 0xFF3F6355; }
+    /** خلفية/حد/نص العنصر المختار — أخضر بس، مفيش دهبي. */
+    int selBg() { return h.dark() ? 0x331FA97A : 0x1C0B7A48; }
+    int selBd() { return h.dark() ? 0x4D1FA97A : 0x330B7A48; }
+    int selFg() { return h.dark() ? 0xFF8FE7C0 : 0xFF06553A; }
+    /** الأخضر التفاعلي (مبدّل المظهر واختيارات الفهرس). */
+    int accGreen() { return h.dark() ? 0xFF1FA97A : 0xFF0B7A48; }
+    int onAcc() { return h.dark() ? 0xFF04120E : 0xFFFFFFFF; }
+
+    /**
+     * البانل الأخضر فوق: في الغامق أفتح من جسم الدراور بدرجة واضحة عشان اللوجو يطلع من الخلفية.
+     */
+    int[] heroColors() {
+        return h.dark()
+                ? new int[]{0xFF072E1F, 0xFF0B5738, 0xFF0F7A4C}
+                : new int[]{0xFF06553A, 0xFF0B7A48, 0xFF12905A};
+    }
 
     // ------------------------------------------------------------------ build
 
@@ -94,49 +136,71 @@ public class NavDrawer {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
         p.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            h.dark() ? new int[]{0xFF07231A, 0xFF08211A, 0xFF04120E} : new int[]{0xFFFFFFFF, 0xFFF3FBF7, 0xFFEAF6F0});
+        GradientDrawable bg = round(panel(), 0, 0, 0);
         bg.setCornerRadii(new float[]{dp(26), dp(26), 0, 0, 0, 0, dp(26), dp(26)}); // الأركان اليسرى بس، زي الويب
         p.setBackground(bg);
         p.setElevation(dp(16));
 
-        // ---------- الهيدر ----------
-        LinearLayout hd = new LinearLayout(a);
-        hd.setOrientation(LinearLayout.HORIZONTAL);
-        hd.setGravity(Gravity.CENTER_VERTICAL);
-        hd.setPadding(dp(16), dp(18), dp(16), dp(12));
+        // ---------- البانل الأخضر: نقش خفيف + زر الإغلاق ----------
+        FrameLayout hero = new FrameLayout(a);
+        hero.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, heroColors()));
+        hero.addView(new Pat(a, h.dark() ? 0x17FFFFFF : 0x1FFFFFFF),
+                new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout logo = new LinearLayout(a);
-        logo.setGravity(Gravity.CENTER);
-        GradientDrawable lg = round(h.dark() ? 0x14E9C46A : 0x14A9761D, 14, 1, lineGold());
-        logo.setBackground(lg);
-        logo.addView(new NavIcon(a, NavIcon.SALAWAT, gold(), 22));
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(42), dp(42));
-        llp.setMarginEnd(dp(11));
-        hd.addView(logo, llp);
+        // فاصل دهبي رفيع في آخر البانل (الغامق بس) — بيفصل البانل عن الجسم
+        if (h.dark()) {
+            View gl = new View(a);
+            gl.setBackgroundColor(0x3DE9C46A);
+            FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(-1, Math.max(1, dp(0.7f)));
+            glp.gravity = Gravity.BOTTOM;
+            hero.addView(gl, glp);
+        }
 
-        LinearLayout tcol = new LinearLayout(a);
-        tcol.setOrientation(LinearLayout.VERTICAL);
-        tcol.addView(text("نور الجنيدي", 16.5f, h.txt(), true));
-        TextView st = text("آيات وأذكار ومواقيت", 10.5f, h.sub(), false);
-        st.setPadding(0, dp(3), 0, 0);
-        tcol.addView(st);
-        hd.addView(tcol, new LinearLayout.LayoutParams(0, -2, 1f));
-
+        // زر الإغلاق: دايرة شفافة بحد خفيف، مش بلوك رمادي
         LinearLayout xBox = new LinearLayout(a);
         xBox.setGravity(Gravity.CENTER);
-        xBox.setBackground(round(pill(), 10, 1, stroke()));
-        xBox.addView(new NavIcon(a, NavIcon.CLOSE, h.sub(), 15));
-        hd.addView(xBox, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        xBox.setBackground(round(0x1FFFFFFF, 999, 1, 0x47FFFFFF));
+        xBox.addView(new NavIcon(a, NavIcon.CLOSE, 0xFFFFFFFF, 15));
+        FrameLayout.LayoutParams xlp = new FrameLayout.LayoutParams(dp(32), dp(32));
+        xlp.gravity = Gravity.TOP | Gravity.LEFT;
+        xlp.setMargins(dp(14), dp(14), 0, 0);
+        hero.addView(xBox, xlp);
         xBox.setOnClickListener(v -> close());
 
-        p.addView(hd, new LinearLayout.LayoutParams(-1, -2));
+        p.addView(hero, new LinearLayout.LayoutParams(-1, dp(heroH)));
 
-        View sep = new View(a);
-        sep.setBackgroundColor(lineGold());
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(1));
-        slp.setMargins(dp(16), dp(2), dp(16), dp(4));
-        p.addView(sep, slp);
+        // ---------- اللوجو: نصه على البانل ونصه على الجسم ----------
+        LinearLayout logoRow = new LinearLayout(a);
+        logoRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView logo = new ImageView(a);
+        // اللوجو الأخضر بإطار بلون جسم الدراور (مخبوز في الصورة، نسختين للفاتح والغامق)
+        logo.setImageResource(h.dark() ? R.drawable.nur_logo_dark : R.drawable.nur_logo_light);
+        logo.setScaleType(ImageView.ScaleType.FIT_XY);
+        logo.setElevation(dp(10));
+        final float logoR = dp(logoSz * 0.333f);
+        logo.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), logoR);
+            }
+        });
+        logoRow.addView(logo, new LinearLayout.LayoutParams(dp(logoSz), dp(logoSz)));
+        LinearLayout.LayoutParams lrlp = new LinearLayout.LayoutParams(-1, -2);
+        lrlp.topMargin = -dp(logoSz / 2f);
+        p.addView(logoRow, lrlp);
+
+        // ---------- الاسم والسطر ----------
+        LinearLayout brand = new LinearLayout(a);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setGravity(Gravity.CENTER_HORIZONTAL);
+        brand.setPadding(dp(16), dp(8), dp(16), 0);
+        TextView nm = text("نور الجنيدي", compact ? 16.5f : 17.5f, h.txt(), true);
+        nm.setGravity(Gravity.CENTER);
+        brand.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+        TextView st = text("آيات وأذكار ومواقيت", compact ? 10f : 10.5f, h.sub(), false);
+        st.setGravity(Gravity.CENTER);
+        st.setPadding(0, dp(3), 0, 0);
+        brand.addView(st, new LinearLayout.LayoutParams(-1, -2));
+        p.addView(brand, new LinearLayout.LayoutParams(-1, -2));
 
         // ---------- الجسم: قائمة الأقسام أو فهرس المصحف ----------
         body = new FrameLayout(a);
@@ -145,7 +209,7 @@ public class NavDrawer {
         list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        list.setPadding(dp(10), dp(2), dp(10), dp(30)); // 30dp سفلي: الفوتر ما يغطيش آخر عنصر
+        list.setPadding(dp(12), 0, dp(12), dp(28)); // سفلي: الفوتر ما يغطيش آخر عنصر
         scroll.addView(list, new LinearLayout.LayoutParams(-1, -2));
         body.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         index = new DrawerIndex(a, h, this);
@@ -155,7 +219,7 @@ public class NavDrawer {
         // ---------- الفوتر: مبدّل الثيم ----------
         LinearLayout foot = new LinearLayout(a);
         foot.setOrientation(LinearLayout.VERTICAL);
-        foot.setPadding(dp(14), dp(10), dp(14), dp(14));
+        foot.setPadding(dp(16), dp(12), dp(16), dp(20));
         View fsep = new View(a);
         fsep.setBackgroundColor(stroke());
         foot.addView(fsep, new LinearLayout.LayoutParams(-1, dp(1)));
@@ -165,22 +229,21 @@ public class NavDrawer {
         thm.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         thm.setPadding(dp(4), dp(4), dp(4), dp(4));
         thm.setBackground(round(pill(), 14, 1, stroke()));
-        String[] labels = {"زي الجهاز", "فاتح", "غامق"};
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < THEME_LABELS.length; i++) {
             final int t = i;
-            TextView b = text(labels[i], 11, h.sub(), true);
+            TextView b = text(THEME_LABELS[i], 12, h.sub(), true);
             b.setGravity(Gravity.CENTER);
             b.setTag("thm" + i);
-            thm.addView(b, new LinearLayout.LayoutParams(0, dp(30), 1f));
+            thm.addView(b, new LinearLayout.LayoutParams(0, dp(34), 1f));
             b.setOnClickListener(v -> h.theme(t));
         }
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-        tlp.topMargin = dp(10);
+        tlp.topMargin = dp(12);
         foot.addView(thm, tlp);
 
         TextView ver = text("نور الجنيدي · بياناتك على جهازك", 9.5f, h.sub(), false);
         ver.setGravity(Gravity.CENTER);
-        ver.setPadding(0, dp(10), 0, 0);
+        ver.setPadding(0, dp(12), 0, 0);
         foot.addView(ver, new LinearLayout.LayoutParams(-1, -2));
         p.addView(foot, new LinearLayout.LayoutParams(-1, -2));
 
@@ -197,7 +260,7 @@ public class NavDrawer {
                 top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
             }
             panelRef.setPadding(0, top, 0, 0);
-            footRef.setPadding(dp(14), dp(10), dp(14), dp(18) + bottom);
+            footRef.setPadding(dp(16), dp(12), dp(16), dp(20) + bottom);
             return ins;
         });
         p.requestApplyInsets();
@@ -292,12 +355,12 @@ public class NavDrawer {
 
     void paintTheme() {
         int t = Prefs.uiTheme(a);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < THEME_LABELS.length; i++) {
             TextView b = findThemeBtn(i);
             if (b == null) continue;
             boolean on = i == t;
-            b.setTextColor(on ? (h.dark() ? 0xFF12210B : 0xFFFFFFFF) : h.sub());
-            b.setBackground(round(on ? (h.dark() ? gold() : h.accent()) : 0, 10, 0, 0));
+            b.setTextColor(on ? onAcc() : h.sub());
+            b.setBackground(round(on ? accGreen() : 0, 11, 0, 0));
         }
     }
 
@@ -308,10 +371,20 @@ public class NavDrawer {
     // ------------------------------------------------------------------ عناصر
 
     void secLabel(String s) {
-        TextView t = text(s, 9.5f, h.sub(), false);
-        t.setLetterSpacing(0.08f);
-        t.setPadding(dp(12), dp(12), dp(12), dp(5));
-        list.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout r = new LinearLayout(a);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        r.setPadding(dp(12), dp(20), dp(12), dp(8));
+        TextView t = text(s, 10.5f, sub2(), true);
+        t.setLetterSpacing(0.06f);
+        r.addView(t);
+        View rule = new View(a);
+        rule.setBackgroundColor(lineGold());
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(10), Math.max(1, dp(0.8f)));
+        rlp.setMarginStart(dp(8));
+        r.addView(rule, rlp);
+        list.addView(r, new LinearLayout.LayoutParams(-1, -2));
     }
 
     void item(String label, int icon, final int tab, boolean on, boolean opensIndex) {
@@ -336,7 +409,7 @@ public class NavDrawer {
 
     void soon(String label, int icon) {
         LinearLayout r = row(label, icon, false);
-        r.setAlpha(0.55f);
+        r.setAlpha(0.5f);
         TextView tag = text("قريبًا", 9, gold(), false);
         tag.setBackground(round(0, 999, 1, lineGold()));
         tag.setPadding(dp(7), dp(1), dp(7), dp(1));
@@ -350,21 +423,44 @@ public class NavDrawer {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         r.setPadding(dp(12), 0, dp(12), 0);
-        int onFg = h.dark() ? 0xFF12210B : 0xFFFFFFFF;
-        r.setBackground(round(on ? (h.dark() ? gold() : h.accent()) : 0, 14, 0, 0));
+        // عنصر مختار واحد بس في القائمة، وده هو شكله: خلفية خضرا شفافة + حد خفيف
+        r.setBackground(on ? round(selBg(), 999, 1, selBd()) : round(0, 999, 0, 0));
 
-        r.addView(new NavIcon(a, icon, on ? onFg : h.txt(), 19),
-            new LinearLayout.LayoutParams(dp(19), dp(19)));
-        TextView t = text(label, 14, on ? onFg : h.txt(), true);
+        r.addView(new NavIcon(a, icon, on ? selFg() : h.txt(), 20),
+                new LinearLayout.LayoutParams(dp(20), dp(20)));
+        TextView t = text(label, 14.5f, on ? selFg() : h.txt(), true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tlp.setMarginStart(dp(11));
+        tlp.setMarginStart(dp(12));
         r.addView(t, tlp);
         return r;
     }
 
     void add(View r) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(46));
-        lp.bottomMargin = dp(2);
+        lp.bottomMargin = dp(4);
         list.addView(r, lp);
+    }
+
+    // ------------------------------------------------------------------ نقش البانل
+
+    /** شبكة معينات خفيفة على البانل الأخضر — بالكود، من غير صور. */
+    static final class Pat extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Pat(Context c, int color) {
+            super(c);
+            p.setColor(color);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1f);
+            setWillNotDraw(false);
+        }
+
+        @Override protected void onDraw(Canvas cv) {
+            int w = getWidth(), hh = getHeight();
+            if (w <= 0 || hh <= 0) return;
+            int step = Math.max(16, Math.round(w / 13f));
+            for (int x = -hh; x < w + hh; x += step) cv.drawLine(x, 0, x + hh, hh, p);
+            for (int x = 0; x < w + hh * 2; x += step) cv.drawLine(x, 0, x - hh, hh, p);
+        }
     }
 }

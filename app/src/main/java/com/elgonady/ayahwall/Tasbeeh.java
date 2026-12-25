@@ -15,7 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** "السبحة": a plain counter. Tap to count, the number survives closing the app. */
+/** "المسبحة": a plain counter. Tap to count, the number survives closing the app. */
 public class Tasbeeh {
     static final String[] PHRASES = {
         "سُبْحَانَ اللَّهِ",
