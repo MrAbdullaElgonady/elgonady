@@ -128,6 +128,13 @@ public class Prefs {
     public static int qQuality(Context c) { return sp(c).getInt("qQ", 128); }
     public static void setQQuality(Context c, int v) { sp(c).edit().putInt("qQ", v).apply(); }
     public static boolean qSingle(Context c) { return sp(c).getBoolean("qSingle", false); }
+    /** مؤقت النوم: ٠ = مقفول، أو ١٥/٣٠/٦٠ دقيقة. */
+    public static int qSleep(Context c) { return sp(c).getInt("qSleep", 0); }
+    public static void setQSleep(Context c, int v) { sp(c).edit().putInt("qSleep", v).apply(); }
+    /** يوقف في آخر السورة الحالية (مرة واحدة). */
+    public static boolean qStopSurah(Context c) { return sp(c).getBoolean("qStopSurah", false); }
+    public static void setQStopSurah(Context c, boolean v) { sp(c).edit().putBoolean("qStopSurah", v).apply(); }
+
     /** آخر آية سمعها المستخدم — «كمّل من حيث وقفت». */
     public static int qLast(Context c) { return sp(c).getInt("qLast", -1); }
     public static void setQLast(Context c, int v) { sp(c).edit().putInt("qLast", v).apply(); }

@@ -16,6 +16,8 @@ import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -34,7 +36,7 @@ public class QuranService extends Service {
 
     public static final String CH = "quran";
     static final String A_TOGGLE = "toggle", A_PLAY = "play", A_PAUSE = "pause",
-            A_NEXT = "next", A_PREV = "prev", A_STOP = "stop";
+            A_NEXT = "next", A_PREV = "prev", A_STOP = "stop", A_SLEEP = "sleep";
     /** قارئ المرحلة الأولى. */
     static final String RECITER = "ar.alafasy";
     static final String BASE = "https://cdn.islamic.network/quran/audio/128/" + RECITER + "/";
@@ -45,6 +47,7 @@ public class QuranService extends Service {
     static boolean wantPlay;      // المستخدم طالب تشغيل (مش مجرد تركيز صوت)
     static String lastError;      // رسالة آخر فشل — الشريط بيعرضها
     static boolean pausedByAdhan; // اتوقف مؤقتاً عشان الأذان
+    static long sleepUntil;       // مؤقت النوم — وقت الوقوف (٠ = مقفول)
 
     MediaPlayer mp;
     static MediaPlayer live;   // للقراءة بس (الموضع والمدة للشريط)
@@ -52,6 +55,18 @@ public class QuranService extends Service {
     AudioManager am;
     AudioFocusRequest fr;
     boolean resumeOnGain;
+    final Handler H = new Handler(Looper.getMainLooper());
+    final Runnable sleepR = new Runnable() {
+        @Override public void run() {
+            if (sleepUntil == 0) return;
+            sleepUntil = 0;
+            Prefs.setQSleep(QuranService.this, 0);
+            wantPlay = false;
+            lastError = null;
+            halt();
+            stopSelf();
+        }
+    };
 
     // ------------------------------------------------------------------ واجهة للشاشات
 
@@ -78,6 +93,26 @@ public class QuranService extends Service {
     public static boolean active() { return idx >= 0 && live != null; }
     public static int position() { try { return live == null ? 0 : live.getCurrentPosition(); } catch (Throwable t) { return 0; } }
     public static int duration() { try { return live == null ? 0 : live.getDuration(); } catch (Throwable t) { return 0; } }
+
+    /** مؤقت النوم: ٠ يقفله، أو دقايق. */
+    public static void setSleep(Context c, int minutes) {
+        Prefs.setQSleep(c, Math.max(0, minutes));
+        if (Prefs.qSleep(c) == 0) sleepUntil = 0;
+        c.startService(new Intent(c, QuranService.class).setAction(A_SLEEP));
+    }
+
+    /** يوقف في آخر السورة الحالية. */
+    public static void setStopAtSurahEnd(Context c, boolean v) {
+        Prefs.setQStopSurah(c, v);
+        c.startService(new Intent(c, QuranService.class).setAction(A_SLEEP));
+    }
+
+    /** فاضل كام دقيقة في مؤقت النوم (٠ لو مقفول). */
+    public static int sleepLeftMin() {
+        if (sleepUntil == 0) return 0;
+        long d = sleepUntil - System.currentTimeMillis();
+        return d <= 0 ? 0 : (int) Math.ceil(d / 60000.0);
+    }
 
     public static void prev(Context c) { c.startService(new Intent(c, QuranService.class).setAction(A_PREV)); }
     public static void next(Context c) { c.startService(new Intent(c, QuranService.class).setAction(A_NEXT)); }
@@ -111,17 +146,24 @@ public class QuranService extends Service {
 
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         String a = in == null ? null : in.getAction();
+        if (A_SLEEP.equals(a)) {
+            armSleep();
+            if (idx < 0) { stopSelf(); return START_NOT_STICKY; } // مفيش جلسة: الإعداد محفوظ وهيتطبّق أول تشغيل
+            return START_STICKY;
+        }
         if (A_STOP.equals(a)) { wantPlay = false; lastError = null; pausedByAdhan = false; halt(); stopSelf(); return START_NOT_STICKY; }
         if (A_PAUSE.equals(a)) { wantPlay = false; pause(); return START_STICKY; }
         if (A_NEXT.equals(a)) { step(1); return START_STICKY; }
         if (A_PREV.equals(a)) { step(-1); return START_STICKY; }
         if (A_TOGGLE.equals(a)) { if (playing) { wantPlay = false; pause(); } else { wantPlay = true; start(); } return START_STICKY; }
         wantPlay = true;
+        armSleep();
         start();
         return START_STICKY;
     }
 
     @Override public void onDestroy() {
+        H.removeCallbacks(sleepR);
         halt();
         if (session != null) { session.setActive(false); session.release(); session = null; }
         super.onDestroy();
@@ -185,11 +227,25 @@ public class QuranService extends Service {
         }
     }
 
+    /** يقرا إعداد مؤقت النوم ويضبط المنبّه. */
+    void armSleep() {
+        H.removeCallbacks(sleepR);
+        int m = Prefs.qSleep(this);
+        if (m <= 0) { sleepUntil = 0; return; }
+        sleepUntil = System.currentTimeMillis() + m * 60_000L;
+        H.postDelayed(sleepR, m * 60_000L);
+    }
+
     void nextAyah() {
         int next = idx + 1;
         if (next >= MushafData.all.size()) { wantPlay = false; halt(); stopSelf(); return; }
         // إعداد «سورة واحدة بس»: نقف عند آخر آية في السورة
         if (Prefs.qSingle(this) && MushafData.all.get(next).n != MushafData.all.get(idx).n) {
+            wantPlay = false; halt(); publish(); stopSelf(); return;
+        }
+        // مؤقت «آخر السورة»: يقف عند نهاية السورة الحالية مرة واحدة
+        if (Prefs.qStopSurah(this) && MushafData.all.get(next).n != MushafData.all.get(idx).n) {
+            Prefs.setQStopSurah(this, false);
             wantPlay = false; halt(); publish(); stopSelf(); return;
         }
         idx = next;

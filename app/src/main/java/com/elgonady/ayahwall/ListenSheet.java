@@ -48,6 +48,30 @@ public class ListenSheet {
         String[] names = Ayat.surahNames(a);
         String sName = names != null && surah >= 1 && surah <= 114 ? names[surah - 1] : "";
 
+        // ---- مؤقت النوم
+        final int sl = Prefs.qSleep(a);
+        final boolean surend = Prefs.qStopSurah(a);
+        box.addView(label(a, sl > 0 ? ("مؤقت النوم: " + MushafData.ar(sl) + " دقيقة") : (surend ? "مؤقت النوم: آخر السورة" : "مؤقت النوم"), sub));
+        LinearLayout sleep = new LinearLayout(a);
+        sleep.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int[] mins = {0, 15, 30, 60};
+        String[] mlab = {"مقفول", "١٥ د", "٣٠ د", "٦٠ د"};
+        for (int i = 0; i < mins.length; i++) {
+            final int mv = mins[i];
+            TextView c = chip(a, mlab[i], sl == mv && !surend, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 38), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            sleep.addView(c, lp);
+            c.setOnClickListener(v -> { QuranService.setStopAtSurahEnd(a, false); QuranService.setSleep(a, mv); d.dismiss(); show(a, surah); });
+        }
+        box.addView(sleep);
+        LinearLayout su = new LinearLayout(a);
+        su.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView sc = chip(a, "آخر السورة", surend, acc, sub, card, line);
+        su.addView(sc, new LinearLayout.LayoutParams(0, dp(a, 36), 1f));
+        sc.setOnClickListener(v -> { QuranService.setSleep(a, 0); QuranService.setStopAtSurahEnd(a, !surend); d.dismiss(); show(a, surah); });
+        box.addView(su);
+
         // ---- كمّل من حيث وقفت
         final int last = QuranService.resumeIndex(a);
         if (last >= 0 && MushafData.all != null) {
