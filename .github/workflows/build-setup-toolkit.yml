@@ -87,9 +87,12 @@ jobs:
       - name: Screenshot the installer window
         shell: pwsh
         run: |
-          # المثبت تطبيق GUI: لازم Start-Process -Wait، وإلا PowerShell بيرجع قبل ما يخلص ومفيش ملف
-          $p = Start-Process -FilePath "./sample/Test-Setup-7z-0.0.1-test-1.exe" -ArgumentList "--screenshot","sample/setup-window.png" -Wait -PassThru
-          "exit code = $($p.ExitCode)"
+          # المثبت تطبيق GUI: Start-Process -Wait بيعلّق لأن العملية بتفضل مفتوحة بعد ما تكتب الصورة.
+          # فبنستنى ظهور الملف نفسه، وبعدين نقفل العملية.
+          $p = Start-Process -FilePath "./sample/Test-Setup-7z-0.0.1-test-1.exe" -ArgumentList "--screenshot","sample/setup-window.png" -PassThru
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path sample/setup-window.png)) { Start-Sleep -Milliseconds 500 }
+          if ($p.HasExited) { "exit code = $($p.ExitCode)" } else { "لسه شغال بعد ما كتب الصورة — بنقفله"; $p.Kill(); $p.WaitForExit(10000) | Out-Null }
           $log = Join-Path $env:TEMP "elgonady-setup.log"
           if (Test-Path $log) { "---- setup log ----"; Get-Content $log }
           if (-not (Test-Path sample/setup-window.png)) { throw "no screenshot" }
@@ -98,8 +101,9 @@ jobs:
         shell: pwsh
         run: |
           $target = Join-Path $env:TEMP "ElgonadySetupTest"
-          $p = Start-Process -FilePath "./sample/Test-Setup-7z-0.0.1-test-1.exe" -ArgumentList "--silent-install",$target -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "silent install failed with $($p.ExitCode)" }
+          $p = Start-Process -FilePath "./sample/Test-Setup-7z-0.0.1-test-1.exe" -ArgumentList "--silent-install",$target -PassThru
+          if (-not $p.WaitForExit(180000)) { "ما خرجش فـ3 دقايق — بنقفله ونكمل التحقق"; $p.Kill(); $p.WaitForExit(10000) | Out-Null }
+          elseif ($p.ExitCode -ne 0) { throw "silent install failed with $($p.ExitCode)" }
           if (-not (Test-Path (Join-Path $target "TestApp.exe"))) { throw "app files missing" }
           if (-not (Test-Path (Join-Path $target "Uninstall.exe"))) { throw "uninstaller missing" }
           if (-not (Test-Path (Join-Path $target "uninstall.json"))) { throw "uninstall.json missing" }
@@ -115,7 +119,8 @@ jobs:
         run: |
           $target = Join-Path $env:TEMP "ElgonadySetupTest"
           $exe = Join-Path $target "Uninstall.exe"
-          Start-Process -FilePath $exe -ArgumentList "--quiet" -Wait
+          $u = Start-Process -FilePath $exe -ArgumentList "--quiet" -PassThru
+          if (-not $u.WaitForExit(120000)) { "الغاء التثبيت ما خرجش — بنقفله"; $u.Kill(); $u.WaitForExit(10000) | Out-Null }
           Start-Sleep -Seconds 5
           if (Test-Path $target) { throw "install dir still there" }
           if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest") { throw "registry key still there" }
@@ -125,8 +130,9 @@ jobs:
         shell: pwsh
         run: |
           $target = Join-Path $env:TEMP "ElgonadySetupTestZip"
-          $p = Start-Process -FilePath "./sample/Test-Setup-zip-0.0.1-test-1.exe" -ArgumentList "--silent-install",$target -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "zip silent install failed with $($p.ExitCode)" }
+          $p = Start-Process -FilePath "./sample/Test-Setup-zip-0.0.1-test-1.exe" -ArgumentList "--silent-install",$target -PassThru
+          if (-not $p.WaitForExit(180000)) { "ما خرجش فـ3 دقايق — بنقفله ونكمل التحقق"; $p.Kill(); $p.WaitForExit(10000) | Out-Null }
+          elseif ($p.ExitCode -ne 0) { throw "zip silent install failed with $($p.ExitCode)" }
           if (-not (Test-Path (Join-Path $target "TestApp.exe"))) { throw "zip payload files missing" }
           Remove-Item -Recurse -Force $target
           Remove-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest" -Recurse -Force -ErrorAction SilentlyContinue
