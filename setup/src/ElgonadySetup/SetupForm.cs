@@ -147,7 +147,8 @@ namespace ElgonadySetup
 
             _footer = new Label
             {
-                Text = "النسخة " + cfg.version + " — تثبت للمستخدم الحالي، من غير صلاحيات أدمن",
+                // علامات LTR حوالين رقم النسخة: النص عربي RTL، والنسخة لاتينية، فبتتقلب من غيرها
+                Text = "النسخة \u202A" + cfg.version + "\u202C — تثبت للمستخدم الحالي، من غير صلاحيات أدمن",
                 ForeColor = Theme.Muted,
                 BackColor = Theme.Bg,
                 AutoSize = false,
