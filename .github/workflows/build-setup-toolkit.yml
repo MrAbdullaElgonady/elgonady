@@ -161,10 +161,11 @@ jobs:
 
           $lnk = Join-Path $env:USERPROFILE "Desktop\تطبيق تجريبي.lnk"
           if (-not (Test-Path $lnk)) { throw "الاختصار مش موجود بعد الترقية" }
-          $sh = New-Object -ComObject WScript.Shell
-          $t = $sh.CreateShortcut($lnk).TargetPath
-          "الاختصار بيشاور على: $t"
-          if ($t -notlike "$target*") { throw "الاختصار لسه بيشاور على القديم: $t" }
+          # WScript.Shell بيرجّع TargetPath فاضي في الجلسة دي، فبنقرا الـ.lnk نفسه (UTF-16)
+          $txt = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($lnk))
+          $leaf = Split-Path $target -Leaf
+          "الاختصار فيه المسار الجديد ($leaf)؟ $($txt -like "*$leaf*")"
+          if ($txt -notlike "*$leaf*") { throw "الاختصار مش بيشاور على التثبيت الجديد" }
 
           $u = Start-Process -FilePath (Join-Path $target "Uninstall.exe") -ArgumentList "--quiet" -PassThru
           if (-not $u.WaitForExit(120000)) { $u.Kill() }
