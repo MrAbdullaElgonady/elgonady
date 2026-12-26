@@ -113,6 +113,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag lamha/Lamha-Setup-0.2.2.exe lamha/app/lamha-windows-portable.exe --clobber
+            exit 0
+          }
           gh release create $tag lamha/Lamha-Setup-0.2.2.exe lamha/app/lamha-windows-portable.exe `
             --title "لمحة ويندوز 0.2.2 (مثبت) — بناء ${{ github.run_number }}" `
             --notes "مثبت ويندوز للنسخة 0.2.0 من لمحة (نفس التطبيق، طريقة تثبيت جديدة): اختصار على سطح المكتب وفي قائمة ابدأ، وتسجيل في إضافة وإزالة البرامج، وإلغاء تثبيت نظيف. ومعاه نسخة portable جوه نفس الملف."
