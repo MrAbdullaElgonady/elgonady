@@ -1,0 +1,75 @@
+name: Compile check (no publish)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Stage Platform Build Files
+        run: |
+          cp platform-android/capacitor.config.json ./capacitor.config.json
+          mkdir -p scripts public
+          cp platform-android/patch-android.js scripts/patch-android.js
+          cp platform-android/generate-android-icons.py scripts/generate-android-icons.py
+
+      - name: Install Capacitor Dependencies
+        run: |
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --save --legacy-peer-deps
+          npm install @capacitor/camera@6 @capacitor/filesystem@6 @capacitor/device@6 @capacitor/browser@6 @capacitor/app@6 --save --legacy-peer-deps
+
+      - name: Initialize Android Project
+        run: |
+          mkdir -p out
+          echo "compile check" > out/index.html
+          npx cap add android
+
+      - name: Fix Arabic App Name
+        run: |
+          sed -i -E 's|(<string name="app_name">).*(</string>)|\1منصة الجنيدي\2|' android/app/src/main/res/values/strings.xml
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Patch Android Permissions & MainActivity
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_ACTIONS: 'false'
+          CI: 'false'
+        run: node scripts/patch-android.js
+
+      - name: Compile debug (unsigned, no release)
+        working-directory: ./android
+        run: |
+          chmod +x ./gradlew
+          set +e
+          ./gradlew --no-daemon assembleDebug --stacktrace 2>&1 | tee /tmp/b.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -nE "^e: |error:" /tmp/b.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          echo "COMPILE_OK"
