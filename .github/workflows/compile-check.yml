@@ -59,8 +59,9 @@ jobs:
       - name: Patch Android Permissions & MainActivity
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
-          GITHUB_ACTIONS: 'false'
-          CI: 'false'
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: node scripts/patch-android.js
 
       - name: Compile debug (unsigned, no release)
