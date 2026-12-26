@@ -32,7 +32,7 @@ jobs:
       - name: Get the setup toolkit
         shell: pwsh
         run: |
-          curl.exe -L -o toolkit.zip https://github.com/MrAbdullaElgonady/elgonady/releases/download/setup-v1.0.1/setup-toolkit.zip
+          curl.exe -L -o toolkit.zip https://github.com/MrAbdullaElgonady/elgonady/releases/download/setup-v1.0.2/setup-toolkit.zip
           Expand-Archive toolkit.zip -DestinationPath toolkit -Force
           if (-not (Test-Path toolkit/ElgonadySetupBuilder.exe)) { throw "toolkit missing" }
       - name: Build the branded installer
@@ -83,6 +83,79 @@ jobs:
           if (Test-Path $key) { throw "uninstall key still there" }
           if (Test-Path $lnk) { throw "shortcut still there" }
           "nur install/uninstall ok"
+      - name: Legacy upgrade test (real NSIS build from an older release)
+        shell: pwsh
+        run: |
+          $old = Join-Path $env:TEMP "old-nur-nsis.exe"
+          curl.exe -L -o $old "https://github.com/MrAbdullaElgonady/elgonady/releases/download/desktop-v1.41.0.27/Nur-Elgonady-Setup-1.41.0.exe"
+          if (-not (Test-Path $old)) { throw "مش لاقي مثبت NSIS القديم" }
+          Start-Process -FilePath $old -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 12
+
+          $roots = @("HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+                     "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+                     "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")
+          function Get-AppEntries {
+            $out = @()
+            foreach ($r in $roots) {
+              if (Test-Path $r) {
+                $out += Get-ChildItem $r | ForEach-Object {
+                  $v = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
+                  if ($v.DisplayName -eq "نور الجنيدي") {
+                    [pscustomobject]@{ Key = $_.PSPath; DisplayName = $v.DisplayName; Location = $v.InstallLocation }
+                  }
+                }
+              }
+            }
+            return @($out)
+          }
+
+          $before = Get-AppEntries
+          "قبل الترقية: $($before.Count) مدخل — $($before | ForEach-Object { $_.Location } | Out-String)"
+          if ($before.Count -lt 1) { throw "مثبت NSIS القديم ما سابش مدخل — التست مش صالح" }
+          $oldDirs = @($before | ForEach-Object { $_.Location } | Where-Object { $_ })
+
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          $new = "dist/Nur-Elgonady-Setup-$ver.exe"
+          $p = Start-Process -FilePath $new -ArgumentList "--silent-install",(Join-Path $env:TEMP "NurSetupUpgrade") -PassThru
+          if (-not $p.WaitForExit(900000)) { throw "التثبيت الجديد ما خلصش" }
+          if ($p.ExitCode -ne 0) { throw "التثبيت الجديد فشل: $($p.ExitCode)" }
+
+          $after = Get-AppEntries
+          "بعد الترقية: $($after.Count) مدخل — $($after | ForEach-Object { $_.Location } | Out-String)"
+          if ($after.Count -ne 1) { throw "المفروض مدخل واحد بعد الترقية، لقيت $($after.Count)" }
+          foreach ($d in $oldDirs) {
+            if (Test-Path $d) { throw "مجلد النسخة القديمة لسه موجود: $d" }
+          }
+          $lnk = Join-Path $env:USERPROFILE "Desktop\نور الجنيدي.lnk"
+          if (-not (Test-Path $lnk)) { throw "الاختصار مش موجود" }
+          # WScript.Shell بيرجّع TargetPath فاضي في الجلسة دي، فبنقرا الـ.lnk نفسه (UTF-16)
+          $txt = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($lnk))
+          $leaf = Split-Path (Join-Path $env:TEMP "NurSetupUpgrade") -Leaf
+          "الاختصار فيه المسار الجديد ($leaf)؟ $($txt -like "*$leaf*")"
+          if ($txt -notlike "*$leaf*") { throw "الاختصار مش بيشاور على التثبيت الجديد" }
+          "legacy upgrade ok"
+
+      - name: Screenshot the Programs list after the upgrade
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Start-Process control.exe -ArgumentList "appwiz.cpl"
+          Start-Sleep -Seconds 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+          $bmp.Save("dist/programs-list.png")
+          "screenshot saved"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nur-programs-list
+          path: desktop/dist/programs-list.png
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v4
         with:
           name: Nur-Elgonady-Windows
@@ -94,7 +167,7 @@ jobs:
           path: desktop/dist/installer-window.png
           retention-days: 14
       - name: Release
-        if: github.event_name == 'push' || inputs.publish == true
+        if: inputs.publish == true
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
         run: |
