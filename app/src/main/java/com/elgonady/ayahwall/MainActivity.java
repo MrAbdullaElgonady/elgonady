@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     boolean dark; int BG, CARD, TXT, SUB, ACC;
     PrayerPage prayerPage; HomePage homePage; TextView banner; android.os.Handler hnd = new android.os.Handler(); Runnable tick;
     FrameLayout rootFrame, onboard; FrameLayout content; LinearLayout tabBar; ScrollView page0; int curTab = 0;
+    PlayerBar pbar;
     View drawerPanel, drawerScrim, pageKhatma, pageTasbeeh, pageHome, pageSalawat; LinearLayout drawerList; boolean drawerOpen; int navSel = 0;
     final String[] NAV_LABELS = {"الرئيسية", "المصحف", "الآيات", "الأذكار", "المسبحة", "الصلاة والأذان", "صلواتي", "الصلاة على النبي", "الختمة", "الخلفيات والإعدادات", "عن التطبيق", "ادعم التطبيق"};
     final int[] NAV_TABS = {8, 100, 1, 2, 6, 3, 10, 9, 5, 0, 4, 7};
@@ -183,6 +184,20 @@ public class MainActivity extends Activity {
         shell.addView(banner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content = new FrameLayout(this);
         shell.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // شريط المشغل — بيبان في كل التبويبات (الرئيسية والأذكار وغيرهما)
+        pbar = new PlayerBar(this, new PlayerBar.Cb() {
+            @Override public void onTick() { if (pbar != null) pbar.refresh(true); }
+            @Override public void onOpenSheet() { ListenSheet.show(MainActivity.this, currentSurah()); }
+            @Override public void onClose() { QuranService.stop(MainActivity.this); if (pbar != null) pbar.refresh(true); }
+            @Override public void onFollow() {
+                int at = QuranService.currentIndex();
+                Intent i = new Intent(MainActivity.this, MushafActivity.class);
+                if (at >= 0) i.putExtra("ayah", at);
+                startActivity(i);
+            }
+        });
+        shell.addView(pbar.view(), new LinearLayout.LayoutParams(-1, -2));
         tabBar = new LinearLayout(this);
         rootFrame = new FrameLayout(this); rootFrame.addView(shell, new FrameLayout.LayoutParams(-1, -1));
         setContentView(rootFrame);
@@ -210,8 +225,13 @@ public class MainActivity extends Activity {
         if (prayerPage != null) prayerPage.onResume();
         tick = () -> { updateBanner(); hnd.postDelayed(tick, 1000); };
         hnd.post(tick);
+        if (pbar != null) { pbar.start(); pbar.refresh(true); }
     }
-    @Override protected void onPause() { super.onPause(); hnd.removeCallbacks(tick); if (prayerPage != null) prayerPage.stop(); }
+    @Override protected void onPause() {
+        super.onPause(); hnd.removeCallbacks(tick);
+        if (prayerPage != null) prayerPage.stop();
+        if (pbar != null) pbar.stop();
+    }
 
     void updateBanner() {
         if (banner == null) return;
@@ -255,6 +275,17 @@ public class MainActivity extends Activity {
         if (tab == 5) return "الختمة";
         if (tab == 6) return "المسبحة";
         return null;
+    }
+
+    /** السورة اللي في آخر صفحة قارئ — للشيت من غير ما نفتح المصحف. */
+    int currentSurah() {
+        try {
+            MushafData.load(this);
+            int at = QuranService.currentIndex();
+            if (at >= 0 && MushafData.all != null && at < MushafData.all.size()) return MushafData.all.get(at).n;
+            int p = MushafData.pageFirst[Math.max(0, Math.min(MushafData.pages() - 1, MushafData.lastPage(this) - 1))];
+            return MushafData.all.get(p).n;
+        } catch (Throwable t) { return 1; }
     }
 
     int accent() {

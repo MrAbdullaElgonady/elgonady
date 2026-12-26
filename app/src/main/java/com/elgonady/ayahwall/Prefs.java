@@ -128,6 +128,26 @@ public class Prefs {
     public static int qQuality(Context c) { return sp(c).getInt("qQ", 128); }
     public static void setQQuality(Context c, int v) { sp(c).edit().putInt("qQ", v).apply(); }
     public static boolean qSingle(Context c) { return sp(c).getBoolean("qSingle", false); }
+    /** التكرار: ٠ مقفول، ١ الآية، ٢ السورة. */
+    public static int qRepeatMode(Context c) { return sp(c).getInt("qRepMode", 0); }
+    public static void setQRepeatMode(Context c, int v) { sp(c).edit().putInt("qRepMode", v).apply(); }
+    /** عدد المرات: ١/٣/٥، و٠ = مستمر. */
+    public static int qRepeatCount(Context c) { return sp(c).getInt("qRepCount", 1); }
+    public static void setQRepeatCount(Context c, int v) { sp(c).edit().putInt("qRepCount", v).apply(); }
+
+    /** مؤقت النوم: ٠ = مقفول، أو ١٥/٣٠/٦٠ دقيقة. */
+    public static int qSleep(Context c) { return sp(c).getInt("qSleep", 0); }
+    public static void setQSleep(Context c, int v) { sp(c).edit().putInt("qSleep", v).apply(); }
+    /** يوقف في آخر السورة الحالية (مرة واحدة). */
+    public static boolean qStopSurah(Context c) { return sp(c).getBoolean("qStopSurah", false); }
+    public static void setQStopSurah(Context c, boolean v) { sp(c).edit().putBoolean("qStopSurah", v).apply(); }
+
+    /** آخر آية سمعها المستخدم — «كمّل من حيث وقفت». */
+    public static int qLast(Context c) { return sp(c).getInt("qLast", -1); }
+    public static void setQLast(Context c, int v) { sp(c).edit().putInt("qLast", v).apply(); }
+    public static long qLastAt(Context c) { return sp(c).getLong("qLastAt", 0); }
+    public static void setQLastAt(Context c, long v) { sp(c).edit().putLong("qLastAt", v).apply(); }
+
     public static void setQSingle(Context c, boolean v) { sp(c).edit().putBoolean("qSingle", v).apply(); }
 
     public static boolean unlockOn(Context c) { return sp(c).getBoolean("uOn", false); }

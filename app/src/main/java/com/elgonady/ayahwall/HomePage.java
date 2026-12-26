@@ -260,6 +260,32 @@ public class HomePage {
             root.addView(c, clp2);
         }
 
+        final int ql = QuranService.resumeIndex(a);
+        if (ql >= 0 && MushafData.all != null && ql < MushafData.all.size()) {
+            final Ayat.A qx = MushafData.all.get(ql);
+            LinearLayout c = a.card();
+            c.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14));
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout col3 = new LinearLayout(a);
+            col3.setOrientation(LinearLayout.VERTICAL);
+            col3.addView(a.text("كمّل الاستماع", 14, a.TXT, true));
+            col3.addView(a.text("سورة " + qx.s + " · آية " + MushafData.ar(qx.a) + " · "
+                    + QuranAudio.RECITER_NAMES[QuranAudio.reciterName(Prefs.qReciter(a))], 12, a.SUB, false));
+            row.addView(col3, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView b = a.text("شغّل", 13, Color.WHITE, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(a.dp(20), a.dp(8), a.dp(20), a.dp(8));
+            b.setBackground(a.round(a.ACC, 18, 0, 0));
+            row.addView(b);
+            c.addView(row);
+            c.setOnClickListener(v -> QuranService.play(a, ql));
+            b.setOnClickListener(v -> QuranService.play(a, ql));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = a.dp(12);
+            root.addView(c, rlp);
+        }
+
         root.addView(a.section("الأقسام"));
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);

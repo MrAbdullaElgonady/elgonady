@@ -289,8 +289,15 @@ public class MushafActivity extends Activity {
         boolean act = QuranService.active() && at >= 0 && at < (MushafData.all == null ? 0 : MushafData.all.size());
         if (act && follow) {
             int pg = MushafData.pageOf(at);
-            if (pg != page) { page = pg; show(); }
-            if (sel != at) { sel = at; pv.setPage(page, sel); }
+            boolean moved = pg != page;
+            if (moved) { page = pg; show(); }
+            if (sel != at) {
+                sel = at; pv.setPage(page, sel);
+                if (moved) {
+                    final int y = pv.yOf(at);
+                    if (y > 0) sv.post(() -> sv.scrollTo(0, Math.max(0, y - dp(28))));
+                }
+            }
         }
         if (pbar != null) pbar.refresh(follow);
     }
@@ -314,6 +321,13 @@ public class MushafActivity extends Activity {
         float downX, downY;
         PageView(Context c) { super(c); }
         void setPage(int p, int selected) { pg = p; selIdx = selected; sb = null; requestLayout(); invalidate(); }
+
+        /** ارتفاع أول سطر في الآية دي — عشان نمرّر الصفحة للآية اللي بتتقال. */
+        int yOf(int idx) {
+            if (lay == null) return -1;
+            for (int[] r : ranges) if (r[2] == idx) return lay.getLineTop(lay.getLineForOffset(r[0]));
+            return -1;
+        }
 
         void compose() {
             sb = new SpannableStringBuilder(); ranges.clear();
@@ -340,7 +354,7 @@ public class MushafActivity extends Activity {
                 if (sb.length() > 0 && sb.charAt(sb.length() - 1) == '\n' && false) { }
                 int st = sb.length();
                 sb.append(a.t);
-                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x551FA97A : 0x550B7A48), st, sb.length(), 0);
+                if (i == selIdx) sb.setSpan(new BackgroundColorSpan(dark ? 0x801FA97A : 0x800B7A48), st, sb.length(), 0);
                 int en = sb.length();
                 int n0 = sb.length(); sb.append("\u00A0﴿" + MushafData.ar(a.a) + "﴾" + (MushafData.isSajda(i) ? "\u00A0۩" : "") + " ");
                 sb.setSpan(new ForegroundColorSpan(GOLD), n0, sb.length(), 0);

@@ -48,6 +48,60 @@ public class ListenSheet {
         String[] names = Ayat.surahNames(a);
         String sName = names != null && surah >= 1 && surah <= 114 ? names[surah - 1] : "";
 
+        // ---- مؤقت النوم
+        final int sl = Prefs.qSleep(a);
+        final boolean surend = Prefs.qStopSurah(a);
+        box.addView(label(a, sl > 0 ? ("مؤقت النوم: " + MushafData.ar(sl) + " دقيقة") : (surend ? "مؤقت النوم: آخر السورة" : "مؤقت النوم"), sub));
+        LinearLayout sleep = new LinearLayout(a);
+        sleep.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int[] mins = {0, 15, 30, 60};
+        String[] mlab = {"مقفول", "١٥ د", "٣٠ د", "٦٠ د"};
+        for (int i = 0; i < mins.length; i++) {
+            final int mv = mins[i];
+            TextView c = chip(a, mlab[i], sl == mv && !surend, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 38), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            sleep.addView(c, lp);
+            c.setOnClickListener(v -> { QuranService.setStopAtSurahEnd(a, false); QuranService.setSleep(a, mv); d.dismiss(); show(a, surah); });
+        }
+        box.addView(sleep);
+        LinearLayout su = new LinearLayout(a);
+        su.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView sc = chip(a, "آخر السورة", surend, acc, sub, card, line);
+        su.addView(sc, new LinearLayout.LayoutParams(0, dp(a, 36), 1f));
+        sc.setOnClickListener(v -> { QuranService.setSleep(a, 0); QuranService.setStopAtSurahEnd(a, !surend); d.dismiss(); show(a, surah); });
+        box.addView(su);
+
+        // ---- كمّل من حيث وقفت
+        final int last = QuranService.resumeIndex(a);
+        if (last >= 0 && MushafData.all != null) {
+            Ayat.A x = MushafData.all.get(last);
+            LinearLayout rc = new LinearLayout(a);
+            rc.setOrientation(LinearLayout.VERTICAL);
+            rc.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            GradientDrawable rbg = new GradientDrawable();
+            rbg.setColor(dark ? 0xFF12352A : 0xFFE8F6EF);
+            rbg.setCornerRadius(dp(a, 14));
+            rc.setBackground(rbg);
+            rc.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 10));
+            TextView rt = new TextView(a);
+            rt.setText("كمّل من حيث وقفت");
+            rt.setTextSize(14);
+            rt.setTypeface(Fonts.get(a, 0), Typeface.BOLD);
+            rt.setTextColor(ink);
+            rc.addView(rt);
+            TextView rs = new TextView(a);
+            rs.setText("سورة " + x.s + " · آية " + MushafData.ar(x.a));
+            rs.setTextSize(11.5f);
+            rs.setTextColor(sub);
+            rs.setPadding(0, dp(a, 2), 0, 0);
+            rc.addView(rs);
+            rc.setOnClickListener(v -> { d.dismiss(); QuranService.play(a, last); });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = dp(a, 10);
+            box.addView(rc, rlp);
+        }
+
         // ---- القارئ
         box.addView(label(a, "القارئ", sub));
         LinearLayout rec = new LinearLayout(a);
@@ -96,6 +150,40 @@ public class ListenSheet {
         one.addView(ot, new LinearLayout.LayoutParams(dp(a, 84), dp(a, 34)));
         ot.setOnClickListener(v -> { Prefs.setQSingle(a, !single); d.dismiss(); show(a, surah); });
         box.addView(one);
+
+        // ---- التكرار
+        final int rm = Prefs.qRepeatMode(a), rc2 = Prefs.qRepeatCount(a);
+        box.addView(label(a, rm == 0 ? "التكرار" : ("التكرار: " + (rm == 1 ? "الآية" : "السورة")
+                + " · " + (rc2 == 0 ? "مستمر" : MushafData.ar(rc2) + (rc2 == 1 ? " مرة" : " مرات"))), sub));
+        LinearLayout rmode = new LinearLayout(a);
+        rmode.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        String[] ml = {"مقفول", "الآية", "السورة"};
+        for (int i = 0; i < 3; i++) {
+            final int mv = i;
+            TextView c = chip(a, ml[i], rm == mv, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 38), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            rmode.addView(c, lp);
+            c.setOnClickListener(v -> { Prefs.setQRepeatMode(a, mv); d.dismiss(); show(a, surah); });
+        }
+        box.addView(rmode);
+        LinearLayout rcnt = new LinearLayout(a);
+        rcnt.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int[] cvals = {1, 3, 5, 0};
+        String[] clab = {"مرة", "٣", "٥", "مستمر"};
+        for (int i = 0; i < cvals.length; i++) {
+            final int cv = cvals[i];
+            TextView c = chip(a, clab[i], rc2 == cv, acc, sub, card, line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 36), 1f);
+            if (i > 0) lp.setMarginStart(dp(a, 6));
+            rcnt.addView(c, lp);
+            c.setOnClickListener(v -> {
+                Prefs.setQRepeatCount(a, cv);
+                if (Prefs.qRepeatMode(a) == 0) Prefs.setQRepeatMode(a, 1);
+                d.dismiss(); show(a, surah);
+            });
+        }
+        box.addView(rcnt);
 
         // ---- تنزيل السورة
         box.addView(label(a, "السورة الحالية: " + sName, sub));
