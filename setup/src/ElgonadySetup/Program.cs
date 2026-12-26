@@ -103,7 +103,7 @@ namespace ElgonadySetup
 
         static int SilentInstall(SetupConfig cfg, string dir)
         {
-            var error = Installer.Install(cfg, dir, null);
+            var error = Installer.Install(cfg, dir, null, m => Log.Write("install-warn: " + m));
             Log.Write("silent install -> " + dir + " : " + (error == null ? "OK" : "FAIL " + error));
             return error == null ? 0 : 1;
         }

@@ -21,6 +21,7 @@ namespace ElgonadySetup
         public static readonly Color Muted = Color.FromArgb(108, 122, 115);
         public static readonly Color Line = Color.FromArgb(228, 222, 208);
         public static readonly Color Error = Color.FromArgb(176, 58, 46);
+        public static readonly Color Warn = Color.FromArgb(150, 96, 20);
 
         static readonly PrivateFontCollection Fonts = new PrivateFontCollection();
         static readonly List<GCHandle> Pins = new List<GCHandle>();

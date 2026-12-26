@@ -62,7 +62,7 @@ namespace ElgonadySetup
         }
 
         /// <summary>بيرجع null لو نجح، أو رسالة الخطأ.</summary>
-        public static string Install(SetupConfig c, string targetDir, Action<int> progress)
+        public static string Install(SetupConfig c, string targetDir, Action<int> progress, Action<string> warn = null)
         {
             try
             {
@@ -73,6 +73,26 @@ namespace ElgonadySetup
                 var existingExe = Path.Combine(targetDir, c.entryPoint);
                 if (File.Exists(existingExe) && IsRunning(existingExe))
                     return "التطبيق شغال دلوقتي. اقفله وجرب تاني.";
+
+                // نسخة قديمة بمثبت تاني (NSIS مثلاً): نشيلها قبل التثبيت عشان ما يبقوش نسختين
+                var legacy = Legacy.Find(c);
+                if (legacy.Count > 0)
+                {
+                    warn?.Invoke("فيه نسخة قديمة متثبتة — هتتشال وتتحل محلها.");
+                    foreach (var old in legacy)
+                    {
+                        var err = Legacy.Remove(old, c, warn);
+                        if (err != null)
+                        {
+                            Log.Write("legacy-remove-failed: " + err);
+                            warn?.Invoke("تحذير: " + err + " — التثبيت هيكمل.");
+                        }
+                        else
+                        {
+                            Log.Write("legacy-removed: " + old.Why);
+                        }
+                    }
+                }
 
                 Directory.CreateDirectory(parent);
                 var temp = Path.Combine(parent, ".elgonady-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -114,6 +134,15 @@ namespace ElgonadySetup
                 UninstallInfo.Write(targetDir, c);
                 WriteRegistry(c, targetDir, exe);
                 if (c.browser != null) Browser.Register(c, exe);
+
+                // بعد التثبيت: نتأكد مفيش مدخل تاني بنفس الاسم
+                var left = Legacy.Leftovers(c);
+                if (left.Count > 0)
+                {
+                    var msg = "فيه مدخل تاني في إزالة البرامج: " + string.Join(" | ", left.ToArray());
+                    Log.Write("legacy-leftover: " + msg);
+                    warn?.Invoke("تحذير: " + msg);
+                }
                 return null;
             }
             catch (Exception ex)

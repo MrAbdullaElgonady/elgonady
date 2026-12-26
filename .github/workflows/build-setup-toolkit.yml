@@ -126,6 +126,52 @@ jobs:
           if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ElgonadySetupTest") { throw "registry key still there" }
           "uninstall ok"
 
+      - name: Legacy migration test (simulated old NSIS footprint)
+        shell: pwsh
+        run: |
+          # نعمل أثر نسخة قديمة زي ما مثبت NSIS بيسيبها: مجلد + مفتاح إزالة
+          $legacyDir = Join-Path $env:LOCALAPPDATA "Programs\تطبيق تجريبي"
+          New-Item -ItemType Directory -Force $legacyDir | Out-Null
+          Copy-Item "$env:SystemRoot\System32\notepad.exe" (Join-Path $legacyDir "TestApp.exe") -Force
+          $legacyKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{LEGACY-TEST}"
+          New-Item -Path $legacyKey -Force | Out-Null
+          Set-ItemProperty $legacyKey DisplayName "تطبيق تجريبي"
+          Set-ItemProperty $legacyKey InstallLocation $legacyDir
+          "قبل: $legacyDir موجود؟ $(Test-Path $legacyDir)"
+
+          $target = Join-Path $env:TEMP "ElgonadySetupTest2"
+          $p = Start-Process -FilePath "./sample/Test-Setup-7z-0.0.1-test-1.exe" -ArgumentList "--silent-install",$target -PassThru
+          if (-not $p.WaitForExit(600000)) { throw "التثبيت ما خلصش" }
+          if ($p.ExitCode -ne 0) { throw "التثبيت فشل: $($p.ExitCode)" }
+
+          if (Test-Path $legacyDir) { throw "النسخة القديمة لسه موجودة: $legacyDir" }
+          if (Test-Path $legacyKey) { throw "مفتاح إزالة البرامج القديم لسه موجود" }
+
+          $entries = @()
+          foreach ($root in @("HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+                              "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+                              "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")) {
+            if (Test-Path $root) {
+              $entries += Get-ChildItem $root | ForEach-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName }
+            }
+          }
+          $mine = @($entries | Where-Object { $_ -eq "تطبيق تجريبي" })
+          "مداخل «تطبيق تجريبي» في إزالة البرامج: $($mine.Count)"
+          if ($mine.Count -ne 1) { throw "المفروض مدخل واحد بعد الترقية، لقيت $($mine.Count)" }
+
+          $lnk = Join-Path $env:USERPROFILE "Desktop\تطبيق تجريبي.lnk"
+          if (-not (Test-Path $lnk)) { throw "الاختصار مش موجود بعد الترقية" }
+          $sh = New-Object -ComObject WScript.Shell
+          $t = $sh.CreateShortcut($lnk).TargetPath
+          "الاختصار بيشاور على: $t"
+          if ($t -notlike "$target*") { throw "الاختصار لسه بيشاور على القديم: $t" }
+
+          $u = Start-Process -FilePath (Join-Path $target "Uninstall.exe") -ArgumentList "--quiet" -PassThru
+          if (-not $u.WaitForExit(120000)) { $u.Kill() }
+          Start-Sleep -Seconds 4
+          if (Test-Path $target) { throw "مجلد التثبيت لسه موجود بعد إلغاء التثبيت" }
+          "legacy migration ok"
+
       - name: Silent install test (zip payload)
         shell: pwsh
         run: |

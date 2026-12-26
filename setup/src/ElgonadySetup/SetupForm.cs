@@ -172,6 +172,17 @@ namespace ElgonadySetup
                 _path.SetPath(Installer.DefaultDir(cfg));
             }
 
+            // نسخة قديمة بمثبت تاني: نقولها للمستخدم من الأول
+            try
+            {
+                if (Installer.InstalledPath(cfg) == null && Legacy.Find(cfg).Count > 0)
+                {
+                    _install.Text = "تحديث";
+                    SetStatus("فيه نسخة قديمة متثبتة — هتتشال وتتحل محلها.", false, true);
+                }
+            }
+            catch { }
+
             DragMoveInit(this);
             DragMoveInit(_logo);
             DragMoveInit(_title);
@@ -207,9 +218,9 @@ namespace ElgonadySetup
             _progress.Value = 0;
         }
 
-        void SetStatus(string text, bool error = false)
+        void SetStatus(string text, bool error = false, bool warn = false)
         {
-            _status.ForeColor = error ? Theme.Error : Theme.Muted;
+            _status.ForeColor = error ? Theme.Error : (warn ? Theme.Warn : Theme.Muted);
             _status.Text = text;
         }
 
@@ -229,7 +240,7 @@ namespace ElgonadySetup
             var error = await Task.Run(() => Installer.Install(_cfg, dir, p =>
             {
                 ((IProgress<int>)progress).Report(p);
-            }));
+            }, m => BeginInvoke((Action)(() => SetStatus(m, false, true)))));
 
             if (error != null)
             {
