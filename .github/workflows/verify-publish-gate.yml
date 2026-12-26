@@ -1,0 +1,46 @@
+name: Verify published sha256
+
+# بوابة: بعد أي نشر، اتأكد إن البصمة اللي في ملف الإصدارات على الموقع مطابقة للملف اللي اللينك بيسلّمه.
+# لو مش مطابقة (أو ناقصة) الـrun بيفشل، والنشر مايتعدّش ناجح.
+on:
+  workflow_run:
+    workflows:
+      - "Build Android App (APK)"
+      - "Signed release (manual only)"
+      - "Build Windows app"
+      - "Build Lamha Windows Installer"
+      - "Android test build (unsigned-for-update)"
+      - "Android test build (legacy debug key)"
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      wait_minutes:
+        description: 'استنى كام دقيقة لحد ما البصمات تطابق'
+        required: false
+        default: '15'
+      apps:
+        description: 'تطبيقات مفصولة بمسافة (فاضي = الأربعة)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify live sha256 against the published version files
+        run: |
+          set -o pipefail
+          WAIT="${{ inputs.wait_minutes }}"
+          [ -z "$WAIT" ] && WAIT=15
+          APPS="${{ inputs.apps }}"
+          if [ -n "$APPS" ]; then
+            for a in $APPS; do bash scripts/verify-published-sha.sh --app "$a" --wait "$WAIT" || exit 1; done
+          else
+            bash scripts/verify-published-sha.sh --wait "$WAIT"
+          fi
