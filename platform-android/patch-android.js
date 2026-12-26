@@ -2353,6 +2353,7 @@ import android.media.AudioRecordingConfiguration;
                     final int latestCode = android.optInt("versionCode", 0);
                     final String latestName = android.optString("versionName", "");
                     final String downloadUrl = android.optString("url", UPDATE_FALLBACK_APK);
+                    final String downloadSha = normalizeSha256(android.optString("sha256", ""));
                     if (latestCode <= getInstalledVersionCode()) {
                         updateCheckRunning = false;
                         return;
@@ -2364,7 +2365,7 @@ import android.media.AudioRecordingConfiguration;
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            showUpdateCard(latestCode, latestName, downloadUrl);
+                            showUpdateCard(latestCode, latestName, downloadUrl, downloadSha);
                         }
                     });
                 } catch (Throwable t) {
@@ -2375,17 +2376,22 @@ import android.media.AudioRecordingConfiguration;
         }).start();
     }
 
-    public void showUpdateCard(final int latestCode, final String latestName, final String downloadUrl) {
+    public void showUpdateCard(final int latestCode, final String latestName, final String downloadUrl, final String downloadSha) {
         try {
             if (isFinishing()) return;
             if (Build.VERSION.SDK_INT >= 17 && isDestroyed()) return;
             androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
             builder.setTitle("فيه نسخة أحدث");
             builder.setMessage("نسخة جديدة من منصة الجنيدي جاهزة. التحديث مش هيمسح أي حاجة عندك.");
-            builder.setPositiveButton("تحديث", new android.content.DialogInterface.OnClickListener() {
+            // مفيش بصمة في ملف الإصدارات = مفيش تثبيت تلقائي، بنفتح صفحة التحميل بس
+            builder.setPositiveButton(downloadSha == null ? "فتح صفحة التحميل" : "تحديث", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface dialog, int which) {
-                    downloadAndInstallUpdate(downloadUrl, latestName, latestCode);
+                    if (downloadSha == null) {
+                        openDownloadPage();
+                    } else {
+                        downloadAndInstallUpdate(downloadUrl, latestName, latestCode, downloadSha);
+                    }
                 }
             });
             builder.setNegativeButton("لاحقاً", new android.content.DialogInterface.OnClickListener() {
@@ -2407,7 +2413,7 @@ import android.media.AudioRecordingConfiguration;
         }
     }
 
-    public void downloadAndInstallUpdate(final String url, final String versionName, final int latestCode) {
+    public void downloadAndInstallUpdate(final String url, final String versionName, final int latestCode, final String expectedSha) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                 try {
@@ -2431,6 +2437,9 @@ import android.media.AudioRecordingConfiguration;
             request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "elgonady-platform.apk");
             lastUpdateDownloadId = manager.enqueue(request);
+            if (expectedSha != null) {
+                getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE).edit().putString("sha_" + lastUpdateDownloadId, expectedSha).apply();
+            }
             Toast.makeText(this, "بنحمّل النسخة الجديدة. لما تخلص هيطلب منك تثبيتها.", Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
             try {
@@ -2446,6 +2455,17 @@ import android.media.AudioRecordingConfiguration;
             android.app.DownloadManager manager = (android.app.DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             Uri uri = manager != null ? manager.getUriForDownloadedFile(downloadId) : null;
             if (uri == null) return;
+            final android.content.SharedPreferences prefs = getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE);
+            final String expected = prefs.getString("sha_" + downloadId, null);
+            prefs.edit().remove("sha_" + downloadId).apply();
+            if (expected != null) {
+                final String got = sha256OfDownloaded(manager, downloadId);
+                if (got == null || !got.equalsIgnoreCase(expected)) {
+                    try { manager.remove(downloadId); } catch (Throwable ignored) {}
+                    Toast.makeText(this, "الملف اللي اتحمّل مش سليم — التحديث اتلغى. نزّل النسخة من صفحة التحميل.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(uri, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -2453,6 +2473,46 @@ import android.media.AudioRecordingConfiguration;
         } catch (Throwable t) {
             Toast.makeText(this, "الملف اتحمّل. افتحه من مجلد التنزيلات عشان تكمّل التحديث.", Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** بياخد "sha256:abc…" أو "abc…" وبيرجع ٦٤ حرف hex صغيرة، أو null لو مش صالحة. */
+    private static String normalizeSha256(String value) {
+        if (value == null) return null;
+        String t = value.trim().toLowerCase(java.util.Locale.US);
+        if (t.startsWith("sha256:")) t = t.substring(7);
+        return t.matches("[0-9a-f]{64}") ? t : null;
+    }
+
+    /** بصمة الملف اللي اتحمّل فعلاً — بنقارنها بالبصمة اللي في ملف الإصدارات قبل ما نفتح المثبت. */
+    private String sha256OfDownloaded(android.app.DownloadManager manager, long downloadId) {
+        java.io.InputStream in = null;
+        try {
+            Uri uri = manager.getUriForDownloadedFile(downloadId);
+            if (uri == null) return null;
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) return null;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = in.read(buffer)) > 0) md.update(buffer, 0, read);
+            byte[] digest = md.digest();
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) sb.append(String.format(java.util.Locale.US, "%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** صفحة التحميل الرسمية — البديل الآمن لو مفيش بصمة نقدر نتأكد منها. */
+    private void openDownloadPage() {
+        try {
+            Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_FALLBACK_APK));
+            browser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(browser);
+        } catch (Throwable ignored) {}
     }
 
     // ===== وضع صوت الحصة: فوكس الصوت + أزرار الصوت + الشاشة تفضل صاحية =====
