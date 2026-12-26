@@ -1,6 +1,8 @@
 name: Compile check (no publish)
 
 on:
+  push:
+    branches: [fix/update-verify-sha]
   workflow_dispatch:
 
 permissions:
