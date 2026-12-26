@@ -29,6 +29,8 @@ public class Updater {
     static final String API = "https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases/latest";
     /** الأحدث مش دايمًا نسخة الأندرويد (الويندوز والآيفون بينزلوا كمان)، فبندوّر على آخر إصدار فيه APK. */
     static final String LIST = "https://api.github.com/repos/MrAbdullaElgonady/elgonady/releases?per_page=20";
+    /** ملف إصدارات الموقع — بيتقرا الأول، والتحديث منه بس لو فيه بصمة sha256. */
+    static final String SITE = "https://elgonady.com/downloads/nur-version.json";
     static final Handler H = new Handler(Looper.getMainLooper());
 
     public static class Info { public String tag, notes, apkUrl, sha256; public long size; }
@@ -95,6 +97,13 @@ public class Updater {
         if (!force && System.currentTimeMillis() - sp(c).getLong("last", 0) < 24L * 3600_000L) { H.post(() -> cb.on(cached(c), null)); return; }
         new Thread(() -> {
             Info found = null; String err = null;
+            try { found = fromSite(c); } catch (Exception ignored) { }
+            if (found != null) {
+                sp(c).edit().putLong("last", System.currentTimeMillis()).apply();
+                final Info site = found;
+                H.post(() -> cb.on(site, null));
+                return;
+            }
             try {
                 HttpURLConnection h = (HttpURLConnection) new URL(LIST).openConnection();
                 h.setConnectTimeout(8000); h.setReadTimeout(10000);
@@ -126,6 +135,56 @@ public class Updater {
             final Info f = found; final String e2 = err;
             H.post(() -> cb.on(f, e2));
         }).start();
+    }
+
+    /** اسم النسخة المتثبتة، زي "1.41". */
+    static String myName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception e) { return null; }
+    }
+
+    static int num(String v) {
+        try { return Integer.parseInt(v.replaceAll("[^0-9]", "")); } catch (Exception e) { return 0; }
+    }
+
+    /** مقارنة نسخ بالنقط: 1.10 أكبر من 1.9. */
+    static int cmpVer(String a, String b) {
+        String[] x = (a == null ? "0" : a.trim()).split("\\.");
+        String[] y = (b == null ? "0" : b.trim()).split("\\.");
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int p = num(x.length > i ? x[i] : "0"), q = num(y.length > i ? y[i] : "0");
+            if (p != q) return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+
+    /** ملف إصدارات الموقع الأول: بنقبله بس لو فيه بصمة sha256 ولينك من elgonady.com ونسخة أحدث من المتثبتة. */
+    static Info fromSite(Context c) {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(SITE + "?t=" + System.currentTimeMillis()).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(10000);
+            h.setRequestProperty("Cache-Control", "no-cache");
+            h.setRequestProperty("User-Agent", "NurAljunaidi");
+            if (h.getResponseCode() != 200) return null;
+            JSONObject root = new JSONObject(readAll(h.getInputStream()));
+            JSONObject a = root.optJSONObject("android");
+            if (a == null) return null;
+            String url = safeUrl(a.optString("url", ""));
+            String sha = normSha(a.optString("sha256", ""));
+            String ver = a.optString("version", "").trim();
+            if (url == null || sha == null || ver.isEmpty()) return null;
+            String host = new URL(url).getHost();
+            if (host == null || !host.toLowerCase(Locale.US).endsWith("elgonady.com")) return null;
+            if (cmpVer(ver, myName(c)) <= 0) return null;
+            Info i = new Info();
+            i.tag = "v" + ver; i.notes = ""; i.apkUrl = url; i.size = a.optLong("size", 0); i.sha256 = sha;
+            return i;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+        }
     }
 
     static long parseDate(String s) {
