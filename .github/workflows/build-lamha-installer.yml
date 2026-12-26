@@ -39,14 +39,16 @@ jobs:
       - name: Fetch the Lamha Windows builds
         shell: pwsh
         run: |
+          # التطبيق الخام بيتجاب من asset في الإصدار، مش من /dl — مسار /dl للناس وبيوصل للمثبت
+          $rel = "https://github.com/MrAbdullaElgonady/elgonady/releases/download/lamha-win-v0.2.2"
           New-Item -ItemType Directory -Force lamha/app | Out-Null
-          Invoke-WebRequest "https://elgonady.com/dl/lamha-windows.exe" -OutFile lamha/app/lamha-windows.exe
-          Invoke-WebRequest "https://elgonady.com/dl/lamha-windows-portable.exe" -OutFile lamha/app/lamha-windows-portable.exe
+          Invoke-WebRequest "$rel/lamha-app.exe" -OutFile lamha/app/lamha-windows.exe
+          Invoke-WebRequest "$rel/lamha-windows-portable.exe" -OutFile lamha/app/lamha-windows-portable.exe
           $a = (Get-Item lamha/app/lamha-windows.exe).Length
           $b = (Get-Item lamha/app/lamha-windows-portable.exe).Length
           "lamha-windows.exe = $a"
           "lamha-windows-portable.exe = $b"
-          if ($a -ne 77112033) { throw "حجم lamha-windows.exe مختلف عن المتوقع: $a" }
+          if ($a -ne 77112033) { throw "الملف اللي اتحمّل مش التطبيق الخام (الحجم $a مش 77112033)" }
           if ($b -ne 76886556) { throw "حجم lamha-windows-portable.exe مختلف عن المتوقع: $b" }
 
       - name: Build the installer
@@ -57,6 +59,15 @@ jobs:
           ./out/builder/ElgonadySetupBuilder.exe --template out/template/ElgonadySetup.exe --payload lamha/payload.7z --config lamha/app.json --icon assets/lamha-icon.ico --out lamha/Lamha-Setup-0.2.2.exe
           if (-not (Test-Path lamha/Lamha-Setup-0.2.2.exe)) { throw "البناء مطلعش ملف" }
           Get-Item lamha/Lamha-Setup-0.2.2.exe | Select-Object Name, Length
+
+      - name: Verify the payload has the raw app, not an installer
+        shell: pwsh
+        run: |
+          $out = & "$env:ProgramFiles\7-Zip\7z.exe" l -slt lamha/payload.7z
+          if (-not ($out -match "Path = lamha-windows.exe")) { throw "الـpayload مش فيه lamha-windows.exe" }
+          if (-not ($out -match "Size = 77112033")) { throw "الـpayload مش فيه التطبيق الخام بالحجم الصح" }
+          if ($out -match "Size = 127058833") { throw "الـpayload فيه مثبت جوّه مثبت" }
+          "payload ok"
 
       - name: Screenshot the installer window
         shell: pwsh
