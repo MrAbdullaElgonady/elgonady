@@ -38,6 +38,12 @@ namespace AlgonadyBrowser
 
         async void ToggleReadMode()
         {
+            try { await ToggleReadModeCore(); }
+            catch (Exception ex) { Log.Crash("ToggleReadMode", "", ex); }
+        }
+
+        async Task ToggleReadModeCore()
+        {
             var core = active?.View?.CoreWebView2;
             if (core == null) return;
 
@@ -109,6 +115,12 @@ namespace AlgonadyBrowser
         /* -------------------------------- حفظ الصفحة ----------------------------- */
 
         async void SavePage()
+        {
+            try { await SavePageCore(); }
+            catch (Exception ex) { Log.Crash("SavePage", "", ex); }
+        }
+
+        async Task SavePageCore()
         {
             var core = active?.View?.CoreWebView2;
             if (core == null || string.IsNullOrEmpty(active.Url)) return;
@@ -199,6 +211,12 @@ namespace AlgonadyBrowser
         /* -------------------------------- البحث الصوتي ---------------------------- */
 
         async void VoiceSearch()
+        {
+            try { await VoiceSearchCore(); }
+            catch (Exception ex) { Log.Crash("VoiceSearch", "", ex); }
+        }
+
+        async Task VoiceSearchCore()
         {
             try
             {

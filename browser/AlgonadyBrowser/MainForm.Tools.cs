@@ -12,45 +12,175 @@ namespace AlgonadyBrowser
     {
         /* --------------------------------- القائمة -------------------------------- */
 
+        ContextMenuStrip mainMenu, overflowMenu, pageMenu;
+        CoreWebView2Deferral pageMenuDeferral;
+
+        void OnPageMenuClosed(object sender, ToolStripDropDownClosedEventArgs e)
+        {
+            try
+            {
+                if (pageMenuDeferral != null)
+                {
+                    pageMenuDeferral.Complete();
+                    pageMenuDeferral = null;
+                }
+            }
+            catch (Exception ex) { Log.Exception("page-menu-deferral", ex); }
+        }
+
         void ShowMainMenu()
         {
-            var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = new Font("Segoe UI", 9.5f) };
-
-            void Add(string text, Action action, string shortcut = null)
+            if (mainMenu != null && mainMenu.Visible)
             {
-                var item = new ToolStripMenuItem(text);
-                if (shortcut != null) item.ShortcutKeyDisplayString = shortcut;
-                item.Click += (s, e) => { try { action(); } catch { } };
-                menu.Items.Add(item);
+                try { mainMenu.Close(); } catch { }
+                return;
+            }
+            if ((DateTime.Now - BrandMenu.LastClosed).TotalMilliseconds < 250) return;
+
+            Log.Step("menu:main");
+            var menu = BrandMenu.Reset(ref mainMenu);
+            var b = BrandMenuRenderer.Cream;
+            menu.Items.Add(BrandMenu.Item("تبويب جديد", "plus", () => CreateTab(InternalPages.Host + "newtab"), "Ctrl+T"));
+            menu.Items.Add(BrandMenu.Item("إعادة فتح تبويب مقفول", "reload", ReopenClosedTab, "Ctrl+Shift+T"));
+            menu.Items.Add(BrandMenu.Item("نافذة تصفح خفي", "shield", () => new MainForm(null, true).Show(), "Ctrl+Shift+N"));
+            BrandMenu.Sep(menu);
+            menu.Items.Add(BrandMenu.Item("الإشارات المرجعية", "bookmark", () => NavigateActive(InternalPages.Host + "bookmarks")));
+            menu.Items.Add(BrandMenu.Item("التاريخ", "clock", () => NavigateActive(InternalPages.Host + "history")));
+            menu.Items.Add(BrandMenu.Item("التحميلات", "download", () => NavigateActive(InternalPages.Host + "downloads")));
+            var adItem = BrandMenu.Item(
+                Store.Data.Settings.Adblock ? "مانع الإعلانات: مفعّل" : "مانع الإعلانات: متوقف",
+                "shield", ToggleAdblock);
+            try { adItem.Checked = Store.Data.Settings.Adblock; } catch { }
+            menu.Items.Add(adItem);
+            BrandMenu.Sep(menu);
+            menu.Items.Add(BrandMenu.Item("أضف الصفحة إلى الإشارات", "star", ToggleBookmark, "Ctrl+D"));
+            menu.Items.Add(BrandMenu.Item("انسخ رابط الصفحة", "external", CopyLink));
+            menu.Items.Add(BrandMenu.Item("بحث في الصفحة", "search", FindInPage, "Ctrl+F"));
+            menu.Items.Add(BrandMenu.Item("تكبير الصفحة", "plus", () => ZoomBy(0.1m), "Ctrl+="));
+            menu.Items.Add(BrandMenu.Item("تصغير الصفحة", "minus", () => ZoomBy(-0.1m), "Ctrl+-"));
+            menu.Items.Add(BrandMenu.Item("الحجم الطبيعي", "reload", () => SetZoom(1.0), "Ctrl+0"));
+            menu.Items.Add(BrandMenu.Item("طباعة الصفحة", "printer", PrintPage, "Ctrl+P"));
+            menu.Items.Add(BrandMenu.Item("وضع القراءة", "reading", ToggleReadMode, "Ctrl+Shift+R"));
+            menu.Items.Add(BrandMenu.Item("حفظ الصفحة", "save", SavePage, "Ctrl+S"));
+            menu.Items.Add(BrandMenu.Item("مشاركة الرابط", "share", SharePage));
+            menu.Items.Add(BrandMenu.Item("بحث صوتي", "mic", VoiceSearch));
+            BrandMenu.Sep(menu);
+            menu.Items.Add(BrandMenu.Item("فتح في المتصفح الافتراضي", "globe", OpenInDefaultBrowser));
+            menu.Items.Add(BrandMenu.Item("استعادة التابات السابقة", "clock", RestoreSession));
+            menu.Items.Add(BrandMenu.Item("مسح صلاحيات المواقع", "shield", ClearSitePermissions));
+            menu.Items.Add(BrandMenu.Item("الإعدادات", "gear", () => NavigateActive(InternalPages.Host + "settings")));
+            menu.Items.Add(BrandMenu.Item("التشخيص", "activity", () => NavigateActive(InternalPages.Host + "diag")));
+            if (Installer.IsInstalled && Installer.RunningFromInstall)
+            {
+                BrandMenu.Sep(menu);
+                menu.Items.Add(BrandMenu.Item("إلغاء تثبيت المتصفح", "power", UninstallApp, null, true));
             }
 
-            Add("تبويب جديد", () => CreateTab(InternalPages.Host + "newtab"), "Ctrl+T");
-            Add("إعادة فتح تبويب مقفول", ReopenClosedTab, "Ctrl+Shift+T");
-            Add("نافذة تصفح خفي", () => new MainForm(null, true).Show(), "Ctrl+Shift+N");
-            menu.Items.Add(new ToolStripSeparator());
-            Add("الإشارات المرجعية", () => NavigateActive(InternalPages.Host + "bookmarks"));
-            Add("التاريخ", () => NavigateActive(InternalPages.Host + "history"));
-            Add("التحميلات", () => NavigateActive(InternalPages.Host + "downloads"));
-            menu.Items.Add(new ToolStripSeparator());
-            Add("أضف الصفحة إلى الإشارات", ToggleBookmark, "Ctrl+D");
-            Add("انسخ رابط الصفحة", CopyLink);
-            Add("بحث في الصفحة", FindInPage, "Ctrl+F");
-            Add("تكبير الصفحة", () => ZoomBy(0.1m), "Ctrl+=");
-            Add("تصغير الصفحة", () => ZoomBy(-0.1m), "Ctrl+-");
-            Add("الحجم الطبيعي", () => SetZoom(1.0), "Ctrl+0");
-            Add("طباعة الصفحة", PrintPage, "Ctrl+P");
-            Add("وضع القراءة", ToggleReadMode, "Ctrl+Shift+R");
-            Add("حفظ الصفحة", SavePage, "Ctrl+S");
-            Add("مشاركة الرابط", SharePage);
-            Add("بحث صوتي", VoiceSearch);
-            menu.Items.Add(new ToolStripSeparator());
-            Add("فتح في المتصفح الافتراضي", OpenInDefaultBrowser);
-            Add("استعادة التابات السابقة", RestoreSession);
-            Add("مسح صلاحيات المواقع", ClearSitePermissions);
-            Add("الإعدادات", () => NavigateActive(InternalPages.Host + "settings"));
-            Add("التشخيص", () => NavigateActive(InternalPages.Host + "diag"));
+            BrandMenu.Show(menu, btnMenu);
+        }
 
-            menu.Show(btnMenu, new Point(0, btnMenu.Height));
+        void ToggleAdblock()
+        {
+            Store.Data.Settings.Adblock = !Store.Data.Settings.Adblock;
+            Store.Save();
+            Log.Write("adblock", Store.Data.Settings.Adblock ? "on" : "off");
+            ShowStatus(Store.Data.Settings.Adblock ? "مانع الإعلانات اتفعّل" : "مانع الإعلانات اتوقف");
+            if (active != null && !string.IsNullOrEmpty(active.Url)) ReloadOrStopReload();
+        }
+
+        void ReloadOrStopReload()
+        {
+            try { active?.View?.CoreWebView2?.Reload(); } catch { }
+        }
+
+        void ShowTabsOverflowMenu()
+        {
+            if (overflowMenu != null && overflowMenu.Visible)
+            {
+                try { overflowMenu.Close(); } catch { }
+                return;
+            }
+            if ((DateTime.Now - BrandMenu.LastClosed).TotalMilliseconds < 250) return;
+
+            var menu = BrandMenu.Reset(ref overflowMenu);
+            var hidden = tabs.Where(t => t.Header != null && !t.Header.Visible).ToList();
+            foreach (var t in hidden)
+            {
+                var tab = t;
+                var title = string.IsNullOrWhiteSpace(tab.Title) ? "تبويب" : tab.Title;
+                menu.Items.Add(BrandMenu.Item(title, "globe", () => ActivateTab(tab)));
+            }
+            BrandMenu.Show(menu, btnOverflow);
+        }
+
+        void UninstallApp()
+        {
+            var answer = MessageBox.Show(
+                "هيتم إزالة «متصفح الجنيدي» من الجهاز: الملفات والاختصارات.\n\n" +
+                "تحب تمسح كمان بياناتك (الإشارات والتاريخ والإعدادات)؟",
+                "إلغاء التثبيت", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+            if (answer == DialogResult.Cancel) return;
+            Installer.Uninstall(answer == DialogResult.Yes);
+            Application.Exit();
+        }
+
+        void ShowPageContextMenu(CoreWebView2 core, BrowserTab tab, CoreWebView2ContextMenuRequestedEventArgs e)
+        {
+            var deferral = e.GetDeferral();
+
+            // كليك يمين تاني والقايمة مفتوحة → تقفل، مش تفتح واحدة تانية
+            if (pageMenu != null && pageMenu.Visible)
+            {
+                try { pageMenu.Close(); } catch { }
+                try { deferral.Complete(); } catch { }
+                e.Handled = true;
+                return;
+            }
+
+            pageMenuDeferral = deferral;
+            var menu = BrandMenu.Reset(ref pageMenu);
+            void Add(string text, string icon, Action action) { menu.Items.Add(BrandMenu.Item(text, icon, action)); }
+            void Sep() { BrandMenu.Sep(menu); }
+
+            var link = e.ContextMenuTarget?.LinkUri;
+            var selection = e.ContextMenuTarget?.SelectionText;
+            var source = e.ContextMenuTarget?.SourceUri;
+            var editable = e.ContextMenuTarget?.IsEditable == true;
+
+            if (!string.IsNullOrEmpty(link))
+            {
+                Add("افتح اللينك في تاب جديد", "plus", () => CreateTab(link));
+                Add("انسخ اللينك", "external", () => { try { Clipboard.SetText(link); } catch { } });
+                Sep();
+            }
+            if (!string.IsNullOrEmpty(selection))
+            {
+                Add("انسخ المحدد", "save", () => { try { Clipboard.SetText(selection); } catch { } });
+                Add("ابحث عن المحدد", "search", () => CreateTab(SearchUrl(selection)));
+                Sep();
+            }
+            if (editable)
+            {
+                Add("لصق", "save", () => { try { core.ExecuteScriptAsync("document.execCommand('paste')"); } catch { } });
+                Sep();
+            }
+            if (core.CanGoBack) Add("رجوع", "forward", () => core.GoBack());
+            if (core.CanGoForward) Add("تقدّم", "back", () => core.GoForward());
+            Add("إعادة تحميل", "reload", () => core.Reload());
+            Sep();
+            Add("حفظ الصفحة", "save", SavePage);
+            Add("وضع القراءة", "reading", ToggleReadMode);
+            Add("طباعة", "printer", PrintPage);
+            Sep();
+            Add("تحديد الكل", "menu", () => { try { core.ExecuteScriptAsync("document.execCommand('selectAll')"); } catch { } });
+            if (!string.IsNullOrEmpty(source)) Add("انسخ عنوان الصفحة", "globe", () => { try { Clipboard.SetText(core.Source); } catch { } });
+
+            menu.Closed -= OnPageMenuClosed;
+            menu.Closed += OnPageMenuClosed;
+            e.Handled = true;
+            var screenPoint = tab.View.PointToScreen(e.Location);
+            BrandMenu.ShowAt(menu, screenPoint, tab.View);
         }
 
         void CopyLink()
@@ -212,7 +342,7 @@ namespace AlgonadyBrowser
                 if (key == Keys.T && shift) { ReopenClosedTab(); return true; }
                 if (key == Keys.T) { CreateTab(InternalPages.Host + "newtab"); return true; }
                 if (key == Keys.W) { CloseTab(active); return true; }
-                if (key == Keys.L) { txtAddress.Focus(); txtAddress.SelectAll(); return true; }
+                if (key == Keys.L) { BeginAddressEdit(); return true; }
                 if (key == Keys.R && shift) { ToggleReadMode(); return true; }
                 if (key == Keys.R) { ReloadOrStop(); return true; }
                 if (key == Keys.D) { ToggleBookmark(); return true; }
@@ -225,6 +355,16 @@ namespace AlgonadyBrowser
                 if (key == Keys.Oemplus || key == Keys.Add) { ZoomBy(0.1m); return true; }
                 if (key == Keys.OemMinus || key == Keys.Subtract) { ZoomBy(-0.1m); return true; }
                 if (key == Keys.D0 || key == Keys.NumPad0) { SetZoom(1.0); return true; }
+            }
+            if (keyData == Keys.F11)
+            {
+                SetFullScreen(!isFullScreen);
+                return true;
+            }
+            if (keyData == Keys.Escape && isFullScreen)
+            {
+                SetFullScreen(false);
+                return true;
             }
             if (keyData == Keys.F5) { ReloadOrStop(); return true; }
             if (keyData == Keys.BrowserBack || ((keyData & Keys.Alt) == Keys.Alt && (keyData & Keys.KeyCode) == Keys.Left))

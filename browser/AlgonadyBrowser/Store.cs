@@ -74,8 +74,25 @@ namespace AlgonadyBrowser
         {
             WriteIndented = false,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
+
+        static void SeedDefaults()
+        {
+            if (Data.Shortcuts != null && Data.Shortcuts.Count > 0) return;
+            Data.Shortcuts = new List<ShortcutItem>
+            {
+                new ShortcutItem { Id = NewId("s"), Title = "المنصة", Url = "https://elgonady.com/apps/platform" },
+                new ShortcutItem { Id = NewId("s"), Title = "نور", Url = "https://elgonady.com/apps/noor" },
+                new ShortcutItem { Id = NewId("s"), Title = "وتر", Url = "https://elgonady.com/apps/watr" },
+                new ShortcutItem { Id = NewId("s"), Title = "لمحة", Url = "https://elgonady.com/apps/lamha" },
+                new ShortcutItem { Id = NewId("s"), Title = "يوتيوب", Url = "https://www.youtube.com" },
+                new ShortcutItem { Id = NewId("s"), Title = "فيسبوك", Url = "https://www.facebook.com" }
+            };
+            Save();
+        }
 
         public static void Load()
         {
@@ -107,6 +124,7 @@ namespace AlgonadyBrowser
             {
                 Data = new AppData();
             }
+            SeedDefaults();
         }
 
         public static void Save()
