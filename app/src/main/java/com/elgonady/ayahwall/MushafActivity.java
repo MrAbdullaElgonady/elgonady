@@ -43,8 +43,8 @@ import java.util.List;
 public class MushafActivity extends Activity {
     int page = 1, sel = -1;
     boolean dark; int BG, TXT, SUB, ACC = 0xFF0B7A48, GOLD;
-    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star, fsBtn;
-    LinearLayout topBar, botBar; boolean full;
+    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl; Glyph star, fsBtn;
+    LinearLayout topBar, botBar; TextView fsChip; boolean full;
     PlayerBar pbar; boolean follow = true;
     LinearLayout rootLl; GestureDetector gd;
     static final String[] MODES = {"نهاري", "ليلي", "سيبيا"};
@@ -63,7 +63,7 @@ public class MushafActivity extends Activity {
         int m = mode();
         if (m < 0) m = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES ? 1 : 0;
         applyColors(m);
-        getWindow().setStatusBarColor(0xFF06553A);
+        getWindow().setStatusBarColor(dark ? 0xFF07201A : 0xFF06553A);
         getWindow().setNavigationBarColor(BG);
         int want = getIntent().getIntExtra("page", 0);
         page = want > 0 ? want : (MushafData.lastPage(this) > 0 ? MushafData.lastPage(this) : 1);
@@ -111,7 +111,9 @@ public class MushafActivity extends Activity {
 
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF06553A); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
+        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackground(Header.bg(this, dark ? 0xFF07201A : 0xFF06553A, dark ? 0xFF0E3A2A : 0xFF0B7A48));
+        top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
         Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> { if (drawer != null) drawer.open(); else menu(); });
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
@@ -134,12 +136,6 @@ public class MushafActivity extends Activity {
         top.setMinimumHeight(dp(52));
         rootLl.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout hd = new LinearLayout(this); hd.setPadding(dp(18), dp(8), dp(18), 0);
-        hdrJuz = tv("", 13, GOLD, true); hdrSurah = tv("", 13, GOLD, true); hdrSurah.setGravity(Gravity.END);
-        hd.addView(hdrJuz, new LinearLayout.LayoutParams(0, -2, 1f)); hd.addView(hdrSurah, new LinearLayout.LayoutParams(0, -2, 1f));
-        hd.setBackgroundColor(dark ? 0xFF05120E : 0xFFE4F4EC);
-        rootLl.addView(hd, new LinearLayout.LayoutParams(-1, -2));
-
         sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
         rootLl.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -159,9 +155,19 @@ public class MushafActivity extends Activity {
         TextView next = chip("التالية", 15, TXT, false); next.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
         next.setOnClickListener(v -> go(page + 1));
         pageLbl = chip("", 15, TXT, true); pageLbl.setOnClickListener(v -> goTo());
+        fsChip = chip("", 14, TXT, true);
+        GradientDrawable fsbg = new GradientDrawable();
+        fsbg.setColor(dark ? 0xFF0C1F18 : 0xFFFFFFFF);
+        fsbg.setCornerRadius(dp(22));
+        fsbg.setStroke(dp(1), dark ? 0xFF123024 : 0xFFD3E9DF);
+        fsChip.setBackground(fsbg);
+        fsChip.setOnClickListener(v -> fontSheet(fsChip));
         bot.addView(prev, new LinearLayout.LayoutParams(-2, -2));
         bot.addView(pageLbl, new LinearLayout.LayoutParams(0, -2, 1f));
         bot.addView(next, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams fslp = new LinearLayout.LayoutParams(-2, -2);
+        fslp.setMarginStart(dp(6));
+        bot.addView(fsChip, fslp);
         bot.setMinimumHeight(dp(58));
         rootLl.addView(bot, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout wrap = new FrameLayout(this);
@@ -265,7 +271,95 @@ public class MushafActivity extends Activity {
         else if (t == Prefs.UI_DARK) MushafData.sp(this).edit().putInt("mode", 1).apply();
         recreate();
     }
-    void size(int d) { int s = Math.max(16, Math.min(40, fontSize() + d)); MushafData.sp(this).edit().putInt("size", s).apply(); show(); }
+    void size(int d) {
+        int s = Math.max(16, Math.min(40, fontSize() + d));
+        MushafData.sp(this).edit().putInt("size", s).apply();
+        if (fsChip != null) fsChip.setText("أ " + MushafData.ar(s));
+        show();
+    }
+
+    /** تحكّم حجم الخط على صفحة المصحف نفسها — مش مخبّي في الدراور. */
+    void fontSheet(View anchor) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(dark ? 0xFF0C1F18 : 0xFFFFFFFF);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), dark ? 0xFF123024 : 0xFFD3E9DF);
+        box.setBackground(bg);
+        TextView t = tv("حجم خط المصحف", 12.5f, SUB, false);
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(8);
+        box.addView(row, rlp);
+        final TextView minus = chip("أ−", 18, TXT, true);
+        minus.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
+        final TextView val = chip(MushafData.ar(fontSize()), 17, GOLD, true);
+        final TextView plus = chip("أ+", 18, TXT, true);
+        plus.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
+        row.addView(minus, new LinearLayout.LayoutParams(dp(60), dp(46)));
+        row.addView(val, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        row.addView(plus, new LinearLayout.LayoutParams(dp(60), dp(46)));
+        final PopupWindow pw = new PopupWindow(box, dp(230), -2, true);
+        pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        pw.setElevation(dp(12));
+        minus.setOnClickListener(v -> { size(-2); val.setText(MushafData.ar(fontSize())); });
+        plus.setOnClickListener(v -> { size(2); val.setText(MushafData.ar(fontSize())); });
+        pw.showAtLocation(anchor, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, dp(130));
+    }
+
+    /** ديالوج بالتصميم الداخلي: عنوان + حقل + زرارين pill — مش شريط أزرار النظام اللي كان بيقص «إلغاء». */
+    interface OnText { void run(String s); }
+
+    void inputDialog(String title, String hint, String okLabel, int inputType, final OnText ok) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(dp(20), dp(18), dp(20), dp(16));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(dark ? 0xFF0C1F18 : 0xFFFFFFFF);
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(1), dark ? 0xFF123024 : 0xFFD3E9DF);
+        box.setBackground(bg);
+        box.addView(tv(title, 17, TXT, true));
+        final EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setTextColor(TXT);
+        e.setHintTextColor(SUB);
+        e.setInputType(inputType);
+        e.setTextSize(15);
+        e.setTypeface(ui);
+        e.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        e.setSingleLine(true);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
+        elp.topMargin = dp(10);
+        box.addView(e, elp);
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(14);
+        box.addView(row, rlp);
+        final TextView cancel = chip("إلغاء", 14, TXT, true);
+        cancel.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
+        final TextView okBtn = chip(okLabel, 14, Color.WHITE, true);
+        okBtn.setBackground(pill(0xFF0B7A48));
+        row.addView(cancel, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        LinearLayout.LayoutParams okp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        okp.setMarginStart(dp(8));
+        row.addView(okBtn, okp);
+        final AlertDialog d = new AlertDialog.Builder(this).setView(box).create();
+        d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        cancel.setOnClickListener(v -> d.dismiss());
+        okBtn.setOnClickListener(v -> { String q = e.getText().toString(); d.dismiss(); ok.run(q); });
+        d.show();
+        e.requestFocus();
+    }
 
     void go(int p) {
         if (p < 1 || p > MushafData.pages()) return;
@@ -308,8 +402,7 @@ public class MushafActivity extends Activity {
         Ayat.A a = MushafData.all.get(s), z = MushafData.all.get(e - 1);
         title.setText("صفحة " + MushafData.ar(page));
         pageLbl.setText(MushafData.ar(page) + " من " + MushafData.ar(MushafData.pages()));
-        hdrJuz.setText("الجزء " + MushafData.ar(a.juz) + (MushafData.quarterOf(s) > 0 ? "  •  الحزب " + MushafData.ar((MushafData.quarterOf(s) - 1) / 4 + 1) : ""));
-        hdrSurah.setText(a.n == z.n ? "سورة " + a.s : "سورة " + a.s + " – " + z.s);
+        if (fsChip != null) fsChip.setText("أ " + MushafData.ar(fontSize()));
         star.setKind(MushafData.bookmarks(this).contains(s) ? Glyph.STAR_ON : Glyph.STAR);
         pv.setPage(page, sel);
     }
@@ -526,21 +619,19 @@ public class MushafActivity extends Activity {
     }
 
     void goTo() {
-        final EditText e = new EditText(this); e.setHint("رقم صفحة (١-٦٠٤) أو سورة:آية مثل ٢:٢٥٥"); e.setInputType(android.text.InputType.TYPE_CLASS_PHONE); e.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        new AlertDialog.Builder(this).setTitle("الذهاب").setView(e).setPositiveButton("اذهب", (d, w) -> {
-            String s = e.getText().toString().trim(); StringBuilder n = new StringBuilder();
+        inputDialog("الذهاب", "رقم صفحة (١-٦٠٤) أو سورة:آية مثل ٢:٢٥٥", "اذهب", android.text.InputType.TYPE_CLASS_TEXT, raw -> {
+            String s = raw.trim(); StringBuilder n = new StringBuilder();
             for (char c : s.toCharArray()) { if (c >= '\u0660' && c <= '\u0669') n.append((char) ('0' + c - '\u0660')); else n.append(c); }
             try {
                 String x = n.toString().replace('/', ':').replace('-', ':');
                 if (x.contains(":")) { String[] p = x.split(":"); int su = Integer.parseInt(p[0].trim()), ay = Integer.parseInt(p[1].trim()); if (su < 1 || su > 114) throw new Exception(); jump(MushafData.indexOf(su, ay)); }
                 else { int p = Integer.parseInt(x); if (p < 1 || p > 604) throw new Exception(); go(p); }
             } catch (Exception ex) { toast("اكتب رقم صفحة أو سورة:آية"); }
-        }).setNegativeButton("إلغاء", null).show();
+        });
     }
 
     void search() {
-        final EditText e = new EditText(this); e.setHint("اسم سورة أو كلمة من آية"); e.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        new AlertDialog.Builder(this).setTitle("بحث").setView(e).setPositiveButton("ابحث", (d, w) -> runSearch(e.getText().toString())).setNegativeButton("إلغاء", null).show();
+        inputDialog("بحث", "اسم سورة أو كلمة من آية", "ابحث", android.text.InputType.TYPE_CLASS_TEXT, this::runSearch);
     }
     void runSearch(String q) {
         final String nq = MushafData.normalize(q.trim());

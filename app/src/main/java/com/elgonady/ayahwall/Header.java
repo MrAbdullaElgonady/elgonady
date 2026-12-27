@@ -2,6 +2,7 @@ package com.elgonady.ayahwall;
 
 import android.content.Context;
 import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -60,5 +61,40 @@ public class Header extends FrameLayout {
             }
         }
         cv.drawBitmap(pat, 0, 0, null);
+    }
+
+    /** نفس خلفية الهيدر (تدرّج + نقش النجمة) كـDrawable — للشاشات اللي بتبني شريطها بنفسها، زي القارئ. */
+    public static Drawable bg(final Context c, final int base, final int top) {
+        return new Drawable() {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final Path star = new Path();
+            @Override public void draw(Canvas cv) {
+                int w = getBounds().width(), h = getBounds().height();
+                if (w <= 0 || h <= 0) return;
+                cv.save();
+                cv.translate(getBounds().left, getBounds().top);
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new LinearGradient(0, 0, w, h, top, base, Shader.TileMode.CLAMP));
+                cv.drawRect(0, 0, w, h, p);
+                p.setShader(null);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.1f * c.getResources().getDisplayMetrics().density);
+                p.setColor(0x22E9C46A);
+                float s = h * 0.62f;
+                for (float cy = -s * 0.2f; cy < h + s; cy += s)
+                    for (float cx = (((int) (cy / s)) % 2 == 0 ? 0 : s / 2); cx < w + s; cx += s) {
+                        float r = s * 0.42f;
+                        star.reset();
+                        star.moveTo(cx - r, cy - r); star.lineTo(cx + r, cy - r);
+                        star.lineTo(cx + r, cy + r); star.lineTo(cx - r, cy + r); star.close();
+                        cv.drawPath(star, p);
+                        cv.save(); cv.rotate(45, cx, cy); cv.drawPath(star, p); cv.restore();
+                    }
+                cv.restore();
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(ColorFilter cf) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+        };
     }
 }
