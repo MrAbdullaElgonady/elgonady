@@ -43,8 +43,8 @@ import java.util.List;
 public class MushafActivity extends Activity {
     int page = 1, sel = -1;
     boolean dark; int BG, TXT, SUB, ACC = 0xFF0B7A48, GOLD;
-    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl, hdrJuz, hdrSurah; Glyph star, fsBtn;
-    LinearLayout topBar, botBar; boolean full;
+    Typeface tf, ui; PageView pv; ScrollView sv; TextView title, pageLbl; Glyph star, fsBtn;
+    LinearLayout topBar, botBar; TextView fsChip; boolean full;
     PlayerBar pbar; boolean follow = true;
     LinearLayout rootLl; GestureDetector gd;
     static final String[] MODES = {"نهاري", "ليلي", "سيبيا"};
@@ -63,7 +63,7 @@ public class MushafActivity extends Activity {
         int m = mode();
         if (m < 0) m = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES ? 1 : 0;
         applyColors(m);
-        getWindow().setStatusBarColor(0xFF06553A);
+        getWindow().setStatusBarColor(dark ? 0xFF07201A : 0xFF06553A);
         getWindow().setNavigationBarColor(BG);
         int want = getIntent().getIntExtra("page", 0);
         page = want > 0 ? want : (MushafData.lastPage(this) > 0 ? MushafData.lastPage(this) : 1);
@@ -111,8 +111,10 @@ public class MushafActivity extends Activity {
 
     void build() {
         rootLl = new LinearLayout(this); rootLl.setOrientation(LinearLayout.VERTICAL); rootLl.setBackgroundColor(BG); rootLl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL); top.setBackgroundColor(0xFF06553A); top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
-        Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> { if (drawer != null) drawer.open(); else menu(); });
+        LinearLayout top = new LinearLayout(this); topBar = top; top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackground(Header.bg(this, dark ? 0xFF07201A : 0xFF06553A, dark ? 0xFF0E3A2A : 0xFF0B7A48));
+        top.setPadding(dp(6), 0, dp(6), 0); top.setElevation(dp(4));
+        Glyph menuB = new Glyph(this, Glyph.MENU, Color.WHITE); menuB.setOnClickListener(v -> { if (drawer != null) drawer.open(); else toast("القائمة لسه بتفتح، جرّب تاني"); });
         top.addView(menuB, new LinearLayout.LayoutParams(dp(44), dp(44)));
         title = chip("", 16, Color.WHITE, true); title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -134,12 +136,6 @@ public class MushafActivity extends Activity {
         top.setMinimumHeight(dp(52));
         rootLl.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout hd = new LinearLayout(this); hd.setPadding(dp(18), dp(8), dp(18), 0);
-        hdrJuz = tv("", 13, GOLD, true); hdrSurah = tv("", 13, GOLD, true); hdrSurah.setGravity(Gravity.END);
-        hd.addView(hdrJuz, new LinearLayout.LayoutParams(0, -2, 1f)); hd.addView(hdrSurah, new LinearLayout.LayoutParams(0, -2, 1f));
-        hd.setBackgroundColor(dark ? 0xFF05120E : 0xFFE4F4EC);
-        rootLl.addView(hd, new LinearLayout.LayoutParams(-1, -2));
-
         sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
         pv = new PageView(this); sv.addView(pv, new ViewGroup.LayoutParams(-1, -2));
         rootLl.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -159,9 +155,19 @@ public class MushafActivity extends Activity {
         TextView next = chip("التالية", 15, TXT, false); next.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
         next.setOnClickListener(v -> go(page + 1));
         pageLbl = chip("", 15, TXT, true); pageLbl.setOnClickListener(v -> goTo());
+        fsChip = chip("", 14, TXT, true);
+        GradientDrawable fsbg = new GradientDrawable();
+        fsbg.setColor(dark ? 0xFF0C1F18 : 0xFFFFFFFF);
+        fsbg.setCornerRadius(dp(22));
+        fsbg.setStroke(dp(1), dark ? 0xFF123024 : 0xFFD3E9DF);
+        fsChip.setBackground(fsbg);
+        fsChip.setOnClickListener(v -> fontSheet(fsChip));
         bot.addView(prev, new LinearLayout.LayoutParams(-2, -2));
         bot.addView(pageLbl, new LinearLayout.LayoutParams(0, -2, 1f));
         bot.addView(next, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams fslp = new LinearLayout.LayoutParams(-2, -2);
+        fslp.setMarginStart(dp(6));
+        bot.addView(fsChip, fslp);
         bot.setMinimumHeight(dp(58));
         rootLl.addView(bot, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout wrap = new FrameLayout(this);
@@ -175,6 +181,13 @@ public class MushafActivity extends Activity {
         }
     }
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    /** نص رسالة جاهز للديالوج بالتصميم الداخلي. */
+    TextView messageBody(String msg) {
+        TextView t = tv(msg, 13.5f, SUB, false);
+        t.setLineSpacing(0, 1.35f);
+        return t;
+    }
 
     /** Reading mode: the page alone, no bars. Remembered across sessions. */
     void setFull(boolean v) {
@@ -253,7 +266,11 @@ public class MushafActivity extends Activity {
                 toast("بيتشغّل من " + MushafData.all.get(at).s);
             } else if (tool == 5) { QuranService.stop(MushafActivity.this); toast("اتوقف التشغيل"); }
             else if (tool == 6) ListenSheet.show(MushafActivity.this, surahOfPage());
+            else if (tool == 7) quarters();
+            else if (tool == 8) MushafActivity.this.theme();
+            else if (tool == 9) khatma();
         }
+        @Override public int readerMode() { int m = mode(); return m < 0 ? (dark ? 1 : 0) : m; }
         @Override public boolean reader() { return true; }
         @Override public int tab() { return 100; }
     };
@@ -265,7 +282,52 @@ public class MushafActivity extends Activity {
         else if (t == Prefs.UI_DARK) MushafData.sp(this).edit().putInt("mode", 1).apply();
         recreate();
     }
-    void size(int d) { int s = Math.max(16, Math.min(40, fontSize() + d)); MushafData.sp(this).edit().putInt("size", s).apply(); show(); }
+    void size(int d) {
+        int s = Math.max(16, Math.min(40, fontSize() + d));
+        MushafData.sp(this).edit().putInt("size", s).apply();
+        if (fsChip != null) fsChip.setText("أ " + MushafData.ar(s));
+        show();
+    }
+
+    /** تحكّم حجم الخط على صفحة المصحف نفسها — مش مخبّي في الدراور. */
+    void fontSheet(View anchor) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(dark ? 0xFF0C1F18 : 0xFFFFFFFF);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), dark ? 0xFF123024 : 0xFFD3E9DF);
+        box.setBackground(bg);
+        TextView t = tv("حجم خط المصحف", 12.5f, SUB, false);
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(8);
+        box.addView(row, rlp);
+        final TextView minus = chip("أ−", 18, TXT, true);
+        minus.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
+        final TextView val = chip(MushafData.ar(fontSize()), 17, GOLD, true);
+        final TextView plus = chip("أ+", 18, TXT, true);
+        plus.setBackground(pill(dark ? 0xFF123024 : 0xFFE4F4EC));
+        row.addView(minus, new LinearLayout.LayoutParams(dp(60), dp(46)));
+        row.addView(val, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        row.addView(plus, new LinearLayout.LayoutParams(dp(60), dp(46)));
+        final PopupWindow pw = new PopupWindow(box, dp(230), -2, true);
+        pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        pw.setElevation(dp(12));
+        minus.setOnClickListener(v -> { size(-2); val.setText(MushafData.ar(fontSize())); });
+        plus.setOnClickListener(v -> { size(2); val.setText(MushafData.ar(fontSize())); });
+        pw.showAtLocation(anchor, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, dp(130));
+    }
+
+    /** ديالوج بالتصميم الداخلي: عنوان + حقل + زرارين pill — مش شريط أزرار النظام اللي كان بيقص «إلغاء». */
+
+
 
     void go(int p) {
         if (p < 1 || p > MushafData.pages()) return;
@@ -308,8 +370,7 @@ public class MushafActivity extends Activity {
         Ayat.A a = MushafData.all.get(s), z = MushafData.all.get(e - 1);
         title.setText("صفحة " + MushafData.ar(page));
         pageLbl.setText(MushafData.ar(page) + " من " + MushafData.ar(MushafData.pages()));
-        hdrJuz.setText("الجزء " + MushafData.ar(a.juz) + (MushafData.quarterOf(s) > 0 ? "  •  الحزب " + MushafData.ar((MushafData.quarterOf(s) - 1) / 4 + 1) : ""));
-        hdrSurah.setText(a.n == z.n ? "سورة " + a.s : "سورة " + a.s + " – " + z.s);
+        if (fsChip != null) fsChip.setText("أ " + MushafData.ar(fontSize()));
         star.setKind(MushafData.bookmarks(this).contains(s) ? Glyph.STAR_ON : Glyph.STAR);
         pv.setPage(page, sel);
     }
@@ -448,35 +509,21 @@ public class MushafActivity extends Activity {
         final Ayat.A a = MushafData.all.get(idx);
         sel = idx; pv.setPage(page, sel);
         String tf2 = MushafData.tafsir(this, idx);
-        ScrollView s = new ScrollView(this); LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(20), dp(8), dp(20), 0); l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         TextView t = tv(a.t, 20, TXT, false); t.setLineSpacing(0, 1.4f); l.addView(t);
-        TextView h = tv("التفسير الميسر", 14, GOLD, true); h.setPadding(0, dp(14), 0, dp(4)); l.addView(h);
-        TextView d = tv(tf2.isEmpty() ? "التفسير مش متاح لالآية دي" : tf2, 15, SUB, false); d.setLineSpacing(0, 1.3f); l.addView(d);
-        TextView shareImg = chip("شارك كصورة", 14, Color.WHITE, true);
-        shareImg.setGravity(Gravity.CENTER);
-        shareImg.setBackground(pill(0xFF0B7A48));
-        shareImg.setPadding(dp(18), dp(10), dp(18), dp(10));
-        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
-        shlp.topMargin = dp(18);
-        l.addView(shareImg, shlp);
-        shareImg.setOnClickListener(v -> ShareAyah.share(this, a));
-        TextView play = chip("شغّل من هنا", 14, Color.WHITE, true);
-        play.setGravity(Gravity.CENTER);
-        play.setBackground(pill(0xFF0B7A48));
-        play.setPadding(dp(18), dp(10), dp(18), dp(10));
-        LinearLayout.LayoutParams plp2 = new LinearLayout.LayoutParams(-1, -2);
-        plp2.topMargin = dp(8);
-        l.addView(play, plp2);
-        play.setOnClickListener(v -> {
-            QuranService.play(MushafActivity.this, idx);
-            toast("بيتشغّل من " + a.s + " · آية " + MushafData.ar(a.a));
-        });
-        s.addView(l);
+        TextView h = tv("التفسير الميسر", 13, GOLD, true); h.setPadding(0, dp(12), 0, dp(4)); l.addView(h);
+        TextView d = tv(tf2.isEmpty() ? "التفسير مش متاح للآية دي" : tf2, 15, SUB, false); d.setLineSpacing(0, 1.3f); l.addView(d);
         boolean has = MushafData.bookmarks(this).contains(idx);
-        new AlertDialog.Builder(this).setTitle("سورة " + a.s + " • آية " + MushafData.ar(a.a)).setView(s)
-            .setPositiveButton(has ? "شيل العلامة" : "علّم هنا", (x, y) -> { boolean on = MushafData.toggleBookmark(this, idx); toast(on ? "اتعلّمت" : "اتشالت"); show(); })
-            .setNeutralButton("خليها خلفية", (x, y) -> setWallpaper(a))
-            .setNegativeButton("إغلاق", null).setOnDismissListener(x -> { sel = -1; pv.setPage(page, -1); }).show();
+        Dlg.custom(this, "سورة " + a.s + " • آية " + MushafData.ar(a.a), l,
+            new String[]{has ? "شيل العلامة" : "علّم هنا", "شغّل من هنا", "خليها خلفية", "إغلاق"},
+            new Runnable[]{
+                () -> { boolean on = MushafData.toggleBookmark(this, idx); toast(on ? "اتعلّمت" : "اتشالت"); show(); },
+                () -> { QuranService.play(MushafActivity.this, idx); toast("بيتشغّل من " + a.s + " · آية " + MushafData.ar(a.a)); },
+                () -> setWallpaper(a),
+                () -> { sel = -1; pv.setPage(page, -1); }
+            });
     }
 
     void setWallpaper(final Ayat.A a) {
@@ -489,14 +536,7 @@ public class MushafActivity extends Activity {
     }
 
     // ------------------------------------------------------------- menu / index / search
-    void menu() {
-        final String[] items = {"السور", "الأجزاء", "الأحزاب والأرباع", "الذهاب لصفحة أو آية", "بحث", "العلامات", "الختمة", "المظهر", "تكبير الخط", "تصغير الخط", keepOn() ? "إلغاء إبقاء الشاشة شغّالة" : "إبقاء الشاشة شغّالة"};
-        new AlertDialog.Builder(this).setItems(items, (d, w) -> {
-            if (w == 0) surahs(); else if (w == 1) juzs(); else if (w == 2) quarters(); else if (w == 3) goTo(); else if (w == 4) search();
-            else if (w == 5) bookmarks(); else if (w == 6) khatma(); else if (w == 7) theme();
-            else if (w == 8) size(2); else if (w == 9) size(-2); else keepToggle();
-        }).show();
-    }
+
 
     /** رقم السورة اللي في الصفحة الحالية. */
     int surahOfPage() {
@@ -509,38 +549,28 @@ public class MushafActivity extends Activity {
 
     void jump(int idx) { page = MushafData.pageOf(idx); sel = idx; show(); sv.scrollTo(0, 0); }
 
-    void surahs() {
-        final String[] names = Ayat.surahNames(this); String[] it = new String[114];
-        for (int i = 0; i < 114; i++) it[i] = MushafData.ar(i + 1) + ".  " + names[i] + "   (ص " + MushafData.ar(MushafData.pageOf(MushafData.surahFirst[i + 1])) + ")";
-        new AlertDialog.Builder(this).setTitle("السور").setItems(it, (d, w) -> go(MushafData.pageOf(MushafData.surahFirst[w + 1]))).show();
-    }
-    void juzs() {
-        String[] it = new String[30]; final int[] st = new int[30];
-        for (int j = 1; j <= 30; j++) { st[j - 1] = MushafData.firstOfJuz(j); it[j - 1] = "الجزء " + MushafData.ar(j) + "   (ص " + MushafData.ar(MushafData.pageOf(st[j - 1])) + ")"; }
-        new AlertDialog.Builder(this).setTitle("الأجزاء").setItems(it, (d, w) -> go(MushafData.pageOf(st[w]))).show();
-    }
+
+
     void quarters() {
         String[] it = new String[240];
-        for (int q = 1; q <= 240; q++) { Ayat.A a = MushafData.all.get(MushafData.quarterFirst[q - 1]); it[q - 1] = MushafData.quarterLabel(q) + "   " + a.s + " " + MushafData.ar(a.a) + "  (ص " + MushafData.ar(MushafData.pageOf(MushafData.quarterFirst[q - 1])) + ")"; }
-        new AlertDialog.Builder(this).setTitle("الأحزاب والأرباع").setItems(it, (d, w) -> jump(MushafData.quarterFirst[w])).show();
+        for (int q = 1; q <= 240; q++) { Ayat.A a = MushafData.all.get(MushafData.quarterFirst[q - 1]); it[q - 1] = MushafData.quarterLabel(q) + "   " + a.s + " " + MushafData.ar(a.a) + "  ·  صفحة " + MushafData.ar(MushafData.pageOf(MushafData.quarterFirst[q - 1])); }
+        Dlg.pick(this, "الأحزاب والأرباع", it, -1, w -> jump(MushafData.quarterFirst[w]));
     }
 
     void goTo() {
-        final EditText e = new EditText(this); e.setHint("رقم صفحة (١-٦٠٤) أو سورة:آية مثل ٢:٢٥٥"); e.setInputType(android.text.InputType.TYPE_CLASS_PHONE); e.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        new AlertDialog.Builder(this).setTitle("الذهاب").setView(e).setPositiveButton("اذهب", (d, w) -> {
-            String s = e.getText().toString().trim(); StringBuilder n = new StringBuilder();
+        Dlg.form(this, "الذهاب", "رقم صفحة (١-٦٠٤) أو سورة:آية مثل ٢:٢٥٥", "اذهب", android.text.InputType.TYPE_CLASS_TEXT, raw -> {
+            String s = raw.trim(); StringBuilder n = new StringBuilder();
             for (char c : s.toCharArray()) { if (c >= '\u0660' && c <= '\u0669') n.append((char) ('0' + c - '\u0660')); else n.append(c); }
             try {
                 String x = n.toString().replace('/', ':').replace('-', ':');
                 if (x.contains(":")) { String[] p = x.split(":"); int su = Integer.parseInt(p[0].trim()), ay = Integer.parseInt(p[1].trim()); if (su < 1 || su > 114) throw new Exception(); jump(MushafData.indexOf(su, ay)); }
                 else { int p = Integer.parseInt(x); if (p < 1 || p > 604) throw new Exception(); go(p); }
             } catch (Exception ex) { toast("اكتب رقم صفحة أو سورة:آية"); }
-        }).setNegativeButton("إلغاء", null).show();
+        });
     }
 
     void search() {
-        final EditText e = new EditText(this); e.setHint("اسم سورة أو كلمة من آية"); e.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        new AlertDialog.Builder(this).setTitle("بحث").setView(e).setPositiveButton("ابحث", (d, w) -> runSearch(e.getText().toString())).setNegativeButton("إلغاء", null).show();
+        Dlg.form(this, "بحث", "اسم سورة أو كلمة من آية", "ابحث", android.text.InputType.TYPE_CLASS_TEXT, this::runSearch);
     }
     void runSearch(String q) {
         final String nq = MushafData.normalize(q.trim());
@@ -557,7 +587,7 @@ public class MushafActivity extends Activity {
             }
             runOnUiThread(() -> {
                 if (labels.isEmpty()) { toast("مفيش نتيجة"); return; }
-                new AlertDialog.Builder(this).setTitle(MushafData.ar(labels.size()) + " نتيجة" + (cnt >= 80 ? " (أول ٨٠)" : "")).setItems(labels.toArray(new String[0]), (d, w) -> jump(targets.get(w))).show();
+                Dlg.pick(this, MushafData.ar(labels.size()) + " نتيجة" + (cnt >= 80 ? " (أول ٨٠)" : ""), labels.toArray(new String[0]), -1, w -> jump(targets.get(w)));
             });
         }).start();
     }
@@ -622,21 +652,19 @@ public class MushafActivity extends Activity {
                 if (list.getChildCount() == 0) toast("مفيش علامات لسه");
             });
             r.addView(del, new LinearLayout.LayoutParams(dp(34), dp(34)));
-            r.setOnClickListener(v -> { dlgHolder[0].dismiss(); jump(idx); });
+            r.setOnClickListener(v -> { Dlg.dismissTop(); jump(idx); });
             r.setOnLongClickListener(v -> { del.performClick(); return true; });
             list.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
         sv.addView(list);
-        box.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // جوه ديالوج بارتفاع wrap_content الوزن مش بينفع — بنحدد أقصى ارتفاع للّيستة
+        box.addView(sv, new LinearLayout.LayoutParams(-1, dp(360)));
 
-        AlertDialog d = new AlertDialog.Builder(this).setView(box).setNegativeButton("إغلاق", null).create();
-        dlgHolder[0] = d;
-        d.show();
+        Dlg.custom(this, null, box, new String[]{"إغلاق"}, new Runnable[]{null});
     }
-    final AlertDialog[] dlgHolder = new AlertDialog[1];
 
     void theme() {
-        new AlertDialog.Builder(this).setTitle("المظهر").setItems(MODES, (d, w) -> { MushafData.sp(this).edit().putInt("mode", w).apply(); recreate(); }).show();
+        Dlg.pick(this, "المظهر", MODES, mode(), w -> { MushafData.sp(this).edit().putInt("mode", w).apply(); recreate(); });
     }
     void keepToggle() {
         boolean on = !keepOn(); MushafData.sp(this).edit().putBoolean("keep", on).apply();
@@ -650,33 +678,36 @@ public class MushafActivity extends Activity {
         if (end == 0) { khatmaSetup(); return; }
         int done = Khatma.done(this); int total = MushafData.pages();
         if (done >= total) {
-            new AlertDialog.Builder(this).setTitle("الختمة").setMessage("ختمت المصحف. تقبّل الله منك وبارك فيك.").setPositiveButton("ختمة جديدة", (d, w) -> khatmaSetup()).setNegativeButton("إغلاق", null).show(); return;
+            Dlg.msg(this, "الختمة", "ختمت المصحف. تقبّل الله منك وبارك فيك.", "ختمة جديدة", this::khatmaSetup, "إغلاق", null); return;
         }
         final int portion = Khatma.portion(this); boolean today = Khatma.markedToday(this);
         int pct = done * 100 / total;
         String msg = "التقدّم: " + MushafData.ar(done) + " صفحة من " + MushafData.ar(total) + " (" + MushafData.ar(pct) + "٪)\n"
             + (today ? "خلّصت ورد النهارده، جزاك الله خيراً. براحتك لو عايز تكمّل." : "ورد النهارده: " + MushafData.ar(portion) + " صفحة، من صفحة " + MushafData.ar(done + 1) + " إلى " + MushafData.ar(Math.min(total, done + portion)))
             + "\nالموعد المستهدف: " + new java.text.SimpleDateFormat("d/M/yyyy", java.util.Locale.US).format(new java.util.Date(end));
-        new AlertDialog.Builder(this).setTitle("الختمة").setMessage(msg)
-            .setPositiveButton(today ? "افتح مكاني" : "تمّ ورد النهارده", (d, w) -> { if (!today) { Khatma.markDone(this, portion); toast("بارك الله فيك"); } go(Math.min(total, Khatma.done(this) + 1)); })
-            .setNeutralButton("الإعدادات", (d, w) -> khatmaSettings())
-            .setNegativeButton("افتح الورد", (d, w) -> go(Math.min(total, done + 1))).show();
+        Dlg.custom(this, "الختمة", messageBody(msg), new String[]{today ? "افتح مكاني" : "تمّ ورد النهارده", "افتح الورد", "الإعدادات", "إغلاق"},
+            new Runnable[]{
+                () -> { if (!today) { Khatma.markDone(this, portion); toast("بارك الله فيك"); } go(Math.min(total, Khatma.done(this) + 1)); },
+                () -> go(Math.min(total, done + 1)),
+                this::khatmaSettings,
+                null
+            });
     }
     void khatmaSettings() {
         final String[] it = {"غيّر الهدف", Khatma.remind(this) ? "قفل التذكير الهادي" : "شغّل تذكير هادي مرة في اليوم", "ابدأ من الأول", "إلغاء الختمة"};
-        new AlertDialog.Builder(this).setTitle("الختمة").setItems(it, (d, w) -> {
+        Dlg.pick(this, "الختمة", it, -1, w -> {
             if (w == 0) khatmaSetup(); else if (w == 1) { Khatma.setRemind(this, !Khatma.remind(this)); toast(Khatma.remind(this) ? "هيجيلك تذكير هادي الساعة ٨ مساءً لو لسه ما خلّصتش ورد اليوم" : "اتقفل التذكير"); }
             else if (w == 2) { Khatma.setDone(this, 0); toast("بدأنا من الأول"); } else { Khatma.clear(this); toast("اتلغت الختمة"); }
-        }).show();
+        });
     }
     void khatmaSetup() {
         final String[] it = {"٣٠ يوم", "٦٠ يوم", "٩٠ يوم", "تاريخ معيّن"};
-        new AlertDialog.Builder(this).setTitle("عايز تختم في قد إيه؟").setItems(it, (d, w) -> {
+        Dlg.pick(this, "عايز تختم في قد إيه؟", it, -1, w -> {
             if (w < 3) { Khatma.start(this, new int[]{30, 60, 90}[w]); khatma(); }
             else {
                 Calendar c = Calendar.getInstance(); c.add(Calendar.DAY_OF_YEAR, 30);
                 new DatePickerDialog(this, (v, y, m, dd) -> { Calendar t = Calendar.getInstance(); t.set(y, m, dd, 23, 59, 0); long days = (t.getTimeInMillis() - System.currentTimeMillis()) / 86400000L + 1; if (days < 1) { toast("اختار تاريخ جاي"); return; } Khatma.start(this, (int) days); khatma(); }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
             }
-        }).setNegativeButton("إلغاء", null).show();
+        });
     }
 }

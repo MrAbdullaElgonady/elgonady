@@ -101,12 +101,14 @@ public class Support {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(a.dp(4), a.dp(4), a.dp(4), a.dp(4));
         wrap.addView(card(a));
-        ScrollView sv = new ScrollView(a);
+        // أقصى ارتفاع ٧٠٪ من الشاشة، وإلا المحتوى الطويل بيطلع بره الديالوج
+        final int cap = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.70f);
+        ScrollView sv = new ScrollView(a) {
+            @Override protected void onMeasure(int wSpec, int hSpec) {
+                super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+            }
+        };
         sv.addView(wrap);
-        new AlertDialog.Builder(a)
-            .setTitle("ادعم التطبيق")
-            .setView(sv)
-            .setPositiveButton("تمام", null)
-            .show();
+        Dlg.custom(a, "ادعم التطبيق", sv, new String[]{"تمام"}, new Runnable[]{null});
     }
 }

@@ -68,15 +68,15 @@ public class PlayerBar {
 
         play = btn("▶", 20, 0xFF0B7A48, true);
         play.setOnClickListener(v -> QuranService.toggle(a));
-        row.addView(play, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.addView(play, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         prev = btn("⏮", 15, sub, false);
         prev.setOnClickListener(v -> QuranService.prev(a));
-        row.addView(prev, new LinearLayout.LayoutParams(dp(34), dp(40)));
+        row.addView(prev, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         next = btn("⏭", 15, sub, false);
         next.setOnClickListener(v -> QuranService.next(a));
-        row.addView(next, new LinearLayout.LayoutParams(dp(34), dp(40)));
+        row.addView(next, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);

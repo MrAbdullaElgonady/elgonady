@@ -148,16 +148,16 @@ public class PrayerPage {
         ln.setPadding(0, a.dp(8), 0, 0); lc.addView(ln);
         root.addView(lc);
         gps.setOnClickListener(v -> { PPrefs.setCity(a, -1); requestFix(); });
-        man.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("اختار المدينة").setItems(Cities.NAMES, (d, i) -> {
+        man.setOnClickListener(v -> Dlg.pick(a, "اختار المدينة", Cities.NAMES, PPrefs.city(a), i -> {
             PPrefs.setCity(a, i); changed();
-        }).show());
+        }));
 
         // method
         root.addView(a.section("طريقة الحساب"));
         LinearLayout mc = a.card();
         Button mb = a.button(PrayerCalc.METHODS[PPrefs.method(a)], false);
         mc.addView(mb, new LinearLayout.LayoutParams(-1, a.dp(46)));
-        mb.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("طريقة الحساب").setItems(PrayerCalc.METHODS, (d, i) -> { PPrefs.setMethod(a, i); changed(); }).show());
+        mb.setOnClickListener(v -> Dlg.pick(a, "طريقة الحساب", PrayerCalc.METHODS, PPrefs.method(a), i -> { PPrefs.setMethod(a, i); changed(); }));
         LinearLayout ar = new LinearLayout(a); ar.setPadding(0, a.dp(10), 0, 0); mc.addView(ar);
         a.chips(ar, PPrefs.ASR, PPrefs.asr(a), i -> { PPrefs.setAsr(a, i); changed(); });
         TextView mn = a.text("الافتراضي: الهيئة المصرية العامة للمساحة.", 12, a.SUB, false);
@@ -271,11 +271,11 @@ public class PrayerPage {
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(a.dp(52), a.dp(44)); plp.setMarginStart(a.dp(8));
         row.addView(pl, plp);
         parent.addView(row);
-        ch.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle(label).setSingleChoiceItems(PPrefs.SOUNDS, fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a), (d, i) -> {
+        ch.setOnClickListener(v -> Dlg.pick(a, label, PPrefs.SOUNDS, fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a), i -> {
             if (i == PPrefs.CUSTOM && !PPrefs.customFile(a).exists()) { Toast.makeText(a, "أضف ملف صوت الأول", Toast.LENGTH_SHORT).show(); return; }
             if (fajr) PPrefs.setFajrSound(a, i); else PPrefs.setOtherSound(a, i);
-            d.dismiss(); rebuild();
-        }).show());
+            rebuild();
+        }));
         pl.setOnClickListener(v -> preview(fajr ? PPrefs.fajrSound(a) : PPrefs.otherSound(a)));
     }
 

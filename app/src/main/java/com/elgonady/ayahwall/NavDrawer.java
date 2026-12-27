@@ -37,7 +37,9 @@ public class NavDrawer {
         void nav(int tab);        // الانتقال لتبويب في التطبيق
         void page(int page);      // فتح صفحة في المصحف
         void theme(int t);        // 0 حسب الجهاز، 1 فاتح، 2 غامق
-        void readerTool(int tool); // 0 تكبير، 1 تصغير، 2 إبقاء الشاشة، 3 الذهاب (للقارئ بس)
+        void readerTool(int tool); // 0 تكبير، 1 تصغير، 2 إبقاء الشاشة، 3 الذهاب، 7 الأرباع، 8 مظهر الورق، 9 الختمة
+        /** وضع ورق القارئ: ٠ نهاري، ١ ليلي، ٢ سيبيا — للعرض في الدراور. */
+        int readerMode();
         boolean reader();
         int tab();                // التبويب الحالي (القارئ بيرجّع 100)
     }
@@ -46,6 +48,8 @@ public class NavDrawer {
 
     /** نصوص مبدّل المظهر — مكان واحد، وأي تعديل يبقى هنا. */
     static final String[] THEME_LABELS = {"حسب الجهاز", "فاتح", "غامق"};
+    /** أوضاع ورق القارئ — نفس ترتيب MushafActivity.MODES. */
+    static final String[] MODE_LABELS = {"نهاري", "ليلي", "سيبيا"};
 
     final Activity a;
     final FrameLayout root;
@@ -328,6 +332,21 @@ public class NavDrawer {
         item("الآيات والمفضلة", NavIcon.AYAT, 1, sel == 1, false);
         item("الختمة", NavIcon.KHATMA, 5, sel == 5, false);
 
+        if (h.reader()) {
+            // أدوات القارئ — كل حاجة ليها وظيفة حقيقية ومكانها هنا، مفيش قائمة مخفية تانية
+            secLabel("أدوات القارئ");
+            tool("الأحزاب والأرباع", NavIcon.QUARTERS, 7);
+            tool("مظهر الورق: " + MODE_LABELS[Math.max(0, Math.min(2, h.readerMode()))], NavIcon.THEME, 8);
+            tool("تكبير الخط", NavIcon.FONT_BIG, 0);
+            tool("تصغير الخط", NavIcon.FONT_SMALL, 1);
+            tool("إبقاء الشاشة شغّالة", NavIcon.CHECK, 2);
+            tool("الذهاب لصفحة أو آية", NavIcon.SEARCH, 3);
+            tool("الختمة", NavIcon.KHATMA, 9);
+            tool("تشغيل السورة", NavIcon.QURAN, 4);
+            tool("إيقاف التشغيل", NavIcon.CLOSE, 5);
+            tool("الاستماع للقرآن", NavIcon.SALAHI, 6);
+        }
+
         secLabel("الذكر");
         item("الأذكار", NavIcon.ADHKAR, 2, sel == 2, false);
         item("المسبحة", NavIcon.TASBEEH, 6, sel == 6, false);
@@ -346,16 +365,6 @@ public class NavDrawer {
         helpRow.setOnClickListener(v -> { close(); Help.index(a); });
         add(helpRow);
 
-        if (h.reader()) {
-            secLabel("أدوات القارئ");
-            tool("تكبير الخط", 0);
-            tool("تصغير الخط", 1);
-            tool("إبقاء الشاشة شغّالة", 2);
-            tool("الذهاب لصفحة أو آية", 3);
-            tool("تشغيل السورة", 4);
-            tool("إيقاف التشغيل", 5);
-            tool("الاستماع للقرآن", 6);
-        }
 
         secLabel("قريبًا");
         soon("كلام رسولك", NavIcon.HADITH);
@@ -414,8 +423,8 @@ public class NavDrawer {
         add(r);
     }
 
-    void tool(String label, final int which) {
-        LinearLayout r = row(label, which == 0 ? NavIcon.CHECK : (which == 1 ? NavIcon.TASKS : NavIcon.ABOUT), false);
+    void tool(String label, int icon, final int which) {
+        LinearLayout r = row(label, icon, false);
         r.setOnClickListener(v -> { close(); h.readerTool(which); });
         add(r);
     }

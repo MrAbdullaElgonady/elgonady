@@ -128,6 +128,7 @@ public class DrawerIndex {
         }
         search.setVisibility(tab == 3 ? View.GONE : View.VISIBLE);
 
+        if (MushafData.all == null) { try { MushafData.load(a); } catch (Throwable ignored) { } }
         if (MushafData.all == null) { list.addView(empty("المصحف بيفتح… جرّب تاني بعد لحظة")); return; }
         final String q = search.getText().toString().trim();
         final int cur = Math.max(1, MushafData.lastPage(a));

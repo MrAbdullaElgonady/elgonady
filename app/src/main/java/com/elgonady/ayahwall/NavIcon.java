@@ -13,7 +13,8 @@ import android.view.View;
 public class NavIcon extends View {
     public static final int HOME = 0, QURAN = 1, AYAT = 2, KHATMA = 3, ADHKAR = 4, TASBEEH = 5,
         SALAWAT = 6, PRAYER = 7, SALAHI = 8, WALL = 9, ABOUT = 10, SUPPORT = 11, SEARCH = 12,
-        HADITH = 13, TASKS = 14, CLOSE = 15, BACK = 16, CHECK = 17;
+        HADITH = 13, TASKS = 14, CLOSE = 15, BACK = 16, CHECK = 17,
+        QUARTERS = 18, FONT_BIG = 19, FONT_SMALL = 20, THEME = 21;
 
     final int kind;
     int color;
@@ -159,6 +160,35 @@ public class NavIcon extends View {
                 break;
             case CHECK:
                 path.moveTo(5, 12.5f); path.lineTo(9.6f, 17); path.lineTo(19, 6.5f);
+                break;
+            case QUARTERS:
+                path.addRect(4, 4, 11, 11, Path.Direction.CW);
+                path.addRect(13, 4, 20, 11, Path.Direction.CW);
+                path.addRect(4, 13, 11, 20, Path.Direction.CW);
+                path.addRect(13, 13, 20, 20, Path.Direction.CW);
+                break;
+            case FONT_BIG:
+            case FONT_SMALL:
+                // حرف A كبير + علامة + أو − في الركن = حجم الخط
+                path.moveTo(5.5f, 17); path.lineTo(9.6f, 6); path.lineTo(13.7f, 17);
+                path.moveTo(7.2f, 13.2f); path.lineTo(12, 13.2f);
+                if (kind == FONT_BIG) {
+                    path.moveTo(18, 14.5f); path.lineTo(18, 20.5f);
+                    path.moveTo(15, 17.5f); path.lineTo(21, 17.5f);
+                } else {
+                    path.moveTo(15, 17.5f); path.lineTo(21, 17.5f);
+                }
+                break;
+            case THEME:
+                path.addCircle(12, 12, 4.2f, Path.Direction.CW);
+                path.moveTo(12, 3.2f); path.lineTo(12, 5.4f);
+                path.moveTo(12, 18.6f); path.lineTo(12, 20.8f);
+                path.moveTo(3.2f, 12); path.lineTo(5.4f, 12);
+                path.moveTo(18.6f, 12); path.lineTo(20.8f, 12);
+                path.moveTo(5.9f, 5.9f); path.lineTo(7.4f, 7.4f);
+                path.moveTo(16.6f, 16.6f); path.lineTo(18.1f, 18.1f);
+                path.moveTo(18.1f, 5.9f); path.lineTo(16.6f, 7.4f);
+                path.moveTo(7.4f, 16.6f); path.lineTo(5.9f, 18.1f);
                 break;
             default:
                 path.moveTo(4, 12); path.lineTo(20, 12);

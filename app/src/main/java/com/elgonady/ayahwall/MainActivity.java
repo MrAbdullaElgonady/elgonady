@@ -373,10 +373,10 @@ public class MainActivity extends Activity {
 
     void installOrAsk(final java.io.File f) {
         if (Updater.canInstall(this)) { Updater.install(this, f); return; }
-        new AlertDialog.Builder(this).setTitle("إذن التثبيت")
-            .setMessage("عشان التحديث يتسطّب محتاج تسمح لـ «نور الجنيدي» بتثبيت التطبيقات من الإعدادات. الإذن ده بيستخدم للتحديث بس، ومرة واحدة. بعد ما تسمح ارجع واضغط «سطّب دلوقتي».")
-            .setPositiveButton("افتح الإعدادات", (d, w) -> { try { startActivity(Updater.permissionIntent(this)); } catch (Exception e) { openAppDetails(); } })
-            .setNegativeButton("مش دلوقتي", null).show();
+        Dlg.msg(this, "إذن التثبيت",
+            "عشان التحديث يتسطّب محتاج تسمح لـ «نور الجنيدي» بتثبيت التطبيقات من الإعدادات. الإذن ده بيستخدم للتحديث بس، ومرة واحدة. بعد ما تسمح ارجع واضغط «سطّب دلوقتي».",
+            "افتح الإعدادات", () -> { try { startActivity(Updater.permissionIntent(this)); } catch (Exception e) { openAppDetails(); } },
+            "مش دلوقتي", null);
     }
 
     void autoCheckUpdate() {
@@ -674,9 +674,9 @@ public class MainActivity extends Activity {
                 int cur2 = Math.max(1, Math.min(opts.length, sel));
                 Button pb = button((pm == 2 ? "سورة " : "") + opts[cur2 - 1] + "  ▾", false);
                 final String[] fo = opts; final int pmf = pm;
-                pb.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(pmf == 2 ? "اختار السورة" : "اختار الجزء").setItems(fo, (d, w) -> {
+                pb.setOnClickListener(v -> Dlg.pick(this, pmf == 2 ? "اختار السورة" : "اختار الجزء", fo, cur2 - 1, w -> {
                     Prefs.setPoolValue(this, w + 1); buildSources(); refreshPreview(null);
-                }).show());
+                }));
                 LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(48)); bl.topMargin = dp(12);
                 srcArea.addView(pb, bl);
             }
@@ -872,9 +872,16 @@ public class MainActivity extends Activity {
         tf.setOnClickListener(v -> tafsir.setVisibility(tafsir.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         TextView wp = text("خلفية", 13, ACC, true); wp.setGravity(Gravity.CENTER);
         wp.setOnClickListener(v -> applyNow(Applier.of(a)));
-        acts.addView(fav, new LinearLayout.LayoutParams(0, dp(36), 1f));
-        acts.addView(tf, new LinearLayout.LayoutParams(0, dp(36), 1f));
-        acts.addView(wp, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        // ٤٤dp لمس على الأقل، وبشكل زرار مش نص عريان
+        fav.setBackground(round(dark ? 0xFF123024 : 0xFFE4F4EC, 22, 0, 0));
+        tf.setBackground(round(dark ? 0xFF123024 : 0xFFE4F4EC, 22, 0, 0));
+        wp.setBackground(round(dark ? 0xFF123024 : 0xFFE4F4EC, 22, 0, 0));
+        LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, dp(44), 1f); a1.setMarginEnd(dp(6));
+        LinearLayout.LayoutParams a2 = new LinearLayout.LayoutParams(0, dp(44), 1f); a2.setMarginStart(dp(6)); a2.setMarginEnd(dp(6));
+        LinearLayout.LayoutParams a3 = new LinearLayout.LayoutParams(0, dp(44), 1f); a3.setMarginStart(dp(6));
+        acts.addView(fav, a1);
+        acts.addView(tf, a2);
+        acts.addView(wp, a3);
         c.addView(acts);
         return c;
     }
@@ -892,6 +899,7 @@ public class MainActivity extends Activity {
         @Override public void page(int p) { openMushafPage(p); }
         @Override public void theme(int t) { setUiTheme(t); }
         @Override public void readerTool(int tool) { }
+        @Override public int readerMode() { return 0; }
         @Override public boolean reader() { return false; }
         @Override public int tab() { return navSel; }
     };
@@ -1030,8 +1038,7 @@ public class MainActivity extends Activity {
 
             TextView re = text("ابدأ ختمة جديدة", 13, SUB, true);
             re.setGravity(Gravity.CENTER); re.setPadding(0, dp(18), 0, 0);
-            re.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("نبدأ ختمة جديدة من الأول؟")
-                .setPositiveButton("أيوة", (d2, w2) -> { Khatma.clear(this); showTab(5); }).setNegativeButton("لأ", null).show());
+            re.setOnClickListener(v -> Dlg.msg(this, "الختمة", "نبدأ ختمة جديدة من الأول؟", "أيوة", () -> { Khatma.clear(this); showTab(5); }, "لأ", null));
             root.addView(re);
         }
         return sv;
@@ -1213,9 +1220,9 @@ public class MainActivity extends Activity {
     }
 
     void explainBattery() {
-        new AlertDialog.Builder(this).setTitle("عشان الخلفية تتغير فعلاً")
-            .setMessage("الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق يشتغل في الخلفية.\n\n" + brandHint())
-            .setPositiveButton("افتح الإعدادات", (d, w) -> requestExemption()).setNegativeButton("بعدين", null).show();
+        Dlg.msg(this, "عشان الخلفية تتغير فعلاً",
+            "الموبايل بيقفل التطبيقات في الخلفية فالتغيير التلقائي ممكن يقف. اسمح للتطبيق يشتغل في الخلفية.\n\n" + brandHint(),
+            "افتح الإعدادات", this::requestExemption, "بعدين", null);
     }
 
     void requestExemption() {
@@ -1356,9 +1363,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(44)); sl.topMargin = dp(4); c.addView(sb, sl);
         sb.setOnClickListener(v -> Speaker.test(this, m -> {
             if (m.isEmpty()) return;
-            new AlertDialog.Builder(this).setTitle("الصوت").setMessage(m)
-                .setPositiveButton(Speaker.voiceMissing(this) ? "نزّل الصوت العربي" : "تمام", (dd0, ww0) -> { if (Speaker.voiceMissing(this)) Speaker.openInstall(this); })
-                .setNegativeButton("إلغاء", null).show();
+            Dlg.msg(this, "الصوت", m,
+                Speaker.voiceMissing(this) ? "نزّل الصوت العربي" : "تمام",
+                () -> { if (Speaker.voiceMissing(this)) Speaker.openInstall(this); }, "إلغاء", null);
         }));
         Button sc = button("تسجيل من عندي", false);
         LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(-1, dp(44)); scl.topMargin = dp(6); c.addView(sc, scl);
@@ -1371,9 +1378,8 @@ public class MainActivity extends Activity {
         }
         if (Speaker.voiceMissing(this) && !Speaker.promptedOnce(this)) {
             Speaker.setPrompted(this);
-            new AlertDialog.Builder(this).setTitle("الصوت العربي")
-                .setMessage("عشان الذكر يتقرا بصوت، الموبايل محتاج صوت عربي. تحب تنزّله دلوقتي؟")
-                .setPositiveButton("نزّل الصوت", (dd1, ww1) -> Speaker.openInstall(this)).setNegativeButton("بعدين", null).show();
+            Dlg.msg(this, "الصوت العربي", "عشان الذكر يتقرا بصوت، الموبايل محتاج صوت عربي. تحب تنزّله دلوقتي؟",
+                "نزّل الصوت", () -> Speaker.openInstall(this), "بعدين", null);
         }
         c.addView(pickRow("كل قد إيه", Prefs.R_GAPS, Prefs.rGap(this), i -> Prefs.setRGap(this, i)));
         c.addView(pickRow("تكرار وانت شغّال على الموبايل", Prefs.R_REPS, Prefs.rRepeat(this), i -> { Prefs.setRRepeat(this, i); if (Prefs.rOn(this)) UnlockService.start(this); }));
@@ -1436,7 +1442,7 @@ public class MainActivity extends Activity {
         row.addView(text(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
         final Button b = button(opts[cur] + " ▾", false); b.setMinWidth(dp(120));
         row.addView(b, new LinearLayout.LayoutParams(-2, dp(42)));
-        b.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(label).setItems(opts, (dd, w) -> { cb.on(w); b.setText(opts[w] + " ▾"); }).show());
+        b.setOnClickListener(v -> Dlg.pick(this, label, opts, cur, w -> { cb.on(w); b.setText(opts[w] + " ▾"); }));
         return row;
     }
 
@@ -1449,10 +1455,10 @@ public class MainActivity extends Activity {
     }
 
     void askOverlay() {
-        new AlertDialog.Builder(this).setTitle("العرض فوق التطبيقات")
-            .setMessage("عشان الكارت يظهر فوق الشاشة بعد الفتح محتاج إذن «العرض فوق التطبيقات الأخرى». الإذن بيستخدم للكارت ده بس. لو مش عايز تسمح هيظهر إشعار هادي بدل الكارت.")
-            .setPositiveButton("افتح الإعدادات", (dd, w) -> {
+        Dlg.msg(this, "العرض فوق التطبيقات",
+            "عشان الكارت يظهر فوق الشاشة بعد الفتح محتاج إذن «العرض فوق التطبيقات الأخرى». الإذن بيستخدم للكارت ده بس. لو مش عايز تسمح هيظهر إشعار هادي بدل الكارت.",
+            "افتح الإعدادات", () -> {
                 try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { openAppDetails(); }
-            }).setNegativeButton("لا، شكراً", null).show();
+            }, "لا، شكراً", null);
     }
 }

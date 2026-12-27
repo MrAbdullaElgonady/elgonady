@@ -193,12 +193,9 @@ public class SalahPage {
         off.setOnCheckedChangeListener((b, on) -> {
             if (!on) { SalahLog.setOn(a, false); SalahReminder.schedule(a); a.fillDrawer(); rebuild(); }
         });
-        wipe.setOnClickListener(v -> new AlertDialog.Builder(a)
-            .setTitle("امسح سجلي؟")
-            .setMessage("هيتشال كل سجل الصلوات والسلسلة والقضاء من الموبايل، ومش هينفع نرجّعه. متابعة الصلوات نفسها هتفضل مفعّلة.")
-            .setNegativeButton("إلغاء", null)
-            .setPositiveButton("امسح", (d, w) -> { SalahLog.clear(a); rebuild(); })
-            .show());
+        wipe.setOnClickListener(v -> Dlg.msg(a, "امسح سجلي؟",
+            "هيتشال كل سجل الصلوات والسلسلة والقضاء من الموبايل، ومش هينفع نرجّعه. متابعة الصلوات نفسها هتفضل مفعّلة.",
+            "امسح", () -> { SalahLog.clear(a); rebuild(); }, "إلغاء", null));
     }
 
     /** What the feature does before it is turned on: one card, one button, nothing running. */
