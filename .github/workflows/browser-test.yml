@@ -1,0 +1,34 @@
+name: Build browser test (Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish single-file exe
+        working-directory: browser/AlgonadyBrowser
+        run: >
+          dotnet publish -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:EnableWindowsTargeting=true -o out
+      - name: Show output
+        shell: pwsh
+        run: Get-ChildItem browser/AlgonadyBrowser/out | Select-Object Name, Length
+      - name: Attach exe to the test release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem browser/AlgonadyBrowser/out/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "no exe produced" }
+          Write-Host "exe: $($exe.Name) $($exe.Length) bytes"
+          gh release upload browser-v0.5.0-test "$($exe.FullName)" --clobber
