@@ -1902,6 +1902,21 @@ import android.media.AudioRecordingConfiguration;
                 webSettings.setJavaScriptEnabled(true);
                 webSettings.setDomStorageEnabled(true);
                 webSettings.setDatabaseEnabled(true);
+                // الجلسة لازم تتحفظ بين التشغيلات: كوكيز المتصفح + كوكيز الطرف التالت (جوجل/سوبابيز)
+                try {
+                    android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
+                    cookieManager.setAcceptCookie(true);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        cookieManager.setAcceptThirdPartyCookies(webView, true);
+                    }
+                } catch (Throwable ignored) {}
+                // من غير ما نشيل علامة wv، جوجل بترفض شاشة اختيار الحساب جوه الـWebView
+                try {
+                    String ua = webSettings.getUserAgentString();
+                    if (ua != null && ua.contains("; wv")) {
+                        webSettings.setUserAgentString(ua.replace("; wv", ""));
+                    }
+                } catch (Throwable ignored) {}
                 webSettings.setMediaPlaybackRequiresUserGesture(false);
                 webSettings.setAllowFileAccess(true);
                 webSettings.setAllowContentAccess(true);
@@ -2033,15 +2048,12 @@ import android.media.AudioRecordingConfiguration;
                 if (initialIntent != null && initialIntent.getData() != null) {
                     final String initialUri = initialIntent.getData().toString();
                     if (initialUri.startsWith("elgonady://")) {
-                        final WebView coldLaunchWv = this.bridge != null ? this.bridge.getWebView() : webView;
-                        if (coldLaunchWv != null) {
-                            coldLaunchWv.postDelayed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    coldLaunchWv.evaluateJavascript("if (typeof window.__handleDeepLink === 'function') window.__handleDeepLink('" + initialUri + "');", null);
-                                }
-                            }, 1200);
-                        }
+                        new Handler().postDelayed(new Runnable() {
+                            @Override public void run() { dispatchDeepLink(initialUri); }
+                        }, 1200);
+                        new Handler().postDelayed(new Runnable() {
+                            @Override public void run() { dispatchDeepLink(initialUri); }
+                        }, 5000);
                     }
                 }
             } catch (Exception ignored) {}
@@ -2050,24 +2062,35 @@ import android.media.AudioRecordingConfiguration;
         }
     }
 
+    /** بيمرّر رابط elgonady:// للصفحة. بيتنادى من onNewIntent ومن أول تشغيل كمان. */
+    private void dispatchDeepLink(final String uriString) {
+        if (uriString == null || !uriString.startsWith("elgonady://")) return;
+        final WebView webView = this.bridge != null ? this.bridge.getWebView() : null;
+        if (webView == null) return;
+        webView.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String quoted = org.json.JSONObject.quote(uriString);
+                    webView.evaluateJavascript("if (typeof window.__handleDeepLink === 'function') { window.__handleDeepLink(" + quoted + "); }", null);
+                } catch (Throwable ignored) {}
+            }
+        });
+    }
+
     @Override
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
         if (intent != null && intent.getData() != null) {
-            final String uriString = intent.getData().toString();
-            if (uriString.startsWith("elgonady://")) {
-                final WebView webView = this.bridge != null ? this.bridge.getWebView() : null;
-                if (webView != null) {
-                    webView.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            webView.evaluateJavascript("if (typeof window.__handleDeepLink === 'function') window.__handleDeepLink('" + uriString + "');", null);
-                        }
-                    });
-                }
-            }
+            dispatchDeepLink(intent.getData().toString());
         }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        try { android.webkit.CookieManager.getInstance().flush(); } catch (Throwable ignored) {}
     }
 
     @Override
